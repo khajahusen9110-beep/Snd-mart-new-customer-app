@@ -2916,11 +2916,9 @@ class SndmartRepository(
         var addrLat = address.lat
         var addrLng = address.lng
         if (addrLat == 0.0 && addrLng == 0.0) return 0.0
-        // The real position (accurate to 100 m and within 2 km of the chosen address) is the better starting point than a hand-placed pin; the server does the same
+        // The phone's real position (accurate to 100 m) is where the order is delivered, not the hand-placed pin; the server does the same
         if (live != null && live.hasAccuracy() && live.accuracy <= 100f) {
-            val near = FloatArray(1)
-            android.location.Location.distanceBetween(addrLat, addrLng, live.latitude, live.longitude, near)
-            if (near[0] <= 2000f) { addrLat = live.latitude; addrLng = live.longitude }
+            addrLat = live.latitude; addrLng = live.longitude
         }
 
         val cleanCityId = cityId?.removePrefix("eq.")?.trim()
