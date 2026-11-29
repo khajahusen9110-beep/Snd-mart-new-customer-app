@@ -765,6 +765,10 @@ interface SupabaseApi {
         @Query("limit") limit: Int = 1
     ): Response<ResponseBody>
 
+    // Search words the dictionary does not know: the AI (Gemini, on the server) explains them once and the server learns them
+    @POST("functions/v1/smart-search-ai")
+    suspend fun smartSearchAi(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     // --- RAZORPAY PAYMENT (EDGE FUNCTIONS) ---
 
     @POST("functions/v1/create-razorpay-order")

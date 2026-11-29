@@ -1373,7 +1373,12 @@ class SndmartRepository(
                 "p_offset" to 0
             )
             // smart search first (typos, Kannada <-> English, similar dishes); the old search stays as the fallback
-            val smart = try { api.searchFoodItemsV2(body) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            var smart = try { api.searchFoodItemsV2(body) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            // nothing understood (empty, or only look-alike dishes with no translation): let the AI learn the word, then search again once
+            val firstRow = smart?.body()?.firstOrNull()
+            if (smart != null && smart.isSuccessful && query.trim().length >= 3 && (smart.body().isNullOrEmpty() || (firstRow?.isAlternative == true && firstRow.hint == null)) && StoresRepository.learnSearchWord(query)) {
+                smart = try { api.searchFoodItemsV2(body) } catch (e: CancellationException) { throw e } catch (e: Exception) { smart }
+            }
             val res = if (smart != null && smart.isSuccessful) smart else api.searchFoodItems(body)
             val rows = res.body().orEmpty()
             if (!res.isSuccessful) return Result.success(emptyList())

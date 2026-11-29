@@ -59,7 +59,30 @@ object StoresRepository {
     suspend fun pendingReview(): PendingReview? =
         call("Could not check reviews", { api.myPendingReview() }) { raw -> raw.trim().takeIf { it.startsWith("{") }?.let { PendingReview.from(JSONObject(it)) } }.getOrNull()
 
-    suspend fun search(cityId: String, loc: StoreLoc?, query: String, sort: String, categoryId: String? = null): Result<List<StoreProductHit>> =
+    private val aiTried = mutableSetOf<String>()
+
+    /** Asks the AI about a word the dictionary does not know; true when it was newly learned (then search again). One try per word. */
+    suspend fun learnSearchWord(query: String): Boolean {
+        val q = query.trim().lowercase()
+        if (q.length < 3 || q.length > 40 || !aiTried.add(q)) return false
+        return try {
+            val res = api.smartSearchAi(mapOf("q" to q))
+            res.isSuccessful && runCatching { JSONObject(res.body()?.string().orEmpty()).optBoolean("learned", false) }.getOrDefault(false)
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { false }
+    }
+
+    suspend fun search(cityId: String, loc: StoreLoc?, query: String, sort: String, categoryId: String? = null): Result<List<StoreProductHit>> {
+        val first = searchOnce(cityId, loc, query, sort, categoryId)
+        val list = first.getOrNull() ?: return first
+        // nothing understood (empty, or only look-alike items with no translation): let the AI learn the word, then search again once
+        if (query.trim().length >= 3 && (list.isEmpty() || (list.first().isAlternative && list.first().hint == null)) && learnSearchWord(query)) {
+            val again = searchOnce(cityId, loc, query, sort, categoryId)
+            if (again.isSuccess) return again
+        }
+        return first
+    }
+
+    private suspend fun searchOnce(cityId: String, loc: StoreLoc?, query: String, sort: String, categoryId: String? = null): Result<List<StoreProductHit>> =
         call("Search failed", {
             val body = buildMap<String, Any?> {
                 put("p_city_id", cityId); putAll(locArgs(loc)); put("p_query", query); put("p_sort", sort); put("p_limit", 40); put("p_offset", 0)
