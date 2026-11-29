@@ -537,7 +537,12 @@ data class Order(
     @Json(name = "delivery_option_snapshot") val deliveryOptionSnapshot: Map<String, @JvmSuppressWildcards Any?>? = null,
     @Json(name = "placed_at") val placedAt: String? = null,
     @Json(name = "created_at") val createdAt: String? = null,
-    @Json(name = "delivery_partners") val deliveryPartner: DeliveryPartner? = null
+    @Json(name = "delivery_partners") val deliveryPartner: DeliveryPartner? = null,
+    // Cash on Delivery with an advance: 'awaiting' until the advance is paid, then 'paid'; cod_amount is what is left to pay in cash
+    @Json(name = "advance_state") val advanceState: String? = null,
+    @Json(name = "advance_amount") val advanceAmount: Double? = null,
+    @Json(name = "advance_total") val advanceTotal: Double? = null,
+    @Json(name = "cod_amount") val codAmount: Double? = null
 )
 
 @JsonClass(generateAdapter = true)

@@ -3524,6 +3524,20 @@ class SndmartRepository(
     @Volatile var lastMultiOrderEtaMinutes: Int? = null
 
     /** The city's delivery-time rule: minutes = base + perShop x shops, and the most shops in one cart. */
+    /** The advance a Cash on Delivery order of this total needs: (amount to pay now, rest to pay in cash). (0, total) when none or on any problem. */
+    suspend fun getCodAdvanceQuote(cityId: String, total: Double): Pair<Double, Double> {
+        return try {
+            val res = api.getCodAdvanceQuote(mapOf("p_city_id" to cityId, "p_total" to total))
+            if (res.isSuccessful) {
+                val o = JSONObject(res.body()?.string().orEmpty().ifBlank { "{}" })
+                if (o.optBoolean("required", false)) Pair(o.optDouble("advance", 0.0), o.optDouble("pay_on_delivery", 0.0)) else Pair(0.0, total)
+            } else Pair(0.0, total)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Pair(0.0, total)
+        }
+    }
+
     suspend fun getDeliveryEtaConfig(cityId: String): Triple<Int, Int, Int> {
         return try {
             val res = api.getDeliveryEtaConfig(mapOf("p_city_id" to cityId))

@@ -929,7 +929,16 @@ fun OrderDetailScreen(
                                     BillRow("Wallet used", "−₹${"%.2f".format(currentOrder.walletUsedAmount ?: 0.0)}", color = SuccessGreen)
                                 }
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                                if (currentOrder.advanceState == "awaiting") {
+                                    BillRow("Order total", "₹${"%.2f".format(currentOrder.advanceTotal ?: currentOrder.totalAmount)}")
+                                    BillRow("Advance to pay now", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
+                                } else if (currentOrder.advanceState == "paid" || currentOrder.advanceState == "forfeited") {
+                                    BillRow("Order total", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true)
+                                    BillRow("Advance paid online", "₹${"%.2f".format(currentOrder.advanceAmount ?: 0.0)}")
+                                    BillRow("Pay in cash on delivery", "₹${"%.2f".format(currentOrder.codAmount ?: 0.0)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
+                                } else {
                                 BillRow("Total Paid / Due", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
+                                }
                                 com.example.ui.components.CashbackNote(currentOrder)
 
                                 if (currentOrder.paymentMethod.lowercase() == "upi" &&

@@ -530,6 +530,9 @@ interface SupabaseApi {
         @Body body: RequestBody
     ): Response<ResponseBody>
 
+    @POST("rest/v1/rpc/get_cod_advance_quote")
+    suspend fun getCodAdvanceQuote(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     @POST("rest/v1/rpc/get_delivery_eta_config")
     suspend fun getDeliveryEtaConfig(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
