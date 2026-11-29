@@ -3916,7 +3916,7 @@ class SndmartRepository(
 
     suspend fun getOrderById(orderId: String): Result<Order> {
         return try {
-            val selectJoin = "*,delivery_partners(id,name,phone,latitude,longitude,vehicle_type,vehicle_number)"
+            val selectJoin = "*,delivery_partners(id,name,latitude,longitude,vehicle_type,vehicle_number)"
             val response = api.getOrderById(idQuery = "eq.$orderId", select = selectJoin)
             if (response.isSuccessful && !response.body().isNullOrEmpty()) {
                 Result.success(response.body()!!.first())
@@ -3990,7 +3990,16 @@ class SndmartRepository(
         }
     }
 
-    suspend fun getDeliveryPartner(partnerId: String): Result<DeliveryPartner?> {
+    suspend fun getDeliveryPartner(partnerId: String, orderId: String? = null): Result<DeliveryPartner?> {
+        // The rider comes without a phone number: first the order-based call, then the table (explicit columns, no phone)
+        if (!orderId.isNullOrBlank()) {
+            try {
+                val r = api.getOrderRider(mapOf("p_order_id" to orderId))
+                if (r.isSuccessful && r.body() != null) return Result.success(r.body())
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+            }
+        }
         return try {
             val response = api.getDeliveryPartner(partnerId = "eq.$partnerId")
             if (response.isSuccessful && response.body() != null) {

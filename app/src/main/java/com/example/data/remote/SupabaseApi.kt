@@ -631,9 +631,14 @@ interface SupabaseApi {
         @Query("select") select: String? = null
     ): Response<List<DeliveryAssignment>>
 
+    // The rider of one of MY orders without the phone number (calls go through the Sndmart masked number)
+    @POST("rest/v1/rpc/get_order_rider")
+    suspend fun getOrderRider(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<DeliveryPartner?>
+
     @GET("rest/v1/delivery_partners")
     suspend fun getDeliveryPartner(
-        @Query("id") partnerId: String
+        @Query("id") partnerId: String,
+        @Query("select") select: String = "id,name,latitude,longitude,vehicle_type,vehicle_number"
     ): Response<List<DeliveryPartner>>
 
     // --- REVIEWS ---

@@ -183,7 +183,7 @@ fun OrderDetailScreen(
                 if (isAccepted) {
                     val partnerId = currentAssignment?.deliveryPartnerId ?: fetchedOrder?.deliveryPartnerId
                     if (!partnerId.isNullOrBlank()) {
-                        val partRes = repository.getDeliveryPartner(partnerId)
+                        val partRes = repository.getDeliveryPartner(partnerId, orderId)
                         if (partRes.isSuccess) {
                             deliveryPartner = partRes.getOrNull()
                         } else {
@@ -368,7 +368,7 @@ fun OrderDetailScreen(
         val partnerId = deliveryPartner?.id
         while (showLiveTracking && !partnerId.isNullOrBlank()) {
             delay(18000) // Rule 8: Poll partner position every 18 seconds (15-20s interval)
-            val partRes = repository.getDeliveryPartner(partnerId)
+            val partRes = repository.getDeliveryPartner(partnerId, orderId)
             if (partRes.isSuccess && partRes.getOrNull() != null) {
                 deliveryPartner = partRes.getOrNull()
             }
