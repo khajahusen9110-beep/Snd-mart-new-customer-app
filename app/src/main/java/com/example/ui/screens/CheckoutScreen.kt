@@ -738,6 +738,10 @@ fun CheckoutScreen(
 
                                 // the exact position of the customer, searched while the order is created (never delays it)
                                 val locationCapture = com.example.util.OrderLocationCapture.start(context)
+                                // wait a moment for the newest position so the server measures the delivery distance from where the customer is now
+                                kotlinx.coroutines.withTimeoutOrNull(3000) { runCatching { locationCapture.await() }.getOrNull() }?.let { f ->
+                                    if (f.latitude != 0.0 || f.longitude != 0.0) repository.recordCheckoutLocation(f.latitude, f.longitude, if (f.hasAccuracy()) f.accuracy.toDouble() else null)
+                                }
                                 val res = repository.placeOrder(
                                     userId = userId,
                                     isHotel = isHotel,
@@ -1487,6 +1491,17 @@ fun CheckoutScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(10.dp))
+                        liveFix?.let { f ->
+                            val a = selectedAddress
+                            val farM = if (a?.lat != null && a.lng != null) FloatArray(1).also { android.location.Location.distanceBetween(f.latitude, f.longitude, a.lat, a.lng, it) }[0] else 0f
+                            Surface(shape = RoundedCornerShape(12.dp), color = if (farM > 300f) androidx.compose.ui.graphics.Color(0xFFFFF3E0) else androidx.compose.ui.graphics.Color(0xFFE8F5E9), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("live_location_note")) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text("📍 ಡೆಲಿವರಿ ದೂರ ಮತ್ತು ಶುಲ್ಕ ನಿಮ್ಮ ಫೋನ್‌ನ ಈಗಿನ ಸ್ಥಳದಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("Delivery distance and fee are measured from your phone's current location, and the rider is sent there.", fontSize = 12.sp)
+                                    if (farM > 300f) Text("You are ${if (farM >= 1000f) "%.1f km".format(farM / 1000f) else "${farM.toInt()} m"} away from the saved address. The order will come to where you are now.", fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
                         if (multiShop) {
                             Surface(shape = RoundedCornerShape(12.dp), color = androidx.compose.ui.graphics.Color(0xFFEDE9FE), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                                 Column(Modifier.padding(12.dp)) {
