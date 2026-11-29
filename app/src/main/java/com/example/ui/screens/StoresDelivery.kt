@@ -52,12 +52,12 @@ fun StoreDeliveryCard(
             if (choice.scheduled && day != null) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     days.forEach { d ->
-                        FilterChip(selected = d.key == day.key, onClick = { dayKey = d.key; onChange(StoreDeliveryChoice(true, null)) }, label = { Text(d.label) })
+                        FilterChip(selected = d.key == day.key, onClick = { dayKey = d.key; onChange(StoreDeliveryChoice(true, null)) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = com.example.ui.theme.NaturalPrimary, selectedLabelColor = androidx.compose.ui.graphics.Color.White), label = { Text(d.label) })
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     day.slots.forEach { sl ->
-                        FilterChip(selected = choice.scheduledFor == sl.startIso, onClick = { onChange(StoreDeliveryChoice(true, sl.startIso)) }, label = { Text(sl.label) })
+                        FilterChip(selected = choice.scheduledFor == sl.startIso, onClick = { onChange(StoreDeliveryChoice(true, sl.startIso)) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = com.example.ui.theme.NaturalPrimary, selectedLabelColor = androidx.compose.ui.graphics.Color.White), label = { Text(sl.label) })
                     }
                 }
                 if (choice.scheduledFor == null) Text("Pick a time window. · ಸಮಯ ಆಯ್ಕೆಮಾಡಿ.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

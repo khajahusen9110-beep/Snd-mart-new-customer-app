@@ -79,7 +79,7 @@ fun CustomiseSheet(
                 Text("Choose an option *", fontWeight = FontWeight.SemiBold)
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     product.availableVariants.forEach { v ->
-                        FilterChip(selected = variantId == v.id, onClick = { variantId = v.id; error = null }, label = { Text("${v.label} · ₹${if (v.price % 1.0 == 0.0) "%.0f".format(v.price) else "%.2f".format(v.price)}") })
+                        FilterChip(selected = variantId == v.id, onClick = { variantId = v.id; error = null }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = com.example.ui.theme.NaturalPrimary, selectedLabelColor = androidx.compose.ui.graphics.Color.White), label = { Text("${v.label} · ₹${if (v.price % 1.0 == 0.0) "%.0f".format(v.price) else "%.2f".format(v.price)}") })
                     }
                 }
             }
