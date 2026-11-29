@@ -625,7 +625,7 @@ fun CheckoutScreen(
     // address/delivery-fee/subtotal gating above so the customer can always clear a dead cart
     // (e.g. every item turned out to be unavailable, which would otherwise make subtotal 0 and
     // permanently disable the button).
-    val isPlaceOrderButtonDisabled = (multiShop && advanceDue > 0.0) || if (unavailableItems.isNotEmpty()) {
+    val isPlaceOrderButtonDisabled = if (unavailableItems.isNotEmpty()) {
         isPlacingOrder || hotelClosedMessage != null
     } else {
         isCheckoutDisabled
@@ -1548,9 +1548,6 @@ fun CheckoutScreen(
                                         fontSize = 12.sp
                                     )
                                 }
-                            }
-                            if (multiShop) {
-                                Text("ಹಲವು ಅಂಗಡಿಗಳ ಆರ್ಡರ್‌ಗೆ ಮುಂಗಡ ಪಾವತಿ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಒಂದೇ ಅಂಗಡಿಯಿಂದ ಆರ್ಡರ್ ಮಾಡಿ.", style = MaterialTheme.typography.bodySmall, color = NaturalBadgeRed, modifier = Modifier.padding(top = 6.dp))
                             }
                         }
                         if (!codAllowed) {

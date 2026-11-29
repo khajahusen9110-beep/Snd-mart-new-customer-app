@@ -3445,7 +3445,9 @@ class SndmartRepository(
                 clearCartDirectly(isHotel)
                 cachedWallet = null
                 lastMultiOrderEtaMinutes = j.optInt("eta_minutes", 0).takeIf { it > 0 }
-                return Result.success(Order(id = first?.optString("id"), orderNumber = first?.optString("order_number").orEmpty(), totalAmount = j.optDouble("total", 0.0), status = "pending", paymentMethod = "cash"))
+                // With an advance the first order is the one that is paid online (for the advance only); the others wait for it
+                val awaiting = first?.optString("advance_state") == "awaiting"
+                return Result.success(Order(id = first?.optString("id"), orderNumber = first?.optString("order_number").orEmpty(), totalAmount = if (awaiting) j.optDouble("pay_now", 0.0) else j.optDouble("total", 0.0), status = "pending", paymentMethod = if (awaiting) "upi" else "cash", advanceState = if (awaiting) "awaiting" else null, advanceTotal = j.optDouble("total", 0.0)))
             }
 
             val payloadJson = JSONObject().apply {
