@@ -787,10 +787,17 @@ fun OrderDetailScreen(
                                             // B. Delivery Partner Card
                                             DeliveryPartnerCardContent(
                                                 deliveryPartner = deliveryPartner!!,
-                                                onCallClick = { phone ->
-                                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
-                                                    context.startActivity(intent)
+                                                callable = com.example.util.isOrderCallable(currentOrder.status),
+                                                onCallClick = {
+                                                    // Always the Sndmart masked number: the rider's real number is never dialled or shown
+                                                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${com.example.util.MASKED_CALL_NUMBER}"))) }
                                                 }
+                                            )
+                                            Text(
+                                                text = if (com.example.util.isOrderCallable(currentOrder.status)) "${com.example.util.MASKED_CALL_HINT_KN}\n${com.example.util.MASKED_CALL_HINT_EN}" else "${com.example.util.MASKED_CALL_CLOSED_KN}\n${com.example.util.MASKED_CALL_CLOSED_EN}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TextSecondary,
+                                                modifier = Modifier.padding(top = 4.dp).testTag("masked_call_hint")
                                             )
 
                                             Spacer(modifier = Modifier.height(14.dp))
@@ -1496,7 +1503,8 @@ fun FindingDeliveryPartnerCard() {
 @Composable
 fun DeliveryPartnerCardContent(
     deliveryPartner: DeliveryPartner,
-    onCallClick: (String) -> Unit
+    callable: Boolean = true,
+    onCallClick: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -1549,10 +1557,10 @@ fun DeliveryPartnerCardContent(
                 }
             }
 
-            if (!deliveryPartner.phone.isNullOrBlank()) {
+            if (callable) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
-                    onClick = { onCallClick(deliveryPartner.phone) },
+                    onClick = { onCallClick() },
                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
