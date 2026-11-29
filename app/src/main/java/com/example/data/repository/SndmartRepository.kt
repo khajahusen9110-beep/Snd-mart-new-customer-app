@@ -1346,6 +1346,10 @@ class SndmartRepository(
      * first, Veg/Non-Veg/Budget/Rating/Offers filters, 5 sort modes. Every row is already
      * filtered to "open + available right now" (see ResolvedProduct.guaranteedAvailable).
      */
+    /** What the last food search was understood as, and whether its rows are similar items (no exact match). */
+    var lastFoodSearchHint: String? = null
+    var lastFoodSearchAlternative: Boolean = false
+
     suspend fun searchFoodItems(
         cityId: String,
         query: String,
@@ -1368,9 +1372,13 @@ class SndmartRepository(
                 "p_limit" to 40,
                 "p_offset" to 0
             )
-            val res = api.searchFoodItems(body)
+            // smart search first (typos, Kannada <-> English, similar dishes); the old search stays as the fallback
+            val smart = try { api.searchFoodItemsV2(body) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            val res = if (smart != null && smart.isSuccessful) smart else api.searchFoodItems(body)
             val rows = res.body().orEmpty()
             if (!res.isSuccessful) return Result.success(emptyList())
+            lastFoodSearchHint = rows.firstOrNull()?.hint
+            lastFoodSearchAlternative = rows.firstOrNull()?.isAlternative == true
             val resolved = rows.map { r ->
                 ResolvedProduct(
                     baseProduct = Product(
@@ -1390,8 +1398,8 @@ class SndmartRepository(
                     effectiveIsAvailable = true,
                     soldCount = r.unitsSold.toInt(),
                     soldVendorName = r.vendorName,
-                    hotelOpen = true,
-                    guaranteedAvailable = true,
+                    hotelOpen = r.isOpen != false,
+                    guaranteedAvailable = r.isOpen != false,
                     vendorRating = r.vendorRating,
                     vendorReviewCount = r.vendorReviewCount,
                     discountPercent = r.discountPercent

@@ -142,13 +142,20 @@ data class StoreCardInfo(val storeId: String, val avgRating: Double?, val review
 
 data class StoreProductHit(
     val productId: String, val name: String, val price: Double, val mrp: Double?, val unit: String?, val unitPrice: Double?, val unitLabel: String?,
-    val imageUrl: String?, val storeId: String, val storeName: String, val distanceKm: Double?
+    val imageUrl: String?, val storeId: String, val storeName: String, val distanceKm: Double?,
+    /** smart search: the shop is open now (a closed shop's item is shown but cannot be added) */
+    val isOpen: Boolean = true,
+    /** smart search: no exact match, this is a similar item */
+    val isAlternative: Boolean = false,
+    /** smart search: what the typed word was understood as (translation / spelling fix) */
+    val hint: String? = null
 ) {
     companion object {
         fun listFrom(a: JSONArray): List<StoreProductHit> = (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             StoreProductHit(o.getString("product_id"), o.optString("name"), o.optDouble("price", 0.0), o.dOrNull("mrp"), o.sOrNull("unit"), o.dOrNull("unit_price"), o.sOrNull("unit_label"),
-                o.sOrNull("image_url"), o.getString("store_id"), o.optString("store_name"), o.dOrNull("distance_km"))
+                o.sOrNull("image_url"), o.getString("store_id"), o.optString("store_name"), o.dOrNull("distance_km"),
+                if (o.has("is_open") && !o.isNull("is_open")) o.optBoolean("is_open", true) else true, o.optBoolean("is_alternative", false), o.sOrNull("hint"))
         }
     }
 }

@@ -240,7 +240,11 @@ fun StoresScreen(
                 }
                 if (hits == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 hits?.let { list ->
-                    if (list.isEmpty()) item { StoresEmpty("Nothing found", "No open shop near you has “$query” right now.") }
+                    if (list.isEmpty()) item { StoresEmpty("Nothing found", "No shop near you has “$query” right now.") }
+                    list.firstOrNull()?.let { first ->
+                        if (first.isAlternative) item { Text("No exact match for “$query”. You may like these${first.hint?.let { " (we understood “$it”)" } ?: ""}:", fontSize = 13.sp, color = TextMuted, modifier = Modifier.testTag("search_alternatives")) }
+                        else if (first.hint != null) item { Text("Showing results for “${first.hint}”", fontSize = 13.sp, color = TextMuted, modifier = Modifier.testTag("search_hint")) }
+                    }
                     items(list, key = { it.storeId + ":" + it.productId }) { h -> StoreProductRow(h, onAdd = { addFromSearch(h) }) { onOpenStore(h.storeId) } }
                 }
             } else {

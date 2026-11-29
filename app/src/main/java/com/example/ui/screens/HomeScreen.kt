@@ -268,6 +268,8 @@ fun HomeScreen(
 
     // Food search: matching dishes shown directly (above the hotels list).
     var dishResults by remember { mutableStateOf<List<ResolvedProduct>>(emptyList()) }
+    var foodSearchHint by remember { mutableStateOf<String?>(null) }
+    var foodSearchAlternative by remember { mutableStateOf(false) }
     var isDishResultsLoading by remember { mutableStateOf(false) }
 
     // Smart Food Search: sort + filters (default sort = Price Low-High per spec; "relevance"
@@ -756,6 +758,8 @@ fun HomeScreen(
             minRating = if (foodRatingOnly) 4.0 else null,
             offersOnly = foodOffersOnly
         ).getOrDefault(emptyList())
+        foodSearchHint = repository.lastFoodSearchHint
+        foodSearchAlternative = repository.lastFoodSearchAlternative
         isDishResultsLoading = false
         Analytics.trackEvent(
             "search",
@@ -1381,7 +1385,7 @@ fun HomeScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            HotelSectionHeader(title = "Dishes matching \"${searchQuery.trim()}\"")
+                                            HotelSectionHeader(title = if (foodSearchAlternative) "No exact match for \"${searchQuery.trim()}\". You may like these" else "Dishes matching \"${searchQuery.trim()}\"" + (foodSearchHint?.let { " (showing “$it”)" } ?: ""))
                                             FoodFilterToggleButton(
                                                 active = showFoodFilters,
                                                 onClick = { showFoodFilters = !showFoodFilters }

@@ -61,10 +61,13 @@ object StoresRepository {
 
     suspend fun search(cityId: String, loc: StoreLoc?, query: String, sort: String, categoryId: String? = null): Result<List<StoreProductHit>> =
         call("Search failed", {
-            api.storesSearch(buildMap {
+            val body = buildMap<String, Any?> {
                 put("p_city_id", cityId); putAll(locArgs(loc)); put("p_query", query); put("p_sort", sort); put("p_limit", 40); put("p_offset", 0)
                 if (categoryId != null) put("p_category_id", categoryId)
-            })
+            }
+            // smart search first; the old search stays as the fallback
+            val smart = try { api.storesSearchV2(body) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+            if (smart != null && smart.isSuccessful) smart else api.storesSearch(body)
         }) { StoreProductHit.listFrom(JSONArray(it)) }
 
     suspend fun getMenu(storeId: String): Result<StoreMenu> =
