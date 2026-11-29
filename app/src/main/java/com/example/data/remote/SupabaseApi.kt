@@ -530,6 +530,9 @@ interface SupabaseApi {
         @Body body: RequestBody
     ): Response<ResponseBody>
 
+    @POST("rest/v1/rpc/get_cod_advance_quote")
+    suspend fun getCodAdvanceQuote(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     @POST("rest/v1/rpc/get_delivery_eta_config")
     suspend fun getDeliveryEtaConfig(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
@@ -628,9 +631,14 @@ interface SupabaseApi {
         @Query("select") select: String? = null
     ): Response<List<DeliveryAssignment>>
 
+    // The rider of one of MY orders without the phone number (calls go through the Sndmart masked number)
+    @POST("rest/v1/rpc/get_order_rider")
+    suspend fun getOrderRider(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<DeliveryPartner?>
+
     @GET("rest/v1/delivery_partners")
     suspend fun getDeliveryPartner(
-        @Query("id") partnerId: String
+        @Query("id") partnerId: String,
+        @Query("select") select: String = "id,name,latitude,longitude,vehicle_type,vehicle_number"
     ): Response<List<DeliveryPartner>>
 
     // --- REVIEWS ---
@@ -829,6 +837,10 @@ interface SupabaseApi {
     // the phone's position when checkout opens: the delivery distance (and fee) is measured from it
     @POST("rest/v1/rpc/record_checkout_location")
     suspend fun recordCheckoutLocation(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
+    // The cart's fees by kind: 'food' (a hotel) or 'store' (shops, Kirana, Grocery), the shops in the cart and whether a hotel is among them
+    @POST("rest/v1/rpc/get_checkout_fees_v2")
+    suspend fun getCheckoutFeesV2(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
     @POST("rest/v1/rpc/stores_card_info")
     suspend fun storesCardInfo(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>

@@ -125,8 +125,8 @@ fun CheckoutScreen(
 
     // ONE Delivery System: "Express Delivery" Only
     var baseDeliveryFee by remember { mutableStateOf<Double?>(null) }
-    // Shops: the city's Express extra fee / Scheduled discount on top of the normal fee (the server charges the same).
-    val storeFeeAdj = if (isStore) storeCfg?.let { if (storeChoice.scheduled) -it.scheduledDiscount else it.expressExtraFee } ?: 0.0 else 0.0
+    // The delivery fee is one rule per kind (Food, or Stores: Rs per shop); no extra Express / Scheduled adjustment any more.
+    val storeFeeAdj = 0.0
     val calculatedDeliveryFee: Double? = baseDeliveryFee?.let { (it + storeFeeAdj).coerceAtLeast(0.0) }
     var isLoadingDeliveryFee by remember { mutableStateOf(false) }
     var deliveryFeeError by remember { mutableStateOf<String?>(null) }
@@ -465,7 +465,11 @@ fun CheckoutScreen(
                 null
             }
 
-            val dist = repository.resolveServerDistanceKm(
+            // Several shops: the distance is to the farthest shop; Food rule for one hotel, Stores rule for shops (Rs per shop)
+            val cartVendors = if (isHotel) repository.hotelCart.value.mapNotNull { it.vendorId?.takeIf { v -> v.isNotBlank() } }.distinct().ifEmpty { listOfNotNull(hotelVendorId) } else emptyList()
+            val dist = if (cartVendors.size > 1) {
+                cartVendors.maxOf { v -> repository.resolveServerDistanceKm(address = addr, cityId = cid, vendorId = v, isHotel = true, live = liveFix) }
+            } else repository.resolveServerDistanceKm(
                 address = addr,
                 cityId = cid,
                 vendorId = hotelVendorId,
@@ -473,6 +477,8 @@ fun CheckoutScreen(
                 live = liveFix
             )
             addressDistanceKm = dist
+            val hasFoodShop = cartVendors.any { !com.example.data.repository.StoresRepository.isStoreVendor(it) }
+            val feeKind = if (cartVendors.size == 1 && hasFoodShop) "food" else "store"
 
             val settingsRes = repository.getCityDeliverySettings(cid)
             cityDeliverySettings = settingsRes.getOrNull()
@@ -482,14 +488,18 @@ fun CheckoutScreen(
                 handlingFeeBase = handlingRes.getOrNull() ?: 5.0
             }
             platformFeeBase = repository.getPlatformFee(cid)
-            feeInfo = com.example.data.repository.StoresRepository.getCheckoutFees(cid, dist, subtotalAfterDiscount)
+            feeInfo = com.example.data.repository.StoresRepository.getCheckoutFees(cid, dist, subtotalAfterDiscount, feeKind, cartVendors.size.coerceAtLeast(1), hasFoodShop)
 
             val feeRes = repository.calculateDeliveryFee(
                 cityId = cid,
                 distanceKm = dist,
                 subtotalAfterDiscount = subtotalAfterDiscount
             )
-            if (feeRes.isSuccess) {
+            val rules = feeInfo
+            if (rules?.rulesEnabled == true) {
+                baseDeliveryFee = rules.deliveryFee
+                deliveryFeeError = null
+            } else if (feeRes.isSuccess) {
                 baseDeliveryFee = feeRes.getOrNull()
                 deliveryFeeError = null
             } else {
@@ -519,6 +529,16 @@ fun CheckoutScreen(
     val totalAmount = if (calculatedDeliveryFee != null && isDeliveryAvailable) {
         (subtotalAfterDiscount + calculatedDeliveryFee!! + handlingFee + platformFee - walletApplied).coerceAtLeast(0.0)
     } else null
+
+    // Cash on Delivery needs an advance for some orders (first order, big orders): amount to pay now and the rest in cash.
+    var codAdvance by remember { mutableStateOf(Pair(0.0, 0.0)) }
+    LaunchedEffect(selectedPaymentMethod, totalAmount, effectiveCityId) {
+        val t = totalAmount
+        if (selectedPaymentMethod != "cod" || t == null || t <= 1.0 || effectiveCityId.isNullOrBlank()) { codAdvance = Pair(0.0, 0.0); return@LaunchedEffect }
+        delay(300)
+        codAdvance = repository.getCodAdvanceQuote(effectiveCityId!!, t)
+    }
+    val advanceDue = if (selectedPaymentMethod == "cod" && codAdvance.first > 0.0) codAdvance.first else 0.0
 
     // Refresh the coupon/wallet preview when the cart, coupon or bill changes (debounced 400 ms).
     LaunchedEffect(subtotal, appliedCoupon?.code, payableBeforeWallet, effectiveCityId) {
@@ -746,12 +766,13 @@ fun CheckoutScreen(
                                     // The server's total is the truth; if it differs from the estimate,
                                     // show it before opening Razorpay.
                                     val estimate = totalAmount
-                                    val differs = estimate != null && order.totalAmount > 0.0 &&
+                                    val advanceHeld = order.advanceState == "awaiting"
+                                    val differs = !advanceHeld && estimate != null && order.totalAmount > 0.0 &&
                                         kotlin.math.abs(order.totalAmount - estimate) > 1.0
                                     if (selectedPaymentMethod == "upi" && differs) {
                                         isPlacingOrder = false
                                         confirmPayOrder = order
-                                    } else if (selectedPaymentMethod == "upi") {
+                                    } else if (selectedPaymentMethod == "upi" || advanceHeld) {
                                         // Step 2/3 — Create the Razorpay order for this Sndmart order and open UPI
                                         startUpiPayment(order)
                                     } else {
@@ -813,8 +834,12 @@ fun CheckoutScreen(
                             Text("Calculating Delivery...")
                         } else {
                             val totalText = if (totalAmount != null) " • ₹${"%.0f".format(totalAmount)}" else ""
-                            val actionLabel = if (selectedPaymentMethod == "upi") "Pay via UPI" else "Confirm & Place Order"
-                            Text("$actionLabel$totalText", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            if (advanceDue > 0.0) {
+                                Text("Pay ₹${"%.0f".format(advanceDue)} advance & place order", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            } else {
+                                val actionLabel = if (selectedPaymentMethod == "upi") "Pay via UPI" else "Confirm & Place Order"
+                                Text("$actionLabel$totalText", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            }
                         }
                     }
                 }
@@ -1506,6 +1531,23 @@ fun CheckoutScreen(
                             ) {
                                 Checkbox(checked = payInBrowser, onCheckedChange = { payInBrowser = it })
                                 Text("UPI app ಕಾಣುತ್ತಿಲ್ಲವೇ? Browser ನಲ್ಲಿ pay ಮಾಡಿ", fontSize = 13.sp)
+                            }
+                        }
+                        if (advanceDue > 0.0) {
+                            val rest = codAdvance.second
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("cod_advance_note"),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text("ಮುಂಗಡ ಪಾವತಿ ₹${"%.0f".format(advanceDue)} (ಉಳಿದ ₹${"%.0f".format(rest)} ಡೆಲಿವರಿ ಸಮಯದಲ್ಲಿ ಕ್ಯಾಶ್)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CashbackTeal)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        "ನಿಮ್ಮ ಹಣ ಸಂಪೂರ್ಣ ಸುರಕ್ಷಿತ. ತಪ್ಪುದಾರಿಗೆಳೆಯುವ (ನಕಲಿ) ಆರ್ಡರ್‌ಗಳಿಂದ ನಮ್ಮ ಹಣ ಮತ್ತು ಅಂಗಡಿಯವರ ಶ್ರಮ ಉಳಿಸಲು ನಾವು ಮುಂಗಡ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದ್ದೇವೆ. ಈ ಹಣ ನಿಮ್ಮ ಬಿಲ್‌ನಲ್ಲೇ ಸೇರುತ್ತದೆ. ಅಂಗಡಿ ಆರ್ಡರ್ ಒಪ್ಪದಿದ್ದರೆ ಅಥವಾ ವಸ್ತು ಇಲ್ಲದಿದ್ದರೆ ನಿಮ್ಮ ಮುಂಗಡ ಹಣ ವಾಲೆಟ್‌ಗೆ ಹಿಂತಿರುಗುತ್ತದೆ.",
+                                        fontSize = 12.sp
+                                    )
+                                }
                             }
                         }
                         if (!codAllowed) {

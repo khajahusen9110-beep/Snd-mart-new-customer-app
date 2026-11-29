@@ -183,7 +183,7 @@ fun OrderDetailScreen(
                 if (isAccepted) {
                     val partnerId = currentAssignment?.deliveryPartnerId ?: fetchedOrder?.deliveryPartnerId
                     if (!partnerId.isNullOrBlank()) {
-                        val partRes = repository.getDeliveryPartner(partnerId)
+                        val partRes = repository.getDeliveryPartner(partnerId, orderId)
                         if (partRes.isSuccess) {
                             deliveryPartner = partRes.getOrNull()
                         } else {
@@ -368,7 +368,7 @@ fun OrderDetailScreen(
         val partnerId = deliveryPartner?.id
         while (showLiveTracking && !partnerId.isNullOrBlank()) {
             delay(18000) // Rule 8: Poll partner position every 18 seconds (15-20s interval)
-            val partRes = repository.getDeliveryPartner(partnerId)
+            val partRes = repository.getDeliveryPartner(partnerId, orderId)
             if (partRes.isSuccess && partRes.getOrNull() != null) {
                 deliveryPartner = partRes.getOrNull()
             }
@@ -787,10 +787,17 @@ fun OrderDetailScreen(
                                             // B. Delivery Partner Card
                                             DeliveryPartnerCardContent(
                                                 deliveryPartner = deliveryPartner!!,
-                                                onCallClick = { phone ->
-                                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
-                                                    context.startActivity(intent)
+                                                callable = com.example.util.isOrderCallable(currentOrder.status),
+                                                onCallClick = {
+                                                    // Always the Sndmart masked number: the rider's real number is never dialled or shown
+                                                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${com.example.util.MASKED_CALL_NUMBER}"))) }
                                                 }
+                                            )
+                                            Text(
+                                                text = if (com.example.util.isOrderCallable(currentOrder.status)) "${com.example.util.MASKED_CALL_HINT_KN}\n${com.example.util.MASKED_CALL_HINT_EN}" else "${com.example.util.MASKED_CALL_CLOSED_KN}\n${com.example.util.MASKED_CALL_CLOSED_EN}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TextSecondary,
+                                                modifier = Modifier.padding(top = 4.dp).testTag("masked_call_hint")
                                             )
 
                                             Spacer(modifier = Modifier.height(14.dp))
@@ -929,7 +936,16 @@ fun OrderDetailScreen(
                                     BillRow("Wallet used", "−₹${"%.2f".format(currentOrder.walletUsedAmount ?: 0.0)}", color = SuccessGreen)
                                 }
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                                if (currentOrder.advanceState == "awaiting") {
+                                    BillRow("Order total", "₹${"%.2f".format(currentOrder.advanceTotal ?: currentOrder.totalAmount)}")
+                                    BillRow("Advance to pay now", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
+                                } else if (currentOrder.advanceState == "paid" || currentOrder.advanceState == "forfeited") {
+                                    BillRow("Order total", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true)
+                                    BillRow("Advance paid online", "₹${"%.2f".format(currentOrder.advanceAmount ?: 0.0)}")
+                                    BillRow("Pay in cash on delivery", "₹${"%.2f".format(currentOrder.codAmount ?: 0.0)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
+                                } else {
                                 BillRow("Total Paid / Due", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
+                                }
                                 com.example.ui.components.CashbackNote(currentOrder)
 
                                 if (currentOrder.paymentMethod.lowercase() == "upi" &&
@@ -1487,7 +1503,8 @@ fun FindingDeliveryPartnerCard() {
 @Composable
 fun DeliveryPartnerCardContent(
     deliveryPartner: DeliveryPartner,
-    onCallClick: (String) -> Unit
+    callable: Boolean = true,
+    onCallClick: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -1540,10 +1557,10 @@ fun DeliveryPartnerCardContent(
                 }
             }
 
-            if (!deliveryPartner.phone.isNullOrBlank()) {
+            if (callable) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
-                    onClick = { onCallClick(deliveryPartner.phone) },
+                    onClick = { onCallClick() },
                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),

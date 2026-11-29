@@ -3445,7 +3445,9 @@ class SndmartRepository(
                 clearCartDirectly(isHotel)
                 cachedWallet = null
                 lastMultiOrderEtaMinutes = j.optInt("eta_minutes", 0).takeIf { it > 0 }
-                return Result.success(Order(id = first?.optString("id"), orderNumber = first?.optString("order_number").orEmpty(), totalAmount = j.optDouble("total", 0.0), status = "pending", paymentMethod = "cash"))
+                // With an advance the first order is the one that is paid online (for the advance only); the others wait for it
+                val awaiting = first?.optString("advance_state") == "awaiting"
+                return Result.success(Order(id = first?.optString("id"), orderNumber = first?.optString("order_number").orEmpty(), totalAmount = if (awaiting) j.optDouble("pay_now", 0.0) else j.optDouble("total", 0.0), status = "pending", paymentMethod = if (awaiting) "upi" else "cash", advanceState = if (awaiting) "awaiting" else null, advanceTotal = j.optDouble("total", 0.0)))
             }
 
             val payloadJson = JSONObject().apply {
@@ -3524,6 +3526,20 @@ class SndmartRepository(
     @Volatile var lastMultiOrderEtaMinutes: Int? = null
 
     /** The city's delivery-time rule: minutes = base + perShop x shops, and the most shops in one cart. */
+    /** The advance a Cash on Delivery order of this total needs: (amount to pay now, rest to pay in cash). (0, total) when none or on any problem. */
+    suspend fun getCodAdvanceQuote(cityId: String, total: Double): Pair<Double, Double> {
+        return try {
+            val res = api.getCodAdvanceQuote(mapOf("p_city_id" to cityId, "p_total" to total))
+            if (res.isSuccessful) {
+                val o = JSONObject(res.body()?.string().orEmpty().ifBlank { "{}" })
+                if (o.optBoolean("required", false)) Pair(o.optDouble("advance", 0.0), o.optDouble("pay_on_delivery", 0.0)) else Pair(0.0, total)
+            } else Pair(0.0, total)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Pair(0.0, total)
+        }
+    }
+
     suspend fun getDeliveryEtaConfig(cityId: String): Triple<Int, Int, Int> {
         return try {
             val res = api.getDeliveryEtaConfig(mapOf("p_city_id" to cityId))
@@ -3900,7 +3916,7 @@ class SndmartRepository(
 
     suspend fun getOrderById(orderId: String): Result<Order> {
         return try {
-            val selectJoin = "*,delivery_partners(id,name,phone,latitude,longitude,vehicle_type,vehicle_number)"
+            val selectJoin = "*,delivery_partners(id,name,latitude,longitude,vehicle_type,vehicle_number)"
             val response = api.getOrderById(idQuery = "eq.$orderId", select = selectJoin)
             if (response.isSuccessful && !response.body().isNullOrEmpty()) {
                 Result.success(response.body()!!.first())
@@ -3974,7 +3990,16 @@ class SndmartRepository(
         }
     }
 
-    suspend fun getDeliveryPartner(partnerId: String): Result<DeliveryPartner?> {
+    suspend fun getDeliveryPartner(partnerId: String, orderId: String? = null): Result<DeliveryPartner?> {
+        // The rider comes without a phone number: first the order-based call, then the table (explicit columns, no phone)
+        if (!orderId.isNullOrBlank()) {
+            try {
+                val r = api.getOrderRider(mapOf("p_order_id" to orderId))
+                if (r.isSuccessful && r.body() != null) return Result.success(r.body())
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+            }
+        }
         return try {
             val response = api.getDeliveryPartner(partnerId = "eq.$partnerId")
             if (response.isSuccessful && response.body() != null) {
