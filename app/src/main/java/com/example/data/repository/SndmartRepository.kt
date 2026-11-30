@@ -2696,7 +2696,7 @@ class SndmartRepository(
     suspend fun getCityDeliverySettings(cityId: String): Result<CityDeliverySettings?> {
         val cleanCityId = cityId.removePrefix("eq.")
         if (!SupabaseClient.isKeyConfigured()) {
-            return Result.success(CityDeliverySettings(cityId = cleanCityId, freeDeliveryMinOrderAmount = 99.0, expressDeliveryMinutes = 30))
+            return Result.success(CityDeliverySettings(cityId = cleanCityId, freeDeliveryMinOrderAmount = 199.0, expressDeliveryMinutes = 30))
         }
         return try {
             val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
@@ -2716,7 +2716,7 @@ class SndmartRepository(
     suspend fun getFreeDeliveryThreshold(cityId: String): Double? {
         val cleanCityId = cityId.removePrefix("eq.")
         if (!SupabaseClient.isKeyConfigured()) {
-            return 99.0
+            return 199.0
         }
         return try {
             val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
@@ -2743,7 +2743,7 @@ class SndmartRepository(
         if (!SupabaseClient.isKeyConfigured()) {
             // Sindhanur formula: free if order after discount >= Rs 99 AND distance <= 5 km;
             // otherwise Rs 30 for the first 3 km + Rs 10 per extra km; capped at Rs 500
-            val fee = if (subtotalAfterDiscount >= 99.0 && distanceKm <= 5.0) {
+            val fee = if (subtotalAfterDiscount >= 199.0 && distanceKm <= 5.0) {
                 0.0
             } else {
                 val base = 30.0

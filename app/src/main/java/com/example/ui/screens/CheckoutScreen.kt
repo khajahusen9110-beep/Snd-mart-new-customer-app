@@ -427,7 +427,7 @@ fun CheckoutScreen(
     val isDeliveryAvailable = selectedAddress != null && !isAddressCityMismatch && isCityActive
     val distanceKm = addressDistanceKm ?: 0.0
     val expressMinutes = cityDeliverySettings?.expressDeliveryMinutes ?: 30
-    val freeDeliveryMinOrder = cityDeliverySettings?.effectiveFreeDeliveryMinOrder ?: 99.0
+    val freeDeliveryMinOrder = cityDeliverySettings?.effectiveFreeDeliveryMinOrder ?: 199.0
     // Promotional offer (backend-driven) — mirrors the server: computed on the raw subtotal, then
     // subtracted along with any coupon before delivery/handling. The server stays authoritative;
     // after placing, order.totalAmount is what is charged (the differs-check below guards it).
