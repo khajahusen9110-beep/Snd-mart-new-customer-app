@@ -4492,7 +4492,7 @@ class SndmartRepository(
         return try {
             val res = api.getPromoBanners(
                 // The Tiffin page only shows banners made for it; grocery/food also show "both".
-                placementIn = if (placement == "tiffin") "in.(tiffin)" else "in.($placement,both)",
+                placementIn = if (placement == "tiffin" || placement == "stores") "in.($placement)" else "in.($placement,both)",
                 cityFilter = "(city_id.is.null,city_id.eq.$cityId)"
             )
             if (res.isSuccessful && res.body() != null) {

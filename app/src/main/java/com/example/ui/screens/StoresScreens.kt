@@ -162,8 +162,9 @@ fun StoresScreen(
     var allCategoriesOpen by remember { mutableStateOf(false) }
     val homeCtx = androidx.compose.ui.platform.LocalContext.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    var banners by remember(cityId) { mutableStateOf(repository.getCachedPromoBanners(cityId, "grocery") ?: emptyList()) }
-    LaunchedEffect(cityId) { val id = cityId ?: return@LaunchedEffect; banners = repository.getPromoBanners(id, "grocery") }
+    var banners by remember(cityId) { mutableStateOf(repository.getCachedPromoBanners(cityId, "stores")?.takeIf { it.isNotEmpty() } ?: repository.getCachedPromoBanners(cityId, "grocery") ?: emptyList()) }
+    // Banners made for the Stores tab; until the city adds any, the Grocery home banners show here
+    LaunchedEffect(cityId) { val id = cityId ?: return@LaunchedEffect; banners = repository.getPromoBanners(id, "stores").ifEmpty { repository.getPromoBanners(id, "grocery") } }
     if (menuOpen) HomeMenuSheet(
         items = listOf("My price quotes" to onOpenQuotes, "Wallet" to onOpenWallet, "Refer & Earn" to onOpenReferEarn, "Help & Support" to onOpenHelp, "Chat on WhatsApp" to { openSupportWhatsApp(homeCtx) }),
         onDismiss = { menuOpen = false }
