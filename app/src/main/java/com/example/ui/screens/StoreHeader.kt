@@ -132,24 +132,13 @@ fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> U
     }
 }
 
-/** Sticky bottom bar: Call (when the shop has a number) and, once the cart has this shop's items, Checkout. */
+/** Sticky bottom bar: Checkout, once the cart has this shop's items. (No Call button: customers do not call shops; the shop number is not shown.) */
 @Composable
 fun StoreBottomBar(phone: String?, cartCount: Int, cartTotal: Double, onCheckout: () -> Unit) {
     val ctx = LocalContext.current
-    if (phone.isNullOrBlank() && cartCount == 0) return
+    if (cartCount == 0) return
     Surface(shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 10.dp, modifier = Modifier.fillMaxWidth().padding(10.dp)) {
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!phone.isNullOrBlank()) Surface(
-                shape = RoundedCornerShape(16.dp), color = Color(0xFFF1ECFF),
-                modifier = Modifier.then(if (cartCount > 0) Modifier else Modifier.weight(1f)).clip(RoundedCornerShape(16.dp)).clickable {
-                    runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
-                }.testTag("store_call")
-            ) {
-                Row(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Call, null, tint = Brand, modifier = Modifier.size(20.dp))
-                    Text("  Call", fontWeight = FontWeight.ExtraBold, color = Brand)
-                }
-            }
             if (cartCount > 0) Surface(shape = RoundedCornerShape(16.dp), color = Brand, modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onCheckout).testTag("store_checkout_bar")) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("$cartCount item${if (cartCount > 1) "s" else ""} • ${rupee(cartTotal)}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
