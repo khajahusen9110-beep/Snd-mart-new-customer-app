@@ -1729,18 +1729,8 @@ fun CheckoutScreen(
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
-                        if (rulesOn) {
-                            if (handlingFee > 0.0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Handling Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                                Text("₹${"%.0f".format(handlingFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Platform Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                                if (platformFee > 0.0) Text("₹${"%.0f".format(platformFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                                else Text("FREE", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        } else TaxesChargesRow(handlingFee = handlingFee, platformFee = platformFee)
+                        // Handling + platform fee sit under one "Fees & Other Charges" row; tap to see each (the To Pay total includes them)
+                        TaxesChargesRow(handlingFee = handlingFee, platformFee = platformFee)
 
                         if (walletApplied > 0.0) {
                             Spacer(modifier = Modifier.height(6.dp))
@@ -1762,17 +1752,31 @@ fun CheckoutScreen(
                         ) {
                             Text("To Pay", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             if (totalAmount != null && isDeliveryAvailable) {
-                                Text(
-                                    "₹${"%.0f".format(totalAmount)}",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = NaturalPrimary
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    val savedAmount = authoritativeDiscount + promoDiscount
+                                    if (savedAmount > 0) Text(
+                                        "₹${"%.0f".format(totalAmount + savedAmount)}",
+                                        color = TextMuted,
+                                        textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(end = 8.dp)
+                                    )
+                                    Text(
+                                        "₹${"%.0f".format(totalAmount)}",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = NaturalPrimary
+                                    )
+                                }
                             } else {
                                 Text("--", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             }
                         }
 
+                        if (totalAmount != null && isDeliveryAvailable && authoritativeDiscount + promoDiscount > 0) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("🎉 ${rupees(authoritativeDiscount + promoDiscount)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                        }
                         if (appliedCashback > 0.0) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(

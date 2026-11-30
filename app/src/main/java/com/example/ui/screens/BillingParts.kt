@@ -57,7 +57,7 @@ fun TaxesChargesRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Taxes & Charges", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                Text("Fees & Other Charges", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                 Icon(
                     Icons.Filled.KeyboardArrowDown,
                     contentDescription = if (open) "Hide charges" else "Show charges",
