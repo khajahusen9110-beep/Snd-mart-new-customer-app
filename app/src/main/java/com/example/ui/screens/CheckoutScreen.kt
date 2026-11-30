@@ -1693,6 +1693,16 @@ fun CheckoutScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
+                        // The server's delivery fee includes the store fee; the bill shows them as two lines (the total is unchanged)
+                        val storeFeeLine = if (rulesOn && calculatedDeliveryFee != null) minOf(feeInfo?.storeFee ?: 0.0, calculatedDeliveryFee!!) else 0.0
+                        val deliveryOnlyLine = calculatedDeliveryFee?.let { maxOf(it - storeFeeLine, 0.0) }
+                        if (storeFeeLine > 0.0) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(if (shopCount > 1) "Store fee ($shopCount stores)" else "Store fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                                Text("₹${"%.0f".format(storeFeeLine)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -1709,10 +1719,10 @@ fun CheckoutScreen(
                                     color = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.clickable { calculateFees() }
                                 )
-                            } else if (calculatedDeliveryFee == 0.0) {
+                            } else if (deliveryOnlyLine == 0.0) {
                                 Text("FREE", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            } else if (calculatedDeliveryFee != null) {
-                                Text("₹${"%.0f".format(calculatedDeliveryFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                            } else if (deliveryOnlyLine != null) {
+                                Text("₹${"%.0f".format(deliveryOnlyLine)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                             } else {
                                 Text("--", style = MaterialTheme.typography.bodyMedium)
                             }

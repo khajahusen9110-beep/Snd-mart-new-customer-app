@@ -214,13 +214,15 @@ data class StoreLoc(val lat: Double, val lng: Double)
 
 /** Fees of one cart from the server (City Admin fee rules) and the "add Rs X more" nudges. */
 data class FeeNudge(val kind: String, val add: Double, val saves: Double, val text: String)
-data class CheckoutFees(val rulesEnabled: Boolean, val deliveryFee: Double, val handlingFee: Double, val platformFee: Double, val nudges: List<FeeNudge>) {
+/** deliveryFee includes storeFee (the total charged); the bill shows the two as separate lines. */
+data class CheckoutFees(val rulesEnabled: Boolean, val deliveryFee: Double, val handlingFee: Double, val platformFee: Double, val nudges: List<FeeNudge>, val storeFee: Double = 0.0) {
     companion object {
         fun from(o: JSONObject): CheckoutFees {
             val n = o.optJSONArray("nudges") ?: JSONArray()
             return CheckoutFees(
                 o.optBoolean("rules_enabled", false), o.optDouble("delivery_fee", 0.0), o.optDouble("handling_fee", 0.0), o.optDouble("platform_fee", 0.0),
-                (0 until n.length()).map { i -> n.getJSONObject(i).let { FeeNudge(it.optString("kind"), it.optDouble("add", 0.0), it.optDouble("saves", 0.0), it.optString("text")) } }
+                (0 until n.length()).map { i -> n.getJSONObject(i).let { FeeNudge(it.optString("kind"), it.optDouble("add", 0.0), it.optDouble("saves", 0.0), it.optString("text")) } },
+                o.optDouble("store_fee", 0.0)
             )
         }
     }
