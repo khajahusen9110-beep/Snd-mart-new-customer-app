@@ -199,7 +199,7 @@ fun HomeSectionHeader(title: String, action: String? = "See All", onAction: () -
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeMenuSheet(items: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color.White) {
+    ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = onDismiss, containerColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp).testTag("home_menu_sheet")) {
             items.forEach { (label, action) ->
                 Text(

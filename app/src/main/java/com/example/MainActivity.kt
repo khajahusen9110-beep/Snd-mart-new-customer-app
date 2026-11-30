@@ -1199,6 +1199,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                         if (pendingAutoCityChange != null) {
                             val newCity = pendingAutoCityChange!!
                             AlertDialog(
+                                modifier = com.example.ui.components.globalTapFeedbackModifier,
                                 onDismissRequest = { pendingAutoCityChange = null },
                                 title = { Text("Switch to ${newCity.name}?", fontWeight = FontWeight.Bold) },
                                 text = {

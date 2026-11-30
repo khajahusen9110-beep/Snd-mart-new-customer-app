@@ -25,14 +25,14 @@ object AppFeedback {
 
     // ---- public effects (mirror the website's feedback.* helpers) ----
 
-    /** Any button tap: barely-there tick. */
-    fun tap() = vibrate(8)
+    /** Any button tap: a crisp, light tick (the phone's own TICK effect where there is one). */
+    fun tap() = play(VibrationEffect.EFFECT_TICK, 14, 90)
 
-    /** Item added to cart. */
-    fun add() = vibrate(14)
+    /** Item added to cart: a firmer click. */
+    fun add() = play(VibrationEffect.EFFECT_CLICK, 24, 170)
 
     /** Item removed / quantity reduced. */
-    fun remove() = vibrate(10)
+    fun remove() = play(VibrationEffect.EFFECT_TICK, 16, 110)
 
     /** Order placed. */
     fun success() = vibrate(longArrayOf(0, 40, 60, 40, 60, 90))
@@ -52,6 +52,22 @@ object AppFeedback {
             }
         } catch (_: Exception) {
             null
+        }
+    }
+
+    private fun play(effect: Int, fallbackMs: Long, fallbackAmp: Int) {
+        try {
+            val v = vibrator() ?: return
+            if (!v.hasVibrator()) return
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> v.vibrate(VibrationEffect.createPredefined(effect))
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
+                    val amp = if (v.hasAmplitudeControl()) fallbackAmp else VibrationEffect.DEFAULT_AMPLITUDE
+                    v.vibrate(VibrationEffect.createOneShot(fallbackMs, amp))
+                }
+                else -> @Suppress("DEPRECATION") v.vibrate(fallbackMs)
+            }
+        } catch (_: Exception) {
         }
     }
 

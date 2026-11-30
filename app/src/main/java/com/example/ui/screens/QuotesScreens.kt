@@ -49,7 +49,7 @@ fun QuoteRequestSheet(repository: SndmartRepository, storeId: String, product: S
             busy = false
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Get a quote: ${product.name}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
             if (product.hasVariants) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -149,6 +149,7 @@ fun MyQuotesScreen(repository: SndmartRepository, cityId: String?, onBack: () ->
     }
     conflict?.let { c ->
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { conflict = null }, title = { Text("Replace your cart?") },
             text = { Text("Your cart already has the most shops you can order from at once (3). Clear it and add this quoted item?") },
             confirmButton = { TextButton(onClick = { repository.forceClearHotelCartAndAdd(c.pendingItem); conflict = null; onOpenCart() }) { Text("Clear & Add") } },

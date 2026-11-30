@@ -1795,6 +1795,7 @@ fun CheckoutScreen(
     // Final amount from the server differs from the estimate: confirm before opening UPI.
     confirmPayOrder?.let { pending ->
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = {
                 confirmPayOrder = null
                 onOrderPlacedSuccess(pending.id ?: "", pending.totalAmount)

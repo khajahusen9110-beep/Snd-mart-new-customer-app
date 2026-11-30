@@ -111,6 +111,7 @@ fun CityPickerSheet(
         val cartCount = repository.getCartCount()
         if (cartCount > 0) {
             AlertDialog(
+                modifier = com.example.ui.components.globalTapFeedbackModifier,
                 onDismissRequest = { pendingCityChange = null },
                 title = { Text("Change Delivery City?", fontWeight = FontWeight.Bold) },
                 text = {
@@ -145,6 +146,7 @@ fun CityPickerSheet(
     }
 
     ModalBottomSheet(
+        modifier = com.example.ui.components.globalTapFeedbackModifier,
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = MaterialTheme.colorScheme.surface

@@ -425,6 +425,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
     if (booking == null) { Box(Modifier.fillMaxSize(), Alignment.Center) { if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error) else CircularProgressIndicator() }; return }
 
     if (confirmCancel) AlertDialog(
+        modifier = com.example.ui.components.globalTapFeedbackModifier,
         onDismissRequest = { confirmCancel = false }, title = { Text("Cancel this booking?") },
         confirmButton = { TextButton(onClick = { confirmCancel = false; busy = true; scope.launch { HelperRepository.cancel(id).onFailure { error = it.message }; busy = false; tick++ } }) { Text("Yes, cancel") } },
         dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Keep it") } }

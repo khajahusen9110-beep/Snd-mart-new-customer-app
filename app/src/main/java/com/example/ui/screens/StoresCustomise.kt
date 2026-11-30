@@ -72,7 +72,7 @@ fun CustomiseSheet(
             busy = false
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(product.name, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
             if (product.hasVariants) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

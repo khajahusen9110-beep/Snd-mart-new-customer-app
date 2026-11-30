@@ -33,6 +33,7 @@ fun SupabaseSettingsDialog(
     var isTesting by remember { mutableStateOf(false) }
 
     AlertDialog(
+        modifier = com.example.ui.components.globalTapFeedbackModifier,
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -144,6 +144,7 @@ fun StoresScreen(
     }
     conflict?.let { c ->
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { conflict = null }, title = { Text("Replace your cart?") },
             text = { Text("Your cart already has the most shops you can order from at once (3). Clear it and add from $conflictShop?") },
             confirmButton = { TextButton(onClick = { repository.forceClearHotelCartAndAdd(c.pendingItem); conflict = null }) { Text("Clear & Add") } },
@@ -167,7 +168,7 @@ fun StoresScreen(
         items = listOf("My price quotes" to onOpenQuotes, "Wallet" to onOpenWallet, "Refer & Earn" to onOpenReferEarn, "Help & Support" to onOpenHelp, "Chat on WhatsApp" to { openSupportWhatsApp(homeCtx) }),
         onDismiss = { menuOpen = false }
     )
-    if (allCategoriesOpen) ModalBottomSheet(onDismissRequest = { allCategoriesOpen = false }, containerColor = androidx.compose.ui.graphics.Color.White) {
+    if (allCategoriesOpen) ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = { allCategoriesOpen = false }, containerColor = androidx.compose.ui.graphics.Color.White) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).testTag("all_categories_sheet"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("All categories", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
             val all = cfg?.categories.orEmpty()
@@ -467,6 +468,7 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
     }
     conflict?.let { c ->
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { conflict = null },
             title = { Text("Replace your cart?") },
             text = { Text("Your cart already has the most shops you can order from at once (3). Clear it and add from ${m?.name ?: "this shop"}?") },

@@ -1054,6 +1054,7 @@ fun OrderDetailScreen(
     // Rate Order Dialog
     if (showReviewDialog) {
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { showReviewDialog = false },
             title = { Text("Rate Your Experience", fontWeight = FontWeight.Bold) },
             text = {

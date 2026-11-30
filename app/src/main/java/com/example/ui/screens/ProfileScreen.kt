@@ -323,6 +323,7 @@ fun ProfileScreen(
 
     if (showLogoutDialog) {
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { showLogoutDialog = false },
             title = { Text("Log Out", fontWeight = FontWeight.Bold) },
             text = { Text("Are you sure you want to log out of your Sndmart account?") },
