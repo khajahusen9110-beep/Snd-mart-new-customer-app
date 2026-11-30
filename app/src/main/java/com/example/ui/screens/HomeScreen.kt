@@ -788,6 +788,7 @@ fun HomeScreen(
     if (pendingHotelConflict != null) {
         val conflict = pendingHotelConflict!!
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { pendingHotelConflict = null },
             title = { Text("Replace Hotel Cart Items?", fontWeight = FontWeight.Bold) },
             text = {
@@ -2562,7 +2563,7 @@ fun GroceryVariantPickerSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { BottomSheetDefaults.DragHandle() },
-        modifier = Modifier.testTag("variant_picker_sheet")
+        modifier = Modifier.testTag("variant_picker_sheet").then(com.example.ui.components.globalTapFeedbackModifier)
     ) {
         Column(
             modifier = Modifier

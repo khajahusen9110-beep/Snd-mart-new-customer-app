@@ -308,6 +308,7 @@ fun HotelMenuScreen(
     if (pendingConflict != null) {
         val conflict = pendingConflict!!
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { pendingConflict = null },
             title = { Text("Replace Hotel Cart Items?", fontWeight = FontWeight.Bold) },
             text = {

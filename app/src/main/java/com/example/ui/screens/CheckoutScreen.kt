@@ -1693,6 +1693,16 @@ fun CheckoutScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
+                        // The server's delivery fee includes the store fee; the bill shows them as two lines (the total is unchanged)
+                        val storeFeeLine = if (rulesOn && calculatedDeliveryFee != null) minOf(feeInfo?.storeFee ?: 0.0, calculatedDeliveryFee!!) else 0.0
+                        val deliveryOnlyLine = calculatedDeliveryFee?.let { maxOf(it - storeFeeLine, 0.0) }
+                        if (storeFeeLine > 0.0) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(if (shopCount > 1) "Store fee ($shopCount stores)" else "Store fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                                Text("₹${"%.0f".format(storeFeeLine)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -1709,28 +1719,18 @@ fun CheckoutScreen(
                                     color = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.clickable { calculateFees() }
                                 )
-                            } else if (calculatedDeliveryFee == 0.0) {
+                            } else if (deliveryOnlyLine == 0.0) {
                                 Text("FREE", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            } else if (calculatedDeliveryFee != null) {
-                                Text("₹${"%.0f".format(calculatedDeliveryFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                            } else if (deliveryOnlyLine != null) {
+                                Text("₹${"%.0f".format(deliveryOnlyLine)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                             } else {
                                 Text("--", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
-                        if (rulesOn) {
-                            if (handlingFee > 0.0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Handling Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                                Text("₹${"%.0f".format(handlingFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Platform Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                                if (platformFee > 0.0) Text("₹${"%.0f".format(platformFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                                else Text("FREE", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        } else TaxesChargesRow(handlingFee = handlingFee, platformFee = platformFee)
+                        // Handling + platform fee sit under one "Fees & Other Charges" row; tap to see each (the To Pay total includes them)
+                        TaxesChargesRow(handlingFee = handlingFee, platformFee = platformFee)
 
                         if (walletApplied > 0.0) {
                             Spacer(modifier = Modifier.height(6.dp))
@@ -1752,17 +1752,31 @@ fun CheckoutScreen(
                         ) {
                             Text("To Pay", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             if (totalAmount != null && isDeliveryAvailable) {
-                                Text(
-                                    "₹${"%.0f".format(totalAmount)}",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = NaturalPrimary
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    val savedAmount = authoritativeDiscount + promoDiscount
+                                    if (savedAmount > 0) Text(
+                                        "₹${"%.0f".format(totalAmount + savedAmount)}",
+                                        color = TextMuted,
+                                        textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(end = 8.dp)
+                                    )
+                                    Text(
+                                        "₹${"%.0f".format(totalAmount)}",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = NaturalPrimary
+                                    )
+                                }
                             } else {
                                 Text("--", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             }
                         }
 
+                        if (totalAmount != null && isDeliveryAvailable && authoritativeDiscount + promoDiscount > 0) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("🎉 ${rupees(authoritativeDiscount + promoDiscount)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                        }
                         if (appliedCashback > 0.0) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -1781,6 +1795,7 @@ fun CheckoutScreen(
     // Final amount from the server differs from the estimate: confirm before opening UPI.
     confirmPayOrder?.let { pending ->
         AlertDialog(
+            modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = {
                 confirmPayOrder = null
                 onOrderPlacedSuccess(pending.id ?: "", pending.totalAmount)
