@@ -765,6 +765,10 @@ interface SupabaseApi {
         @Query("limit") limit: Int = 1
     ): Response<ResponseBody>
 
+    // Search words the dictionary does not know: the AI (Gemini, on the server) explains them once and the server learns them
+    @POST("functions/v1/smart-search-ai")
+    suspend fun smartSearchAi(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     // --- RAZORPAY PAYMENT (EDGE FUNCTIONS) ---
 
     @POST("functions/v1/create-razorpay-order")
@@ -844,6 +848,15 @@ interface SupabaseApi {
 
     @POST("rest/v1/rpc/stores_card_info")
     suspend fun storesCardInfo(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
+    // Smart search: typos, Kannada <-> English, similar items when nothing matches, closed shops flagged
+    @POST("rest/v1/rpc/stores_search_v2")
+    suspend fun storesSearchV2(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
+    @POST("rest/v1/rpc/search_food_items_v2")
+    suspend fun searchFoodItemsV2(
+        @Body body: Map<String, @JvmSuppressWildcards Any?>
+    ): Response<List<SearchFoodItemRow>>
 
     @POST("rest/v1/rpc/stores_search")
     suspend fun storesSearch(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>

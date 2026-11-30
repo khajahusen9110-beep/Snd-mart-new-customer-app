@@ -1346,6 +1346,10 @@ class SndmartRepository(
      * first, Veg/Non-Veg/Budget/Rating/Offers filters, 5 sort modes. Every row is already
      * filtered to "open + available right now" (see ResolvedProduct.guaranteedAvailable).
      */
+    /** What the last food search was understood as, and whether its rows are similar items (no exact match). */
+    var lastFoodSearchHint: String? = null
+    var lastFoodSearchAlternative: Boolean = false
+
     suspend fun searchFoodItems(
         cityId: String,
         query: String,
@@ -1368,9 +1372,18 @@ class SndmartRepository(
                 "p_limit" to 40,
                 "p_offset" to 0
             )
-            val res = api.searchFoodItems(body)
+            // smart search first (typos, Kannada <-> English, similar dishes); the old search stays as the fallback
+            var smart = try { api.searchFoodItemsV2(body) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            // nothing understood (empty, or only look-alike dishes with no translation): let the AI learn the word, then search again once
+            val firstRow = smart?.body()?.firstOrNull()
+            if (smart != null && smart.isSuccessful && query.trim().length >= 3 && (smart.body().isNullOrEmpty() || (firstRow?.isAlternative == true && firstRow.hint == null)) && StoresRepository.learnSearchWord(query)) {
+                smart = try { api.searchFoodItemsV2(body) } catch (e: CancellationException) { throw e } catch (e: Exception) { smart }
+            }
+            val res = if (smart != null && smart.isSuccessful) smart else api.searchFoodItems(body)
             val rows = res.body().orEmpty()
             if (!res.isSuccessful) return Result.success(emptyList())
+            lastFoodSearchHint = rows.firstOrNull()?.hint
+            lastFoodSearchAlternative = rows.firstOrNull()?.isAlternative == true
             val resolved = rows.map { r ->
                 ResolvedProduct(
                     baseProduct = Product(
@@ -1390,8 +1403,8 @@ class SndmartRepository(
                     effectiveIsAvailable = true,
                     soldCount = r.unitsSold.toInt(),
                     soldVendorName = r.vendorName,
-                    hotelOpen = true,
-                    guaranteedAvailable = true,
+                    hotelOpen = r.isOpen != false,
+                    guaranteedAvailable = r.isOpen != false,
                     vendorRating = r.vendorRating,
                     vendorReviewCount = r.vendorReviewCount,
                     discountPercent = r.discountPercent
@@ -2903,11 +2916,9 @@ class SndmartRepository(
         var addrLat = address.lat
         var addrLng = address.lng
         if (addrLat == 0.0 && addrLng == 0.0) return 0.0
-        // The real position (accurate to 100 m and within 2 km of the chosen address) is the better starting point than a hand-placed pin; the server does the same
+        // The phone's real position (accurate to 100 m) is where the order is delivered, not the hand-placed pin; the server does the same
         if (live != null && live.hasAccuracy() && live.accuracy <= 100f) {
-            val near = FloatArray(1)
-            android.location.Location.distanceBetween(addrLat, addrLng, live.latitude, live.longitude, near)
-            if (near[0] <= 2000f) { addrLat = live.latitude; addrLng = live.longitude }
+            addrLat = live.latitude; addrLng = live.longitude
         }
 
         val cleanCityId = cityId?.removePrefix("eq.")?.trim()

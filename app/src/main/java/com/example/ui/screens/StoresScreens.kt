@@ -240,7 +240,11 @@ fun StoresScreen(
                 }
                 if (hits == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 hits?.let { list ->
-                    if (list.isEmpty()) item { StoresEmpty("Nothing found", "No open shop near you has “$query” right now.") }
+                    if (list.isEmpty()) item { StoresEmpty("Nothing found", "No shop near you has “$query” right now.") }
+                    list.firstOrNull()?.let { first ->
+                        if (first.isAlternative) item { Text("No exact match for “$query”. You may like these${first.hint?.let { " (we understood “$it”)" } ?: ""}:", fontSize = 13.sp, color = TextMuted, modifier = Modifier.testTag("search_alternatives")) }
+                        else if (first.hint != null) item { Text("Showing results for “${first.hint}”", fontSize = 13.sp, color = TextMuted, modifier = Modifier.testTag("search_hint")) }
+                    }
                     items(list, key = { it.storeId + ":" + it.productId }) { h -> StoreProductRow(h, onAdd = { addFromSearch(h) }) { onOpenStore(h.storeId) } }
                 }
             } else {
@@ -360,6 +364,8 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
     var conflict by remember { mutableStateOf<AddToCartResult.HotelConflict?>(null) }
     var customising by remember { mutableStateOf<StoreMenuProduct?>(null) }
     var quoting by remember { mutableStateOf<StoreMenuProduct?>(null) }
+    // the shop delivery fee of the city rule (1 shop, within the base distance), shown on the shop page
+    val deliveryFee by produceState<Double?>(null, cityId) { value = cityId?.let { StoresRepository.getCheckoutFees(it, 0.0, 0.0)?.deliveryFee } }
     val quoteContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(storeId, retry) {
         error = null
@@ -414,7 +420,7 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
             if (m != null) {
                 item { StoreHero(m) }
                 item { StoreInfoCard(m, rating) }
-                item { StoreInfoStrip(m) }
+                item { StoreInfoStrip(m, deliveryFee) }
                 rating?.takeIf { it.count > 0 }?.let { r -> item { StoreRatingContent(r) } }
                 item {
                     OutlinedTextField(
@@ -435,7 +441,15 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
                     else -> m.products.filter { it.categoryId == cat }
                 }
                 if (shown.isEmpty()) item { StoresEmpty("No products yet", "This shop has not added products here.") }
-                items(shown, key = { it.id }) { p -> MenuProductRow(p, canOrder = m.isOpen, quantity = qty(p.id), onCustomise = { customising = p }, onQuote = { quoting = p }) { d -> change(p, d) } }
+                // two equal square cards per row, like the old grocery grid
+                items(shown.chunked(2), key = { row -> row.first().id }) { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { p ->
+                            MenuProductCard(p, canOrder = m.isOpen, quantity = qty(p.id), onCustomise = { customising = p }, onQuote = { quoting = p }, modifier = Modifier.weight(1f)) { d -> change(p, d) }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -459,6 +473,38 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
             confirmButton = { TextButton(onClick = { repository.forceClearHotelCartAndAdd(c.pendingItem); conflict = null }) { Text("Clear & Add") } },
             dismissButton = { TextButton(onClick = { conflict = null }) { Text("Cancel") } }
         )
+    }
+}
+
+@Composable
+private fun MenuProductCard(p: StoreMenuProduct, canOrder: Boolean, quantity: Int, onCustomise: () -> Unit, onQuote: () -> Unit, modifier: Modifier = Modifier, onChange: (Int) -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = SurfaceLight, border = BorderStroke(1.dp, OutlineSoft), modifier = modifier.fillMaxHeight().testTag("store_menu_product")) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(NaturalPrimaryContainer), contentAlignment = Alignment.Center) {
+                if (p.imageUrl != null) AsyncImage(model = p.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else Icon(Icons.Filled.Storefront, contentDescription = null, tint = NaturalPrimary)
+            }
+            Text(p.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, minLines = 2)
+            val unitLine = listOfNotNull(p.unit, p.unitPrice?.let { "${rupee(it)}/${p.unitLabel}" }).joinToString(" · ")
+            if (unitLine.isNotBlank()) Text(unitLine, fontSize = 12.sp, color = TextMuted, maxLines = 1)
+            if (p.minOrderQty > 1) Text("Minimum order ${p.minOrderQty}", fontSize = 11.sp, color = TextMuted)
+            if (!p.isAvailable) StoreBadge("Out of stock", androidx.compose.ui.graphics.Color(0xFFFEE2E2), androidx.compose.ui.graphics.Color(0xFF991B1B))
+            Spacer(Modifier.weight(1f, fill = false))
+            Text(if (p.hasVariants) "from ${rupee(p.fromPrice)}" else rupee(p.price), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+            if (!p.hasVariants && p.mrp != null && p.mrp > p.price) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(rupee(p.mrp), fontSize = 11.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
+                StoreBadge("${p.discountPercent}% OFF", androidx.compose.ui.graphics.Color(0xFFDCFCE7), androidx.compose.ui.graphics.Color(0xFF166534))
+            }
+            if (p.isAvailable && canOrder && p.needsQuote) FilledTonalButton(onClick = onQuote, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.fillMaxWidth().height(34.dp).testTag("store_quote_button")) { Text("Get a quote", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+            else if (p.isAvailable && canOrder) {
+                if (p.isCustomizable || p.hasVariants) FilledTonalButton(onClick = onCustomise, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.fillMaxWidth().height(34.dp).testTag("store_customise_button")) { Text(if (quantity > 0) "$quantity in cart · ${if (p.hasVariants) "Add" else "Edit"}" else if (p.hasVariants) "Choose" else "Customise", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 1) }
+                else if (quantity > 0) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    IconButton(onClick = { onChange(-1) }, modifier = Modifier.size(34.dp)) { Icon(Icons.Filled.Remove, contentDescription = "Remove one") }
+                    Text("$quantity", fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { onChange(1) }, modifier = Modifier.size(34.dp)) { Icon(Icons.Filled.Add, contentDescription = "Add one") }
+                } else FilledTonalButton(onClick = { onChange(1) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.fillMaxWidth().height(34.dp).testTag("store_add_button")) { Text("Add", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+            }
+        }
     }
 }
 

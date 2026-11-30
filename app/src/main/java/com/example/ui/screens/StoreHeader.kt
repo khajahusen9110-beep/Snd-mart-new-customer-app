@@ -87,11 +87,11 @@ fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
 
 /** Three facts in one purple strip; a cell with no data is left out. */
 @Composable
-fun StoreInfoStrip(m: StoreMenu) {
+fun StoreInfoStrip(m: StoreMenu, deliveryFee: Double? = null) {
     val cells = buildList {
         add(Triple(Icons.Filled.AccessTime, if (m.isOpen) "Open now" else "Closed now", if (m.isOpen) "Taking orders" else "Back soon"))
         if (m.prepMinutes != null) add(Triple(Icons.Filled.Inventory2, "Packs in", "~${m.prepMinutes} min"))
-        add(Triple(Icons.Filled.TwoWheeler, "Delivery", "Available"))
+        add(Triple(Icons.Filled.TwoWheeler, "Delivery", if (deliveryFee != null) "₹${if (deliveryFee % 1.0 == 0.0) "%.0f".format(deliveryFee) else "%.2f".format(deliveryFee)}" else "Available"))
     }
     Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFF1ECFF), border = BorderStroke(1.dp, Color(0xFFE0D5FB)), modifier = Modifier.fillMaxWidth().offset(y = (-14).dp)) {
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -437,7 +437,11 @@ data class SearchFoodItemRow(
     @Json(name = "vendor_rating") val vendorRating: Double? = null,
     @Json(name = "vendor_review_count") val vendorReviewCount: Long = 0,
     @Json(name = "units_sold") val unitsSold: Long = 0,
-    @Json(name = "total_count") val totalCount: Long = 0
+    @Json(name = "total_count") val totalCount: Long = 0,
+    // smart search (search_food_items_v2): the restaurant is open now / no exact match / what the typed word was understood as
+    @Json(name = "is_open") val isOpen: Boolean? = null,
+    @Json(name = "is_alternative") val isAlternative: Boolean? = null,
+    val hint: String? = null
 )
 
 // Row from public.get_trending_food_searches: a search term and how many times it was searched.
