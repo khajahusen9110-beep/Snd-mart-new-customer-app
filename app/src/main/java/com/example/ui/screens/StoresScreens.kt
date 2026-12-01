@@ -444,10 +444,10 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
                 if (find.isBlank()) stickyHeader {
                     Surface(color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.fillMaxWidth()) { StoreCategoryTiles(m, cat) { cat = it } }
                 }
-                // Recommended (Top Picks) = every available product of the shop: products on offer first, then the rest in the shop's own order
+                // Recommended = the shop's best picks: products on offer first, then the rest in the shop's own order
                 val shown = when {
                     find.isNotBlank() -> m.products.filter { it.name.contains(find.trim(), ignoreCase = true) }
-                    cat == null -> m.products.filter { it.isAvailable }.withIndex().sortedWith(compareBy({ if (it.value.mrp != null && it.value.mrp!! > it.value.price) 0 else 1 }, { it.index })).map { it.value }
+                    cat == null -> m.products.filter { it.isAvailable }.withIndex().sortedWith(compareBy({ if (it.value.mrp != null && it.value.mrp!! > it.value.price) 0 else 1 }, { it.index })).map { it.value }.take(12)
                     else -> m.products.filter { it.categoryId == cat }
                 }
                 if (shown.isEmpty()) item { StoresEmpty("No products yet", "This shop has not added products here.") }
