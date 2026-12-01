@@ -104,8 +104,11 @@ fun StoresScreen(
         val id = cityId ?: return@LaunchedEffect
         if (cfg?.enabled != true || !locDone) return@LaunchedEffect
         error = null
-        stores = null
-        StoresRepository.listStores(id, loc, catId).onSuccess { stores = it }.onFailure { error = it.message }
+        // last list seen shows at once; the fresh one replaces it (and the first shops' menus load in the background)
+        stores = StoresRepository.peekStores(id, loc, catId)
+        StoresRepository.listStores(id, loc, catId)
+            .onSuccess { stores = it; StoresRepository.prefetchMenus(it.map { s -> s.storeId }) }
+            .onFailure { if (stores == null) error = it.message }
     }
 
     var text by remember { mutableStateOf("") }
@@ -333,7 +336,10 @@ fun StoreCategoryScreen(
         val id = cityId ?: return@LaunchedEffect
         error = null
         val loc = StoresRepository.customerLocation(repository)
-        StoresRepository.listStores(id, loc, categoryId).onSuccess { stores = it }.onFailure { error = it.message }
+        StoresRepository.peekStores(id, loc, categoryId)?.let { stores = it }
+        StoresRepository.listStores(id, loc, categoryId)
+            .onSuccess { stores = it; StoresRepository.prefetchMenus(it.map { s -> s.storeId }) }
+            .onFailure { if (stores == null) error = it.message }
     }
     val cat = cfg?.categories?.firstOrNull { it.id == categoryId }
     var catInfo by remember { mutableStateOf<Map<String, StoreCardInfo>>(emptyMap()) }
@@ -371,7 +377,9 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
     val quoteContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(storeId, retry) {
         error = null
-        StoresRepository.getMenu(storeId).onSuccess { menu = it; StoresRepository.rememberStore(storeId) }.onFailure { error = it.message }
+        // last menu seen shows at once; the fresh one replaces it a moment later
+        StoresRepository.peekMenu(storeId)?.let { menu = it }
+        StoresRepository.getMenu(storeId).onSuccess { menu = it; StoresRepository.rememberStore(storeId) }.onFailure { if (menu == null) error = it.message }
     }
     val m = menu
     val rating by produceState<com.example.data.model.StoreRatingSummary?>(null, storeId) { value = StoresRepository.ratingSummary(storeId) }

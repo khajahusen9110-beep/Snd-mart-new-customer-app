@@ -23,6 +23,7 @@ class SndmartApp : Application(), ImageLoaderFactory {
         sessionManager = UserSessionManager(this)
         com.example.util.AppFeedback.init(this)
         com.example.data.local.DiskJsonCache.init(this)
+        com.example.data.repository.StoresRepository.initDiskCache(this)
         createNotificationChannel()
         initFirebaseSafety()
         com.example.data.remote.GoogleMapsConfig.initializePlaces(this)

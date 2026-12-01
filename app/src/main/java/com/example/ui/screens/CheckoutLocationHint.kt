@@ -1,8 +1,9 @@
 package com.example.ui.screens
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,40 +13,70 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.location.HighAccuracyLocationManager
 import com.example.ui.theme.*
 
+/** Opens the app's permission page (when the permission was refused for good) or the phone's location (GPS) switch. */
+fun openLocationSettings(context: Context, appPermissionPage: Boolean) {
+    val intent = if (appPermissionPage) Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+    else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
 /**
- * Shown on checkout while the location permission is off: the order then carries no exact position. One tap asks for it.
- * Disappears by itself once it is allowed. Never blocks the order.
+ * Checkout needs the phone's exact position: the rider is sent to where the customer stands and the delivery distance is measured from it.
+ * Shown while the permission is off, the position is being found, or it could not be found; gone once a position is known.
+ * The order button stays off until then.
  */
 @Composable
-fun CheckoutLocationHint(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var allowed by remember { mutableStateOf(HighAccuracyLocationManager.hasAnyLocationPermission(context)) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        allowed = HighAccuracyLocationManager.hasAnyLocationPermission(context)
-    }
-    if (allowed) return
+fun CheckoutLocationGate(
+    allowed: Boolean, searching: Boolean, ready: Boolean,
+    onAllow: () -> Unit, onRetry: () -> Unit, onSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (ready) return
     Surface(
         shape = RoundedCornerShape(14.dp), color = NaturalPrimaryContainer, border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f)),
         modifier = modifier.fillMaxWidth().testTag("checkout_location_hint")
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.MyLocation, contentDescription = null, tint = NaturalPrimary)
-            Column(Modifier.weight(1f)) {
-                Text("Share your exact location", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text("So the delivery partner finds your door, even if the address pin is a little off.", fontSize = 12.sp, color = TextMuted)
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (allowed && searching) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = NaturalPrimary)
+                else Icon(Icons.Filled.MyLocation, contentDescription = null, tint = NaturalPrimary)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        when {
+                            !allowed -> "Your location is needed to place the order"
+                            searching -> "Finding your exact location..."
+                            else -> "We could not find your location"
+                        },
+                        fontWeight = FontWeight.Bold, fontSize = 14.sp
+                    )
+                    Text(
+                        when {
+                            !allowed -> "The delivery partner comes to where you are, and the delivery distance is measured from it. Please allow location."
+                            searching -> "Please wait a few seconds."
+                            else -> "Switch on GPS (location) on your phone, stay in an open place and try again."
+                        },
+                        fontSize = 12.sp, color = TextMuted
+                    )
+                    if (!allowed) Text("ಆರ್ಡರ್ ಮಾಡಲು ನಿಮ್ಮ ಲೊಕೇಶನ್ ಬೇಕು. ದಯವಿಟ್ಟು Allow ಒತ್ತಿ.", fontSize = 12.sp, color = TextMuted)
+                }
             }
-            FilledTonalButton(
-                onClick = { launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
-            ) { Text("Allow", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+            if (!allowed) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onAllow, modifier = Modifier.weight(1f)) { Text("Allow location", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+                    OutlinedButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text("Open settings", fontSize = 13.sp) }
+                }
+            } else if (!searching) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onRetry, modifier = Modifier.weight(1f)) { Text("Try again", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+                    OutlinedButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text("Turn on GPS", fontSize = 13.sp) }
+                }
+            }
         }
     }
 }

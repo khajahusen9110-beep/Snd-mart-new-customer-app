@@ -1019,12 +1019,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(6.dp))
             com.example.remote.RemoteBlocksStrip("home", onScreen = { com.example.remote.RemoteActions.open(it) })
 
-            if (browsingMode == BrowsingMode.HOTELS && searchQuery.isBlank() && trendingSearches.isNotEmpty()) {
-                SearchSuggestRow(
-                    trendingSearches = trendingSearches,
-                    onPick = { searchQuery = it }
-                )
-            }
+            // (The Trending search chips are not shown in the Food tab any more.)
 
             if (selectedCity == null) {
                 Box(

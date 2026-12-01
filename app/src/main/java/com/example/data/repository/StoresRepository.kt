@@ -4,6 +4,7 @@ import com.example.data.model.*
 import com.example.data.remote.SupabaseClient
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.launch
 import retrofit2.Response
 
 /** Stores calls. The server decides everything (what is on, who is in range, the order, cheapest first); this only asks. */
@@ -26,6 +27,58 @@ object StoresRepository {
             Result.failure(e)
         }
 
+    // ---------- Smart loading: the last shop list and shop menus seen show at once; fresh data replaces them a moment later ----------
+    // (stale-while-revalidate). Kept in memory and on the phone (cache folder) for 12 hours. Prices and stock are always
+    // checked again in the cart and at checkout.
+    private const val SWR_FRESH_MS = 60_000L
+    private const val SWR_KEEP_MS = 12 * 3_600_000L
+    private val swr = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, String>>()
+    @Volatile private var swrDir: java.io.File? = null
+    private val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
+    /** Called once from the Application: where the last lists are kept on the phone. */
+    fun initDiskCache(context: android.content.Context) {
+        swrDir = runCatching { context.cacheDir.resolve("stores_swr").apply { mkdirs() } }.getOrNull()
+    }
+
+    private fun swrFile(key: String) = swrDir?.resolve("${key.hashCode().toUInt().toString(16)}_${key.length}.json")
+
+    private fun swrSeen(key: String): String? {
+        swr[key]?.let { return it.second }
+        val f = swrFile(key) ?: return null
+        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > SWR_KEEP_MS) return null
+        val text = runCatching { f.readText() }.getOrNull() ?: return null
+        swr[key] = 0L to text // known but not fresh: the next load still asks the server
+        return text
+    }
+
+    private suspend fun <T> swrCall(key: String, fallback: String, force: Boolean, block: suspend () -> Response<okhttp3.ResponseBody>, parse: (String) -> T): Result<T> {
+        if (!force) swr[key]?.let { (at, text) -> if (System.currentTimeMillis() - at < SWR_FRESH_MS) runCatching { parse(text) }.onSuccess { return Result.success(it) } }
+        var rawText: String? = null
+        val res = call(fallback, block) { text -> parse(text).also { rawText = text } }
+        rawText?.let { text ->
+            swr[key] = System.currentTimeMillis() to text
+            swrFile(key)?.let { f -> bg.launch { runCatching { f.writeText(text) } } }
+        }
+        return res
+    }
+
+    private fun listKey(cityId: String, loc: StoreLoc?, categoryId: String?) =
+        "list:$cityId:${categoryId.orEmpty()}:${loc?.let { "%.3f,%.3f".format(java.util.Locale.US, it.lat, it.lng) } ?: "-"}"
+
+    /** The last shop list seen for these filters (instant first paint), or null. */
+    fun peekStores(cityId: String, loc: StoreLoc?, categoryId: String?): List<StoreListItem>? =
+        swrSeen(listKey(cityId, loc, categoryId))?.let { runCatching { StoreListItem.listFrom(JSONArray(it)) }.getOrNull() }
+
+    /** The last menu seen for this shop (instant first paint), or null. */
+    fun peekMenu(storeId: String): StoreMenu? =
+        swrSeen("menu:$storeId")?.let { text -> runCatching { StoreMenu.from(JSONObject(text)) }.getOrNull() }
+
+    /** Loads the menus of the first few shops in the background, so opening a shop is instant. */
+    fun prefetchMenus(storeIds: List<String>) {
+        storeIds.take(4).forEach { id -> bg.launch { runCatching { getMenu(id) } } }
+    }
+
     /** OFF on any problem, so a hiccup can never show a half-working Stores. */
     suspend fun getConfig(cityId: String?, force: Boolean = false): StoresConfig {
         if (cityId.isNullOrBlank()) return StoresConfig.OFF
@@ -37,8 +90,8 @@ object StoresRepository {
 
     private fun locArgs(loc: StoreLoc?): Map<String, Any> = if (loc == null) emptyMap() else mapOf("p_lat" to loc.lat, "p_lng" to loc.lng)
 
-    suspend fun listStores(cityId: String, loc: StoreLoc?, categoryId: String?): Result<List<StoreListItem>> =
-        call("Could not load the shops", {
+    suspend fun listStores(cityId: String, loc: StoreLoc?, categoryId: String?, force: Boolean = false): Result<List<StoreListItem>> =
+        swrCall(listKey(cityId, loc, categoryId), "Could not load the shops", force, {
             api.storesList(buildMap { put("p_city_id", cityId); putAll(locArgs(loc)); if (categoryId != null) put("p_category_id", categoryId) })
         }) { StoreListItem.listFrom(JSONArray(it)) }
 
@@ -93,8 +146,8 @@ object StoresRepository {
             if (smart != null && smart.isSuccessful) smart else api.storesSearch(body)
         }) { StoreProductHit.listFrom(JSONArray(it)) }
 
-    suspend fun getMenu(storeId: String): Result<StoreMenu> =
-        call("Could not load this shop", { api.storeGetMenu(mapOf("p_store_id" to storeId)) }) {
+    suspend fun getMenu(storeId: String, force: Boolean = false): Result<StoreMenu> =
+        swrCall("menu:$storeId", "Could not load this shop", force, { api.storeGetMenu(mapOf("p_store_id" to storeId)) }) {
             if (it.isBlank() || it.trim() == "null") throw Exception("This shop is not available")
             StoreMenu.from(JSONObject(it))
         }

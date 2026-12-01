@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -426,7 +427,7 @@ fun CheckoutScreen(
     val isDeliveryAvailable = selectedAddress != null && !isAddressCityMismatch && isCityActive
     val distanceKm = addressDistanceKm ?: 0.0
     val expressMinutes = cityDeliverySettings?.expressDeliveryMinutes ?: 30
-    val freeDeliveryMinOrder = cityDeliverySettings?.effectiveFreeDeliveryMinOrder ?: 99.0
+    val freeDeliveryMinOrder = cityDeliverySettings?.effectiveFreeDeliveryMinOrder ?: 199.0
     // Promotional offer (backend-driven) — mirrors the server: computed on the raw subtotal, then
     // subtracted along with any coupon before delivery/handling. The server stays authoritative;
     // after placing, order.totalAmount is what is charged (the differs-check below guards it).
@@ -434,15 +435,41 @@ fun CheckoutScreen(
     val promoDiscount = cartPromoDiscount(subtotal, checkoutPromo)
     val subtotalAfterDiscount = (subtotal - authoritativeDiscount - promoDiscount).coerceAtLeast(0.0)
 
-    // The phone's position is searched when checkout opens; the server keeps it for the fee and the fee is shown again from it
+    // The phone's exact position is REQUIRED to place an order. It is asked for as soon as checkout opens (nobody has to find a
+    // button), it is searched at once, and the order button stays off until a position is found. The server keeps the position
+    // for the fee, and the rider is sent to it.
+    var locAllowed by remember { mutableStateOf(com.example.data.location.HighAccuracyLocationManager.hasAnyLocationPermission(context)) }
+    var locSearching by remember { mutableStateOf(false) }
+    var locRetryTick by remember { mutableIntStateOf(0) }
     var liveFix by remember { mutableStateOf<android.location.Location?>(null) }
-    LaunchedEffect(Unit) {
+    val locPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) {
+        locAllowed = com.example.data.location.HighAccuracyLocationManager.hasAnyLocationPermission(context)
+    }
+    val askLocationPermission = { locPermLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    LaunchedEffect(Unit) { if (!locAllowed) askLocationPermission() }
+    // Back from the phone's settings (permission or GPS switched on): look again
+    val locLifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(locLifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                locAllowed = com.example.data.location.HighAccuracyLocationManager.hasAnyLocationPermission(context)
+                if (locAllowed && liveFix == null && !locSearching) locRetryTick++
+            }
+        }
+        locLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { locLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(locAllowed, locRetryTick) {
+        if (!locAllowed) return@LaunchedEffect
+        locSearching = true
         val fix = try { com.example.util.OrderLocationCapture.start(context).await() } catch (e: Exception) { null }
+        locSearching = false
         if (fix != null && fix.latitude != 0.0 && fix.longitude != 0.0) {
             repository.recordCheckoutLocation(fix.latitude, fix.longitude, if (fix.hasAccuracy()) fix.accuracy.toDouble() else null)
             liveFix = fix
         }
     }
+    val locationReady = liveFix != null
 
     fun calculateFees() {
         val cid = effectiveCityId ?: return
@@ -628,7 +655,7 @@ fun CheckoutScreen(
     val isPlaceOrderButtonDisabled = if (unavailableItems.isNotEmpty()) {
         isPlacingOrder || hotelClosedMessage != null
     } else {
-        isCheckoutDisabled
+        isCheckoutDisabled || !locationReady
     }
 
     Scaffold(
@@ -694,6 +721,11 @@ fun CheckoutScreen(
                             }
                             if (!isLoggedIn || userId.isNullOrBlank()) {
                                 onRequireLogin()
+                                return@Button
+                            }
+                            if (!locationReady) {
+                                if (!locAllowed) askLocationPermission() else locRetryTick++
+                                coroutineScope.launch { snackbarHostState.showSnackbar("Your phone's location is needed to place the order") }
                                 return@Button
                             }
                             if (selectedAddressId == null) {
@@ -832,6 +864,15 @@ fun CheckoutScreen(
                             Text(placingOrderMessage)
                         } else if (unavailableItems.isNotEmpty()) {
                             Text("Remove unavailable items & continue", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        } else if (!locationReady) {
+                            if (locAllowed && locSearching) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
+                            Text(
+                                if (!locAllowed) "Allow location to place order" else if (locSearching) "Getting your location..." else "Turn on GPS to place order",
+                                fontWeight = FontWeight.Bold, fontSize = 15.sp
+                            )
                         } else if (isLoadingDeliveryFee) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -888,7 +929,14 @@ fun CheckoutScreen(
                 }
             }
 
-            item { CheckoutLocationHint() }
+            item {
+                CheckoutLocationGate(
+                    allowed = locAllowed, searching = locSearching, ready = locationReady,
+                    onAllow = { askLocationPermission() },
+                    onRetry = { locRetryTick++ },
+                    onSettings = { openLocationSettings(context, !locAllowed) }
+                )
+            }
 
             if (placementError != null) {
                 item {
@@ -1647,12 +1695,57 @@ fun CheckoutScreen(
                     border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "Bill Details",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        // The bill is closed by default: only the full amount to pay shows. Tap to see every line (item total, store fee,
+                        // delivery fee, fees and other charges) - like Swiggy. The To Pay amount always includes all of them.
+                        var billOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                        val billChevron by androidx.compose.animation.core.animateFloatAsState(if (billOpen) 180f else 0f, label = "billChevron")
+                        val billSaved = authoritativeDiscount + promoDiscount
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { billOpen = !billOpen }
+                                .testTag("bill_toggle"),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("To Pay", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
+                                    if (totalAmount != null && isDeliveryAvailable) {
+                                        if (billSaved > 0) Text(
+                                            "₹${"%.0f".format(totalAmount + billSaved)}",
+                                            color = TextMuted,
+                                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.padding(end = 8.dp)
+                                        )
+                                        Text("₹${"%.0f".format(totalAmount)}", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge, color = NaturalPrimary)
+                                    } else {
+                                        Text("--", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                    }
+                                }
+                                if (totalAmount != null && isDeliveryAvailable && billSaved > 0) {
+                                    Text("🎉 ${rupees(billSaved)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                }
+                                Text(if (billOpen) "Hide bill" else "View detailed bill", color = NaturalPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            }
+                            Icon(
+                                androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+                                contentDescription = if (billOpen) "Hide bill" else "Show bill",
+                                modifier = Modifier.rotate(billChevron)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        feeInfo?.nudges?.firstOrNull()?.takeIf { rulesOn }?.let { n ->
+                            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("🎉 ${n.text}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857))
+                                    Text("You save ₹${"%.0f".format(n.saves)}. Go back and add items.", fontSize = 12.sp, color = Color(0xFF065F46))
+                                }
+                            }
+                        }
+                        androidx.compose.animation.AnimatedVisibility(visible = billOpen) {
+                        Column {
+                        HorizontalDivider(modifier = Modifier.padding(bottom = 10.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1684,14 +1777,6 @@ fun CheckoutScreen(
                             }
                         }
 
-                        feeInfo?.nudges?.firstOrNull()?.takeIf { rulesOn }?.let { n ->
-                            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                                Column(Modifier.padding(10.dp)) {
-                                    Text("🎉 ${n.text}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857))
-                                    Text("You save ₹${"%.0f".format(n.saves)}. Go back and add items.", fontSize = 12.sp, color = Color(0xFF065F46))
-                                }
-                            }
-                        }
                         Spacer(modifier = Modifier.height(6.dp))
                         // The server's delivery fee includes the store fee; the bill shows them as two lines (the total is unchanged)
                         val storeFeeLine = if (rulesOn && calculatedDeliveryFee != null) minOf(feeInfo?.storeFee ?: 0.0, calculatedDeliveryFee!!) else 0.0
@@ -1743,39 +1828,7 @@ fun CheckoutScreen(
                             }
                         }
 
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("To Pay", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            if (totalAmount != null && isDeliveryAvailable) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    val savedAmount = authoritativeDiscount + promoDiscount
-                                    if (savedAmount > 0) Text(
-                                        "₹${"%.0f".format(totalAmount + savedAmount)}",
-                                        color = TextMuted,
-                                        textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(end = 8.dp)
-                                    )
-                                    Text(
-                                        "₹${"%.0f".format(totalAmount)}",
-                                        fontWeight = FontWeight.ExtraBold,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = NaturalPrimary
-                                    )
-                                }
-                            } else {
-                                Text("--", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            }
                         }
-
-                        if (totalAmount != null && isDeliveryAvailable && authoritativeDiscount + promoDiscount > 0) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("🎉 ${rupees(authoritativeDiscount + promoDiscount)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                         }
                         if (appliedCashback > 0.0) {
                             Spacer(modifier = Modifier.height(8.dp))
