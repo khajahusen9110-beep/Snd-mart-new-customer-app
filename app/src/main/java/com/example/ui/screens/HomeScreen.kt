@@ -995,6 +995,11 @@ fun HomeScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
+            // In Food, the tabs slide away once the list is scrolled, so the list gets the whole screen (they come back at the top).
+            val tabsHidden by remember {
+                derivedStateOf { browsingMode == BrowsingMode.HOTELS && (hotelsListState.firstVisibleItemIndex > 0 || hotelsListState.firstVisibleItemScrollOffset > 160) }
+            }
+            AnimatedVisibility(visible = !tabsHidden) {
             HomeModeTabs(
                 foodSelected = browsingMode == BrowsingMode.HOTELS,
                 groceryTitle = "Grocery",
@@ -1006,6 +1011,7 @@ fun HomeScreen(
                 onFood = { browsingMode = BrowsingMode.HOTELS },
                 onHelper = { onNavigateToHelper?.invoke() }
             )
+            }
             HomePillSearch(
                 value = searchQuery,
                 onChange = { searchQuery = it },
