@@ -468,6 +468,20 @@ data class TierCounts(
     @Json(name = "low_budget") val lowBudget: Int = 0
 )
 
+// Row from public.get_todays_discounts: one discounted hotel dish (best discount first, at most 3 per hotel).
+@JsonClass(generateAdapter = true)
+data class TodayDiscountRow(
+    @Json(name = "product_id") val productId: String = "",
+    @Json(name = "vendor_id") val vendorId: String = "",
+    @Json(name = "vendor_name") val vendorName: String = "",
+    val name: String = "",
+    @Json(name = "image_url") val imageUrl: String? = null,
+    val price: Double = 0.0,
+    val mrp: Double = 0.0,
+    @Json(name = "discount_pct") val discountPct: Int = 0,
+    @Json(name = "is_veg") val isVeg: Boolean? = null
+)
+
 @JsonClass(generateAdapter = true)
 data class TopHotelRank(
     @Json(name = "vendor_id") val vendorId: String = "",

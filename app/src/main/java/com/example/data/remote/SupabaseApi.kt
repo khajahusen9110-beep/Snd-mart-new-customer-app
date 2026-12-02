@@ -414,6 +414,12 @@ interface SupabaseApi {
         @Body body: Map<String, @JvmSuppressWildcards Any>
     ): Response<FoodHomeMeta>
 
+    // Today's Discounts: hotel dishes with a big discount, best first, at most 3 per hotel.
+    @POST("rest/v1/rpc/get_todays_discounts")
+    suspend fun getTodaysDiscounts(
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): Response<List<TodayDiscountRow>>
+
     // Hotel dishes priced ₹99 or under across the city, for the "99 Store" row.
     @POST("rest/v1/rpc/get_budget_food_products")
     suspend fun getBudgetFoodProducts(

@@ -1543,6 +1543,35 @@ class SndmartRepository(
         }
     }
 
+    private val todaysDiscountCache = HashMap<String, Pair<Long, List<TodayDiscountRow>>>()
+
+    /** "Today's Discounts" on the Food home: dishes with 30%+ off, best discount first, max 3 per hotel. */
+    suspend fun getTodaysDiscounts(cityId: String): List<TodayDiscountRow> {
+        val hit = todaysDiscountCache[cityId]
+        if (hit != null && System.currentTimeMillis() - hit.first < 2 * 60_000L) return hit.second
+        if (!SupabaseClient.isKeyConfigured()) return emptyList()
+        return try {
+            val res = api.getTodaysDiscounts(mapOf("p_city_id" to cityId))
+            val rows = res.body().orEmpty()
+            if (res.isSuccessful) { todaysDiscountCache[cityId] = System.currentTimeMillis() to rows; rows } else emptyList()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "getTodaysDiscounts failed: ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** One hotel with the fields the menu needs (used when a discount card is tapped). */
+    suspend fun getHotelForMenu(vendorId: String): Vendor? = try {
+        api.getVendorsByIds(
+            idInQuery = "eq.$vendorId",
+            select = "id,name,vendor_type,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time,city_id,default_category_id,effective_price_tier"
+        ).body().orEmpty().firstOrNull()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) { null }
+
     /** The "Top Hotels" row: the most-ordered-from hotels, best first, with their order counts. */
     suspend fun getTopHotels(meta: FoodHomeMeta): List<Pair<Vendor, Int>> {
         val ranked = meta.topHotels.take(8)

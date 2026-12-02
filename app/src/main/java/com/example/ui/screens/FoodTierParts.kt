@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.City
 import com.example.data.model.FoodHomeMeta
+import com.example.data.model.TodayDiscountRow
 import com.example.data.model.Vendor
 import com.example.data.model.isEffectivelyOpenNow
 import com.example.data.repository.SndmartRepository
@@ -99,20 +101,25 @@ private fun PriceTier.band(meta: FoodHomeMeta?): String {
     }
 }
 
-class FoodHomeExtras(val meta: FoodHomeMeta?, val topHotels: List<Pair<Vendor, Int>>)
+class FoodHomeExtras(val meta: FoodHomeMeta?, val topHotels: List<Pair<Vendor, Int>>, val discounts: List<TodayDiscountRow> = emptyList())
 
 /** Price-tier bands + counts and the Top Hotels row for the food home of this city. */
 @Composable
 fun rememberFoodHomeExtras(repository: SndmartRepository, cityId: String?): FoodHomeExtras {
     var meta by remember(cityId) { mutableStateOf<FoodHomeMeta?>(null) }
     var top by remember(cityId) { mutableStateOf<List<Pair<Vendor, Int>>>(emptyList()) }
+    var discounts by remember(cityId) { mutableStateOf<List<TodayDiscountRow>>(emptyList()) }
+    LaunchedEffect(cityId) {
+        if (cityId == null) return@LaunchedEffect
+        discounts = repository.getTodaysDiscounts(cityId)
+    }
     LaunchedEffect(cityId) {
         if (cityId == null) return@LaunchedEffect
         val m = repository.getFoodHomeMeta(cityId) ?: return@LaunchedEffect
         meta = m
         top = repository.getTopHotels(m)
     }
-    return FoodHomeExtras(meta, top)
+    return FoodHomeExtras(meta, top, discounts)
 }
 
 /**
@@ -151,6 +158,11 @@ fun LazyListScope.foodTierSection(
     if (active != null) {
         item(key = "food_tier_tabs") { TierTabs(active = active, meta = ui.extras.meta, onSelect = onSelect) }
     } else if (searchBlank) {
+        if (ui.extras.discounts.isNotEmpty()) {
+            item(key = "food_todays_discounts") {
+                TodaysDiscountsRow(items = ui.extras.discounts, repository = repository, onOpenHotel = onOpenHotel)
+            }
+        }
         item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, onSelect = { t -> onSelect(t) }) }
         if (ui.extras.topHotels.size >= 3) {
             item(key = "food_top_hotels") {
@@ -430,6 +442,67 @@ fun TopHotelsRow(
                                     }
                                 }
                                 Text("$orders orders", color = TextSecondary, fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "Today's Discounts": dishes with a big discount, the biggest discount first. The server sends at most 3 dishes per hotel.
+ * A tap opens that hotel's menu.
+ */
+@Composable
+fun TodaysDiscountsRow(items: List<TodayDiscountRow>, repository: SndmartRepository, onOpenHotel: (Vendor) -> Unit) {
+    if (items.isEmpty()) return
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("\uD83D\uDD25 Today's Discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            Text("Best offers first", fontSize = 12.sp, color = TextSecondary)
+        }
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
+        ) {
+            items(items.size, key = { items[it].productId }) { i ->
+                val d = items[i]
+                Card(
+                    modifier = Modifier.width(150.dp).clickable {
+                        scope.launch { repository.getHotelForMenu(d.vendorId)?.let(onOpenHotel) }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, OutlineSoft),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                ) {
+                    Column {
+                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
+                            ProductImage(url = d.imageUrl, contentDescription = d.name, modifier = Modifier.fillMaxSize())
+                            Text(
+                                "${d.discountPct}% OFF",
+                                color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp)
+                                    .clip(RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
+                                    .background(Color(0xFFE8412C)).padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(d.name, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(d.vendorName, fontSize = 11.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("\u20B9${d.price.toLong()}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                                Text(
+                                    "\u20B9${d.mrp.toLong()}", fontSize = 12.sp, color = TextSecondary,
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                                )
                             }
                         }
                     }
