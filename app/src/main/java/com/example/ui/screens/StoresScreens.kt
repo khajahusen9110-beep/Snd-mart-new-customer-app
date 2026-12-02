@@ -212,6 +212,8 @@ fun StoresScreen(
             if (!searching && banners.isNotEmpty()) item {
                 com.example.ui.components.PromoBannerCarousel(banners = banners, onOpen = { b -> val t = b.linkValue; if (b.linkType == "url" && t != null && t.startsWith("https://")) runCatching { uriHandler.openUri(t) } else if (b.linkType == "category" && t != null) catId = t }, modifier = Modifier)
             }
+            // Sponsored card under the banners (City Admin: placement "Stores home")
+            if (!searching) item { com.example.ui.components.SponsoredSlot(repository, cityId, "stores_home") }
             if (locDone && loc == null) item {
                 Surface(shape = RoundedCornerShape(14.dp), color = SurfaceLight, border = BorderStroke(1.dp, OutlineSoft), modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenAddresses)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -432,6 +434,8 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
                 item { StoreInfoCard(m, rating) }
                 item { StoreInfoStrip(m, deliveryFee) }
                 rating?.takeIf { it.count > 0 }?.let { r -> item { StoreRatingContent(r) } }
+                // Sponsored card between the shop's info and its products (City Admin: placement "Shop page")
+                if (find.isBlank()) item { com.example.ui.components.SponsoredSlot(repository, cityId, "store_page") }
                 item {
                     OutlinedTextField(
                         value = find, onValueChange = { find = it }, singleLine = true, shape = RoundedCornerShape(24.dp),

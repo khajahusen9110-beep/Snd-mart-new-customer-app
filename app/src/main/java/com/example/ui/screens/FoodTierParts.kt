@@ -177,6 +177,8 @@ fun LazyListScope.foodTierSection(
             }
         }
         item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, photos = ui.extras.tierPhotos, onSelect = { t -> onSelect(t) }) }
+        // Sponsored card between the budget cards and Top Hotels (City Admin: placement "Food home, middle")
+        item(key = "food_middle_ad") { com.example.ui.components.SponsoredSlot(repository, city?.id, "food_middle", Modifier.padding(bottom = 10.dp)) }
         if (ui.extras.topHotels.size >= 3) {
             item(key = "food_top_hotels") {
                 TopHotelsRow(hotels = ui.extras.topHotels, city = city, repository = repository, onOpen = onOpenHotel)
