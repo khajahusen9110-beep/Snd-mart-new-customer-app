@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Restaurant
@@ -168,7 +170,10 @@ fun LazyListScope.foodTierSection(
         if (ui.extras.discounts.isNotEmpty()) {
             item(key = "food_todays_discounts") {
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
-                TodaysDiscountsRow(items = ui.extras.discounts, onOpen = { d -> scope.launch { repository.getHotelForMenu(d.vendorId)?.let(onOpenHotel) } })
+                var showAll by remember { mutableStateOf(false) }
+                val openDiscount: (TodayDiscountRow) -> Unit = { d -> scope.launch { repository.getHotelForMenu(d.vendorId)?.let { showAll = false; onOpenHotel(it) } } }
+                TodaysDiscountsRow(items = ui.extras.discounts, onOpen = openDiscount, onViewAll = { showAll = true })
+                if (showAll) AllDiscountsScreen(repository = repository, cityId = city?.id, onBack = { showAll = false }, onOpen = openDiscount)
             }
         }
         item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, photos = ui.extras.tierPhotos, onSelect = { t -> onSelect(t) }) }
@@ -493,7 +498,7 @@ fun TopHotelsRow(
  * A tap opens that hotel's menu.
  */
 @Composable
-fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow) -> Unit) {
+fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow) -> Unit, onViewAll: () -> Unit = {}) {
     if (items.isEmpty()) return
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
         Row(
@@ -502,44 +507,101 @@ fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow)
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("\uD83D\uDD25 Today's Discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-            Text("Best offers first", fontSize = 12.sp, color = TextSecondary)
+            Row(
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onViewAll).padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("View all", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = com.example.ui.theme.NaturalPrimary)
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = com.example.ui.theme.NaturalPrimary, modifier = Modifier.size(16.dp))
+            }
         }
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
         ) {
-            items(items.size, key = { items[it].productId }) { i ->
-                val d = items[i]
-                Card(
-                    modifier = Modifier.width(130.dp).clickable { onOpen(d) },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, OutlineSoft),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+            items(items.size, key = { items[it].productId }) { i -> DiscountCard(items[i], Modifier.width(130.dp), onOpen) }
+        }
+    }
+}
+
+/** "View all": every discounted dish of every open hotel in a full-screen grid, the biggest discount first. */
+@Composable
+fun AllDiscountsScreen(repository: SndmartRepository, cityId: String?, onBack: () -> Unit, onOpen: (TodayDiscountRow) -> Unit) {
+    var items by remember(cityId) { mutableStateOf<List<TodayDiscountRow>?>(null) }
+    LaunchedEffect(cityId) {
+        items = if (cityId == null) emptyList() else repository.getAllTodaysDiscounts(cityId)
+    }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onBack,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize(), color = com.example.ui.theme.BackgroundLight) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
-                            ProductImage(url = d.imageUrl, contentDescription = d.name, modifier = Modifier.fillMaxSize())
-                            Text(
-                                "${d.discountPct}% OFF",
-                                color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp)
-                                    .clip(RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
-                                    .background(Color(0xFFE8412C)).padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(d.name, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(d.vendorName, fontSize = 11.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("\u20B9${d.price.toLong()}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                                Text(
-                                    "\u20B9${d.mrp.toLong()}", fontSize = 12.sp, color = TextSecondary,
-                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
-                                )
-                            }
-                        }
+                    androidx.compose.material3.IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
+                    Column(Modifier.padding(start = 4.dp)) {
+                        Text("\uD83D\uDD25 Today's Discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                        Text(items?.let { "${it.size} dishes on offer" } ?: "Loading...", fontSize = 12.sp, color = TextSecondary)
+                    }
+                }
+                val list = items
+                when {
+                    list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.CircularProgressIndicator(color = com.example.ui.theme.NaturalPrimary)
+                    }
+                    list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No discounts right now. Please check again later.", color = TextSecondary)
+                    }
+                    else -> androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                        contentPadding = PaddingValues(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(list.size, key = { list[it].productId }) { i -> DiscountCard(list[i], Modifier.fillMaxWidth(), onOpen) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One discounted dish: photo with a % OFF badge, name, hotel, price and the cut old price. */
+@Composable
+fun DiscountCard(d: TodayDiscountRow, modifier: Modifier, onOpen: (TodayDiscountRow) -> Unit) {
+    Card(
+        modifier = modifier.clickable { onOpen(d) },
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, OutlineSoft),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+    ) {
+        Column {
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
+                ProductImage(url = d.imageUrl, contentDescription = d.name, modifier = Modifier.fillMaxSize())
+                Text(
+                    "${d.discountPct}% OFF",
+                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp)
+                        .clip(RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
+                        .background(Color(0xFFE8412C)).padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(d.name, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(d.vendorName, fontSize = 11.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("\u20B9${d.price.toLong()}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                    Text(
+                        "\u20B9${d.mrp.toLong()}", fontSize = 12.sp, color = TextSecondary,
+                        textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                    )
                 }
             }
         }

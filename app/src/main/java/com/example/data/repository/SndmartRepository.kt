@@ -1578,6 +1578,17 @@ class SndmartRepository(
         }
     }
 
+    /** "View all": every discounted dish (30%+ off) of every open hotel, best discount first (no per-hotel limit). */
+    suspend fun getAllTodaysDiscounts(cityId: String): List<TodayDiscountRow> {
+        if (!SupabaseClient.isKeyConfigured()) return emptyList()
+        return try {
+            val res = api.getTodaysDiscounts(mapOf("p_city_id" to cityId, "p_per_hotel" to 100, "p_limit" to 300))
+            if (res.isSuccessful) res.body().orEmpty() else emptyList()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) { emptyList() }
+    }
+
     /** One hotel with the fields the menu needs (used when a discount card is tapped). */
     suspend fun getHotelForMenu(vendorId: String): Vendor? = try {
         api.getVendorsByIds(

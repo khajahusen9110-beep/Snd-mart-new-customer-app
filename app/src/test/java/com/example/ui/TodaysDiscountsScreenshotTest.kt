@@ -13,6 +13,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.example.data.model.TodayDiscountRow
 import com.example.ui.screens.TodaysDiscountsRow
+import com.example.ui.screens.DiscountCard
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.layout.Arrangement
 import com.example.ui.theme.SndmartTheme
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -53,5 +57,28 @@ class TodaysDiscountsScreenshotTest {
       }
     }
     rule.onRoot().captureRoboImage("src/test/screenshots/todays_discounts.png")
+  }
+
+  @Test
+  fun all_discounts_grid() {
+    val rows = listOf(
+      row("1", "Phulka", "Hotel pallavi", 17.0, 37.0, 54), row("2", "Chapati", "Hotel pallavi", 23.0, 43.0, 46),
+      row("3", "Chapati", "Hotel brundavana", 27.0, 47.0, 42), row("4", "Tandoori Roti", "Hotel pallavi", 29.0, 49.0, 40),
+      row("5", "Tandoori Roti", "Hotel brundavana", 39.0, 59.0, 33), row("6", "Plain Kulcha", "Hotel brundavana", 45.0, 65.0, 30)
+    )
+    rule.setContent {
+      SndmartTheme {
+        Column(Modifier.background(Color(0xFFF5F5F8)).width(412.dp).height(640.dp)) {
+          Text("\uD83D\uDD25 Today's Discounts   (View all screen)", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(14.dp))
+          LazyVerticalGrid(
+            columns = GridCells.Fixed(2), contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
+            items(rows.size) { i -> DiscountCard(rows[i], Modifier.fillMaxWidth(), {}) }
+          }
+        }
+      }
+    }
+    rule.onRoot().captureRoboImage("src/test/screenshots/all_discounts.png")
   }
 }
