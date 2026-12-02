@@ -160,7 +160,8 @@ fun LazyListScope.foodTierSection(
     } else if (searchBlank) {
         if (ui.extras.discounts.isNotEmpty()) {
             item(key = "food_todays_discounts") {
-                TodaysDiscountsRow(items = ui.extras.discounts, repository = repository, onOpenHotel = onOpenHotel)
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                TodaysDiscountsRow(items = ui.extras.discounts, onOpen = { d -> scope.launch { repository.getHotelForMenu(d.vendorId)?.let(onOpenHotel) } })
             }
         }
         item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, onSelect = { t -> onSelect(t) }) }
@@ -456,9 +457,8 @@ fun TopHotelsRow(
  * A tap opens that hotel's menu.
  */
 @Composable
-fun TodaysDiscountsRow(items: List<TodayDiscountRow>, repository: SndmartRepository, onOpenHotel: (Vendor) -> Unit) {
+fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow) -> Unit) {
     if (items.isEmpty()) return
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
@@ -475,9 +475,7 @@ fun TodaysDiscountsRow(items: List<TodayDiscountRow>, repository: SndmartReposit
             items(items.size, key = { items[it].productId }) { i ->
                 val d = items[i]
                 Card(
-                    modifier = Modifier.width(150.dp).clickable {
-                        scope.launch { repository.getHotelForMenu(d.vendorId)?.let(onOpenHotel) }
-                    },
+                    modifier = Modifier.width(150.dp).clickable { onOpen(d) },
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(1.dp, OutlineSoft),
