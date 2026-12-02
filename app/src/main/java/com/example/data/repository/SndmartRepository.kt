@@ -1543,6 +1543,22 @@ class SndmartRepository(
         }
     }
 
+    private val tierPhotoCache = HashMap<String, Pair<Long, Map<String, String>>>()
+
+    /** tier key -> dish photo url, for the budget cards (cached 30 min; empty when none). */
+    suspend fun getTierPhotos(cityId: String): Map<String, String> {
+        val hit = tierPhotoCache[cityId]
+        if (hit != null && System.currentTimeMillis() - hit.first < 30 * 60_000L) return hit.second
+        if (!SupabaseClient.isKeyConfigured()) return emptyMap()
+        return try {
+            val res = api.getTierPhotos(mapOf("p_city_id" to cityId))
+            val map = res.body().orEmpty().mapNotNull { r -> r.imageUrl?.takeIf { it.isNotBlank() }?.let { r.tier to it } }.toMap()
+            if (res.isSuccessful) { tierPhotoCache[cityId] = System.currentTimeMillis() to map; map } else emptyMap()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) { emptyMap() }
+    }
+
     private val todaysDiscountCache = HashMap<String, Pair<Long, List<TodayDiscountRow>>>()
 
     /** "Today's Discounts" on the Food home: dishes with 30%+ off, best discount first, max 3 per hotel. */

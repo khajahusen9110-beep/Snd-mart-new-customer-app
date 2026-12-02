@@ -468,6 +468,13 @@ data class TierCounts(
     @Json(name = "low_budget") val lowBudget: Int = 0
 )
 
+// Row from public.get_tier_photos: one dish photo for a price tier (luxury / medium / low_budget).
+@JsonClass(generateAdapter = true)
+data class TierPhotoRow(
+    val tier: String = "",
+    @Json(name = "image_url") val imageUrl: String? = null
+)
+
 // Row from public.get_todays_discounts: one discounted hotel dish (best discount first, at most 3 per hotel).
 @JsonClass(generateAdapter = true)
 data class TodayDiscountRow(

@@ -414,6 +414,12 @@ interface SupabaseApi {
         @Body body: Map<String, @JvmSuppressWildcards Any>
     ): Response<FoodHomeMeta>
 
+    // One dish photo per price tier, for the three budget cards on the Food home.
+    @POST("rest/v1/rpc/get_tier_photos")
+    suspend fun getTierPhotos(
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): Response<List<TierPhotoRow>>
+
     // Today's Discounts: hotel dishes with a big discount, best first, at most 3 per hotel.
     @POST("rest/v1/rpc/get_todays_discounts")
     suspend fun getTodaysDiscounts(

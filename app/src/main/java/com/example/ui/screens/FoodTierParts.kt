@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -101,7 +103,7 @@ private fun PriceTier.band(meta: FoodHomeMeta?): String {
     }
 }
 
-class FoodHomeExtras(val meta: FoodHomeMeta?, val topHotels: List<Pair<Vendor, Int>>, val discounts: List<TodayDiscountRow> = emptyList())
+class FoodHomeExtras(val meta: FoodHomeMeta?, val topHotels: List<Pair<Vendor, Int>>, val discounts: List<TodayDiscountRow> = emptyList(), val tierPhotos: Map<String, String> = emptyMap())
 
 /** Price-tier bands + counts and the Top Hotels row for the food home of this city. */
 @Composable
@@ -109,9 +111,14 @@ fun rememberFoodHomeExtras(repository: SndmartRepository, cityId: String?): Food
     var meta by remember(cityId) { mutableStateOf<FoodHomeMeta?>(null) }
     var top by remember(cityId) { mutableStateOf<List<Pair<Vendor, Int>>>(emptyList()) }
     var discounts by remember(cityId) { mutableStateOf<List<TodayDiscountRow>>(emptyList()) }
+    var tierPhotos by remember(cityId) { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(cityId) {
         if (cityId == null) return@LaunchedEffect
         discounts = repository.getTodaysDiscounts(cityId)
+    }
+    LaunchedEffect(cityId) {
+        if (cityId == null) return@LaunchedEffect
+        tierPhotos = repository.getTierPhotos(cityId)
     }
     LaunchedEffect(cityId) {
         if (cityId == null) return@LaunchedEffect
@@ -119,7 +126,7 @@ fun rememberFoodHomeExtras(repository: SndmartRepository, cityId: String?): Food
         meta = m
         top = repository.getTopHotels(m)
     }
-    return FoodHomeExtras(meta, top, discounts)
+    return FoodHomeExtras(meta, top, discounts, tierPhotos)
 }
 
 /**
@@ -164,7 +171,7 @@ fun LazyListScope.foodTierSection(
                 TodaysDiscountsRow(items = ui.extras.discounts, onOpen = { d -> scope.launch { repository.getHotelForMenu(d.vendorId)?.let(onOpenHotel) } })
             }
         }
-        item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, onSelect = { t -> onSelect(t) }) }
+        item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, photos = ui.extras.tierPhotos, onSelect = { t -> onSelect(t) }) }
         if (ui.extras.topHotels.size >= 3) {
             item(key = "food_top_hotels") {
                 TopHotelsRow(hotels = ui.extras.topHotels, city = city, repository = repository, onOpen = onOpenHotel)
@@ -187,7 +194,13 @@ fun rememberTierHotels(repository: SndmartRepository, cityId: String?, tier: Pri
 }
 
 @Composable
-fun PriceTierCards(meta: FoodHomeMeta?, onSelect: (PriceTier) -> Unit) {
+fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap(), onSelect: (PriceTier) -> Unit) {
+    // A soft glow that slowly breathes around the cards
+    val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "tierGlow").animateFloat(
+        initialValue = 0.35f, targetValue = 0.75f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2200, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "glowAlpha"
+    )
     Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp)) {
         Text(
             text = "Restaurants for every budget",
@@ -201,29 +214,52 @@ fun PriceTierCards(meta: FoodHomeMeta?, onSelect: (PriceTier) -> Unit) {
             PriceTier.values().forEach { tier ->
                 val count = meta.countFor(tier)
                 val empty = count == 0
+                val shape = RoundedCornerShape(18.dp)
+                val glowColor = if (tier == PriceTier.LUXURY) tier.accent else tier.start
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(142.dp)
+                        .height(136.dp)
                         .alpha(if (empty) 0.5f else 1f)
-                        .clip(RoundedCornerShape(16.dp))
+                        // coloured glow under the card (breathes slowly)
+                        .shadow(
+                            elevation = if (empty) 2.dp else 14.dp * glow + 4.dp,
+                            shape = shape,
+                            ambientColor = glowColor.copy(alpha = glow),
+                            spotColor = glowColor.copy(alpha = glow)
+                        )
+                        .clip(shape)
                         .background(Brush.linearGradient(listOf(tier.start, tier.end)))
+                        // clean, glowing edge
+                        .border(
+                            BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.85f), glowColor.copy(alpha = 0.35f), Color.White.copy(alpha = 0.6f)))),
+                            shape
+                        )
                         .clickable(enabled = !empty) { onSelect(tier) }
                 ) {
+                    // a real dish photo of this budget, under a tier-coloured shade so the text stays easy to read
+                    val photo = photos[tier.key]
+                    if (photo != null) {
+                        ProductImage(url = photo, contentDescription = tier.label, modifier = Modifier.fillMaxSize())
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(listOf(tier.start.copy(alpha = 0.6f), tier.end.copy(alpha = 0.93f)))
+                            )
+                        )
+                    }
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(start = 11.dp, end = 8.dp, top = 12.dp, bottom = 11.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        modifier = Modifier.fillMaxSize().padding(start = 11.dp, end = 8.dp, top = 10.dp, bottom = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(11.dp))
+                                .size(26.dp)
+                                .clip(RoundedCornerShape(9.dp))
                                 .background(Color.White.copy(alpha = 0.16f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(tier.icon, contentDescription = null, tint = tier.accent, modifier = Modifier.size(18.dp))
+                            Icon(tier.icon, contentDescription = null, tint = tier.accent, modifier = Modifier.size(16.dp))
                         }
-                        Spacer(Modifier.height(3.dp))
                         Text(
                             tier.label,
                             color = tier.accent,
@@ -235,8 +271,8 @@ fun PriceTierCards(meta: FoodHomeMeta?, onSelect: (PriceTier) -> Unit) {
                         Text(
                             tier.band(meta),
                             color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 10.5.sp,
+                            lineHeight = 13.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -245,7 +281,7 @@ fun PriceTierCards(meta: FoodHomeMeta?, onSelect: (PriceTier) -> Unit) {
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .background(if (tier == PriceTier.LUXURY) Color(0xFFFFD84D) else Color.White.copy(alpha = 0.92f))
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -373,7 +409,7 @@ fun TopHotelsRow(
                 }
                 Card(
                     modifier = Modifier
-                        .width(172.dp)
+                        .width(150.dp)
                         .alpha(if (open) 1f else 0.8f)
                         .clickable { onOpen(vendor) },
                     shape = RoundedCornerShape(16.dp),
@@ -475,7 +511,7 @@ fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow)
             items(items.size, key = { items[it].productId }) { i ->
                 val d = items[i]
                 Card(
-                    modifier = Modifier.width(150.dp).clickable { onOpen(d) },
+                    modifier = Modifier.width(130.dp).clickable { onOpen(d) },
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(1.dp, OutlineSoft),

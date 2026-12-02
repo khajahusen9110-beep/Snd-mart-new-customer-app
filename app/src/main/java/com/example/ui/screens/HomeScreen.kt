@@ -1951,7 +1951,7 @@ fun MostOrderedFoodRow(
                 val fPromo = promoFor(PromoKind.FOOD)
                 Card(
                     modifier = Modifier
-                        .width(146.dp)
+                        .width(128.dp)
                         .clickable { onOpenHotel(product) },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -1962,7 +1962,7 @@ fun MostOrderedFoodRow(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(104.dp)
+                                .height(90.dp)
                                 .clip(RoundedCornerShape(12.dp))
                         ) {
                             ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
@@ -2882,7 +2882,7 @@ fun HotelCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
+                    .aspectRatio(2f)
             ) {
                 if (topItems.isNotEmpty()) {
                     HotelItemsCarousel(
