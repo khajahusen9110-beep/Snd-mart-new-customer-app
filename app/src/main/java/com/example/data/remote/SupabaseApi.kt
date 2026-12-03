@@ -147,6 +147,16 @@ interface SupabaseApi {
         @Query("offset") offset: Int? = null
     ): Response<List<Product>>
 
+    // First items of many hotels in one request (hotel cards): products.limit applies to each vendor.
+    @GET("rest/v1/vendors")
+    suspend fun getVendorsTopProducts(
+        @Query("id") idFilter: String,
+        @Query("select") select: String = "id,products(id,vendor_id,name,image_url,price,is_featured,is_available,created_at)",
+        @Query("products.is_active") productsActive: String = "eq.true",
+        @Query("products.order") productsOrder: String = "is_featured.desc,created_at.desc",
+        @Query("products.limit") productsLimit: Int = 7
+    ): Response<List<VendorTopProducts>>
+
     // Featured grocery products (admin-starred), for the home "Featured Products" row.
     @GET("rest/v1/products")
     suspend fun getFeaturedGroceryProducts(
@@ -207,9 +217,12 @@ interface SupabaseApi {
         @Body item: CartItem
     ): Response<List<CartItem>>
 
+    // Moshi leaves out null fields, so cart rows can have different keys (one with a size, one
+    // without); PostgREST rejects such a bulk insert with HTTP 400 unless the columns are named.
     @POST("rest/v1/cart_items")
     suspend fun insertCartItemsBulk(
-        @Body items: List<CartItem>
+        @Body items: List<CartItem>,
+        @Query("columns") columns: String = "user_id,product_id,variant_id,vendor_id,city_id,quantity,custom_note,custom_photo_path,quote_id,quote_price"
     ): Response<ResponseBody>
 
     @Headers("Prefer: return=representation")

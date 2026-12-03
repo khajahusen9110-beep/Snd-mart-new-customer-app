@@ -144,6 +144,13 @@ data class ProductVariant(
     @Json(name = "product_variant_city_stock") val cityStock: List<ProductVariantCityStock>? = null
 )
 
+/** A hotel with its first few menu items, so a whole list of hotel cards needs one request. */
+@JsonClass(generateAdapter = true)
+data class VendorTopProducts(
+    val id: String = "",
+    val products: List<Product>? = null
+)
+
 @JsonClass(generateAdapter = true)
 data class Product(
     val id: String = "",
@@ -562,6 +569,7 @@ data class Order(
     @Json(name = "delivery_option_snapshot") val deliveryOptionSnapshot: Map<String, @JvmSuppressWildcards Any?>? = null,
     @Json(name = "placed_at") val placedAt: String? = null,
     @Json(name = "created_at") val createdAt: String? = null,
+    @Json(name = "updated_at") val updatedAt: String? = null,
     @Json(name = "delivery_partners") val deliveryPartner: DeliveryPartner? = null,
     // Cash on Delivery with an advance: 'awaiting' until the advance is paid, then 'paid'; cod_amount is what is left to pay in cash
     @Json(name = "advance_state") val advanceState: String? = null,

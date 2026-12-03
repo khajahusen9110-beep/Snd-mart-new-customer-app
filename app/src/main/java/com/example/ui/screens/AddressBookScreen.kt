@@ -192,6 +192,8 @@ fun AddressBookScreen(
                                     if (res.isSuccess) {
                                         snackbarHostState.showSnackbar("Address deleted")
                                         loadAddresses()
+                                    } else {
+                                        snackbarHostState.showSnackbar(res.exceptionOrNull()?.message ?: "Could not delete the address")
                                     }
                                 }
                             }

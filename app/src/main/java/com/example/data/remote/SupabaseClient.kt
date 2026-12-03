@@ -26,6 +26,8 @@ interface SessionTokenProvider {
     fun getRefreshToken(): String?
     fun onTokensUpdated(accessToken: String, refreshToken: String?, expiresInSeconds: Long?)
     fun onSessionExpired(message: String = "Your session expired, please log in again")
+    /** When the access token expires (phone clock, ms), or null if unknown. */
+    fun getExpiresAtMs(): Long? = null
 }
 
 object SupabaseClient {
@@ -78,9 +80,34 @@ object SupabaseClient {
         return SupabaseConfig.DEFAULT_ANON_KEY
     }
 
+    @Volatile private var lastEarlyRefreshAttemptMs = 0L
+
+    private fun accessTokenExpiringSoon(): Boolean {
+        val expiresAt = sessionTokenProvider?.getExpiresAtMs() ?: return false
+        return System.currentTimeMillis() + 60_000L >= expiresAt
+    }
+
+    /**
+     * Refreshes an access token that is about to expire before it is sent. Without this, every
+     * request after the hour (often 15 at once on app start) first failed with HTTP 401, and only
+     * then refreshed and repeated. One refresh at a time; after a failed try, wait 30 s.
+     */
+    private fun refreshBeforeRequestIfNeeded() {
+        if (!accessTokenExpiringSoon()) return
+        synchronized(refreshLock) {
+            if (!accessTokenExpiringSoon()) return // another request just refreshed it
+            if (System.currentTimeMillis() - lastEarlyRefreshAttemptMs < 30_000L) return
+            lastEarlyRefreshAttemptMs = System.currentTimeMillis()
+            refreshTokensBlocking()
+        }
+    }
+
     private val authInterceptor = Interceptor { chain ->
         val original = chain.request()
         val anonKey = getEffectiveAnonKey()
+        if (!userAccessToken.isNullOrBlank() && !original.url.encodedPath.startsWith("/auth/v1/")) {
+            refreshBeforeRequestIfNeeded()
+        }
         val token = userAccessToken?.takeIf { it.isNotBlank() } ?: anonKey
 
         val requestBuilder = original.newBuilder()

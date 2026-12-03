@@ -10,6 +10,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -46,6 +48,13 @@ object Analytics {
     private val pending = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any>>()
     private var flushJob: Job? = null
 
+    // Events point at their session row, so they may only be sent once that row exists. (Events
+    // sent while the session insert was still running, or after it failed, were rejected with
+    // HTTP 409 by the foreign key.)
+    @Volatile private var sessionBody: Map<String, Any>? = null
+    @Volatile private var sessionCreated = false
+    private val sessionMutex = Mutex()
+
     private fun nowIso(): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
         sdf.timeZone = TimeZone.getTimeZone("UTC")
@@ -60,26 +69,41 @@ object Analytics {
         val id = UUID.randomUUID().toString()
         sessionId = id
 
-        scope.launch {
+        sessionBody = buildMap<String, Any> {
+            put("id", id)
+            this@Analytics.userId?.let { put("user_id", it) }
+            put("is_authenticated", this@Analytics.userId != null)
+            put("platform", "android")
+            put("device_type", "mobile")
+            put("os", "Android ${Build.VERSION.RELEASE}")
+            put("browser", "AndroidApp")
+            put("entry_page", "Home")
+        }
+        scope.launch { ensureSession() }
+        resumeHeartbeat()
+    }
+
+    /**
+     * Creates this run's session row once (tried again before the next send if it failed).
+     * A duplicate id (HTTP 409) means the row is already there.
+     */
+    private suspend fun ensureSession(): Boolean {
+        if (sessionCreated) return true
+        if (!SupabaseClient.isKeyConfigured()) return false
+        val body = sessionBody ?: return false
+        return sessionMutex.withLock {
+            if (sessionCreated) return@withLock true
             try {
-                if (!SupabaseClient.isKeyConfigured()) return@launch
-                val body = buildMap<String, Any> {
-                    put("id", id)
-                    this@Analytics.userId?.let { put("user_id", it) }
-                    put("is_authenticated", this@Analytics.userId != null)
-                    put("platform", "android")
-                    put("device_type", "mobile")
-                    put("os", "Android ${Build.VERSION.RELEASE}")
-                    put("browser", "AndroidApp")
-                    put("entry_page", "Home")
-                    put("last_seen_at", nowIso())
+                val res = SupabaseClient.api.upsertAnalyticsSession(body + ("last_seen_at" to nowIso()))
+                if (res.isSuccessful || res.code() == 409) {
+                    sessionCreated = true
+                    lastTouchMs = System.currentTimeMillis()
                 }
-                SupabaseClient.api.upsertAnalyticsSession(body)
             } catch (e: Exception) {
                 Log.w(TAG, "session init failed: ${e.message}")
             }
+            sessionCreated
         }
-        resumeHeartbeat()
     }
 
     /** Call when the user id becomes known/changes (login/logout) after [init] already ran. */
@@ -113,6 +137,7 @@ object Analytics {
         scope.launch {
             try {
                 if (!SupabaseClient.isKeyConfigured()) return@launch
+                if (!sessionCreated) { ensureSession(); return@launch } // creating it sets last_seen_at
                 SupabaseClient.api.touchAnalyticsSession("eq.$id", mapOf("last_seen_at" to nowIso()))
             } catch (e: Exception) {
                 Log.w(TAG, "heartbeat failed: ${e.message}")
@@ -160,7 +185,7 @@ object Analytics {
         }
     }
 
-    /** Send everything queued in one request. */
+    /** Send everything queued in one request. Dropped quietly when the session row can't be made. */
     private fun flush() {
         val batch = mutableListOf<Map<String, Any>>()
         while (true) batch.add(pending.poll() ?: break)
@@ -168,6 +193,7 @@ object Analytics {
         scope.launch {
             try {
                 if (!SupabaseClient.isKeyConfigured()) return@launch
+                if (!ensureSession()) return@launch
                 if (batch.size == 1) {
                     SupabaseClient.api.insertAnalyticsEvent(batch[0])
                 } else {
