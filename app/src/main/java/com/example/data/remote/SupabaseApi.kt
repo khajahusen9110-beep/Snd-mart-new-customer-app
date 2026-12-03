@@ -832,6 +832,14 @@ interface SupabaseApi {
         @Body body: Map<String, @JvmSuppressWildcards Any>
     ): Response<ResponseBody>
 
+    /** Several events in ONE request; `columns` lets rows leave out keys (missing = null). */
+    @Headers("Prefer: return=minimal")
+    @POST("rest/v1/analytics_events")
+    suspend fun insertAnalyticsEvents(
+        @Query("columns") columns: String,
+        @Body body: List<Map<String, @JvmSuppressWildcards Any>>
+    ): Response<ResponseBody>
+
     // --- STORES ---
 
     // Stores (local shops next to Food); additive.

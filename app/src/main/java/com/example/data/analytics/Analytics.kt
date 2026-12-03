@@ -24,13 +24,27 @@ import java.util.UUID
  */
 object Analytics {
     private const val TAG = "Analytics"
-    private const val HEARTBEAT_MS = 60_000L
+    // Load on the server: heartbeat every 3 min (was 1 min), a page view refreshes "last seen" at
+    // most once a minute, and small events go out together in one request.
+    private const val HEARTBEAT_MS = 180_000L
+    private const val TOUCH_MIN_GAP_MS = 60_000L
+    private const val FLUSH_AFTER_MS = 20_000L
+    private const val FLUSH_AT_COUNT = 15
+    private const val EVENT_COLUMNS = "session_id,user_id,event_name,page,metadata"
+    /** Events that matter for money / funnel numbers go out at once (with anything queued before them). */
+    private val SEND_NOW = setOf(
+        "order_placed", "payment_failed", "payment_method_selected", "checkout_started",
+        "registration_success", "login_success", "app_error"
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var sessionId: String? = null
     private var userId: String? = null
     private var started = false
     private var heartbeatJob: Job? = null
+    @Volatile private var lastTouchMs = 0L
+    private val pending = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any>>()
+    private var flushJob: Job? = null
 
     private fun nowIso(): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
@@ -88,10 +102,14 @@ object Analytics {
     fun pauseHeartbeat() {
         heartbeatJob?.cancel()
         heartbeatJob = null
+        flush() // app going to background: don't keep queued events waiting
     }
 
     private fun heartbeatOnce() {
         val id = sessionId ?: return
+        val now = System.currentTimeMillis()
+        if (now - lastTouchMs < TOUCH_MIN_GAP_MS) return
+        lastTouchMs = now
         scope.launch {
             try {
                 if (!SupabaseClient.isKeyConfigured()) return@launch
@@ -118,23 +136,45 @@ object Analytics {
      */
     fun trackEvent(eventName: String, metadata: Map<String, Any?>? = null, page: String? = null) {
         val id = sessionId ?: return
+        val body = buildMap<String, Any> {
+            put("session_id", id)
+            this@Analytics.userId?.let { put("user_id", it) }
+            put("event_name", eventName)
+            page?.let { put("page", it) }
+            val clean = metadata?.filterValues { it != null }
+            if (!clean.isNullOrEmpty()) {
+                @Suppress("UNCHECKED_CAST")
+                put("metadata", clean as Map<String, Any>)
+            }
+        }
+        pending.add(body)
+        if (eventName in SEND_NOW || pending.size >= FLUSH_AT_COUNT) flush() else scheduleFlush()
+    }
+
+    @Synchronized
+    private fun scheduleFlush() {
+        if (flushJob?.isActive == true) return
+        flushJob = scope.launch {
+            delay(FLUSH_AFTER_MS)
+            flush()
+        }
+    }
+
+    /** Send everything queued in one request. */
+    private fun flush() {
+        val batch = mutableListOf<Map<String, Any>>()
+        while (true) batch.add(pending.poll() ?: break)
+        if (batch.isEmpty()) return
         scope.launch {
             try {
                 if (!SupabaseClient.isKeyConfigured()) return@launch
-                val body = buildMap<String, Any> {
-                    put("session_id", id)
-                    this@Analytics.userId?.let { put("user_id", it) }
-                    put("event_name", eventName)
-                    page?.let { put("page", it) }
-                    val clean = metadata?.filterValues { it != null }
-                    if (!clean.isNullOrEmpty()) {
-                        @Suppress("UNCHECKED_CAST")
-                        put("metadata", clean as Map<String, Any>)
-                    }
+                if (batch.size == 1) {
+                    SupabaseClient.api.insertAnalyticsEvent(batch[0])
+                } else {
+                    SupabaseClient.api.insertAnalyticsEvents(EVENT_COLUMNS, batch)
                 }
-                SupabaseClient.api.insertAnalyticsEvent(body)
             } catch (e: Exception) {
-                Log.w(TAG, "trackEvent($eventName) failed: ${e.message}")
+                Log.w(TAG, "analytics flush (${batch.size}) failed: ${e.message}")
             }
         }
     }

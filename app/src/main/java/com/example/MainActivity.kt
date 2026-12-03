@@ -55,6 +55,7 @@ import com.example.ui.theme.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
@@ -185,15 +186,19 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     currentDestination?.let { Analytics.trackPageView(it) }
                 }
 
-                // Promotional offer state (backend-driven). Refreshed on city change + every minute so
-                // an admin change / expiry reflects within ~60s. Empty when no offer is active.
+                // Promotional offer state (backend-driven). Refreshed on city change, each time the app
+                // comes back to the front, and every 5 min while it is open (was every minute, even in
+                // the background). The ribbon/countdown still hide themselves at ends_at on the phone.
                 val foodPromo by repository.foodPromo.collectAsState()
                 val groceryPromo by repository.groceryPromo.collectAsState()
                 val promoState = remember(foodPromo, groceryPromo) { PromoState(food = foodPromo, grocery = groceryPromo) }
+                val promoLifecycleOwner = LocalLifecycleOwner.current
                 LaunchedEffect(selectedCity?.id) {
-                    while (true) {
-                        repository.refreshPromos(selectedCity?.id)
-                        delay(60_000)
+                    promoLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        while (true) {
+                            repository.refreshPromos(selectedCity?.id)
+                            delay(5 * 60_000L)
+                        }
                     }
                 }
                 var showCityPicker by remember { mutableStateOf(false) }
@@ -486,18 +491,21 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     }
                 }
 
-                // Periodic Single Device Session Check (every 2 minutes)
+                // Periodic Single Device Session Check (every 5 minutes, only while the app is open)
                 // Ensures that if the account is logged in on another device, this device
                 // is promptly logged out even if the user stays continuously on the same screen.
                 LaunchedEffect(userId) {
                     val currentUserId = userId ?: return@LaunchedEffect
+                    // Only while the app is on screen (was every 2 min, also in the background)
+                    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     while (isActive) {
-                        delay(2 * 60 * 1000L) // 2 minutes
+                        delay(5 * 60 * 1000L) // 5 minutes
                         try {
                             repository.checkStillActiveDevice()
                         } catch (e: Exception) {
                             android.util.Log.w("MainActivity", "Periodic session check failed: ${e.message}")
                         }
+                    }
                     }
                 }
 

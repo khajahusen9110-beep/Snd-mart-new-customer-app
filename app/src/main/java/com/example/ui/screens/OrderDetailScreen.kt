@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.data.maps.MapProvider
 import com.example.data.maps.rememberMapProviderState
 import com.example.data.maps.rememberOsmTileConfig
@@ -308,17 +309,21 @@ fun OrderDetailScreen(
         }
     }
 
-    // Polling effect: Rule 8: poll every 15-20s while active to detect status changes & partner acceptance automatically
+    // Polling effect: every 30 s while the order is active AND this screen is on the phone's screen
+    // (it used to keep polling every 18 s in the background too). Coming back to the app reloads
+    // at once via the ON_RESUME observer above, and push notifications announce status changes.
     LaunchedEffect(orderId) {
         loadOrderData(isSilent = false)
         val activeStatuses = listOf("pending", "confirmed", "preparing", "ready", "out_for_delivery")
-        while (true) {
-            delay(18000) // Rule 8: Polls every 18 seconds (15-20s interval)
-            val currentStatus = order?.status?.lowercase()
-            if (currentStatus != null && !activeStatuses.contains(currentStatus)) {
-                break
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(30_000)
+                val currentStatus = order?.status?.lowercase()
+                if (currentStatus != null && !activeStatuses.contains(currentStatus)) {
+                    break
+                }
+                loadOrderData(isSilent = true)
             }
-            loadOrderData(isSilent = true)
         }
     }
 
@@ -366,11 +371,13 @@ fun OrderDetailScreen(
     // Driver location polling: Rule 8: re-fetch the delivery_partners row every 18s ONLY while partner has accepted
     LaunchedEffect(showLiveTracking, deliveryPartner?.id) {
         val partnerId = deliveryPartner?.id
-        while (showLiveTracking && !partnerId.isNullOrBlank()) {
-            delay(18000) // Rule 8: Poll partner position every 18 seconds (15-20s interval)
-            val partRes = repository.getDeliveryPartner(partnerId, orderId)
-            if (partRes.isSuccess && partRes.getOrNull() != null) {
-                deliveryPartner = partRes.getOrNull()
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (showLiveTracking && !partnerId.isNullOrBlank()) {
+                delay(25_000) // partner sends location every ~25 s, so polling faster shows nothing new
+                val partRes = repository.getDeliveryPartner(partnerId, orderId)
+                if (partRes.isSuccess && partRes.getOrNull() != null) {
+                    deliveryPartner = partRes.getOrNull()
+                }
             }
         }
     }

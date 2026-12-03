@@ -857,6 +857,7 @@ class SndmartRepository(
             val cached = hotelsCache[cacheKey]
             if (cached != null && !cached.isExpired()) {
                 cachedHotelsByCity[cityId] = cached.data
+                prefetchHotelCardExtras(cached.data.map { it.id })
                 return Result.success(cached.data)
             }
         }
@@ -902,6 +903,7 @@ class SndmartRepository(
             )
             if (response.isSuccessful && response.body() != null) {
                 val sorted = response.body()!!.sortedWith(HotelComparator)
+                prefetchHotelCardExtras(sorted.map { it.id })
                 if (offset == 0) {
                     hotelsCache[cacheKey] = CacheEntry(data = sorted, hasMore = sorted.size >= limit)
                     if (searchQuery.isNullOrBlank()) {
@@ -999,6 +1001,7 @@ class SndmartRepository(
                 .sortedWith(HotelComparator)
             val paged = matched.drop(offset).take(limit)
             val hasMore = matched.size > offset + limit
+            prefetchHotelCardExtras(paged.map { it.id })
             if (offset == 0) {
                 hotelsCache[cacheKey] = CacheEntry(data = paged, hasMore = hasMore)
             } else {
@@ -1017,14 +1020,21 @@ class SndmartRepository(
     // Returns 0.0 when there are no reviews yet or the backend is unavailable.
     suspend fun getVendorAverageRating(vendorId: String): Result<Double> {
         if (!SupabaseClient.isKeyConfigured()) return Result.success(0.0)
+        freshOrNull(ratingCache[vendorId], ratingTtlMs)?.let { return Result.success(it) }
+        awaitCardPrefetch(vendorId)
+        freshOrNull(ratingCache[vendorId], ratingTtlMs)?.let { return Result.success(it) }
         return try {
             val response = api.getVendorReviews(vendorId = "eq.$vendorId", select = "rating")
-            if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                val ratings = response.body()!!.mapNotNull { it.rating.takeIf { r -> r > 0 } }
-                Result.success(if (ratings.isNotEmpty()) ratings.average() else 0.0)
+            if (response.isSuccessful) {
+                val ratings = response.body().orEmpty().mapNotNull { it.rating.takeIf { r -> r > 0 } }
+                val avg = if (ratings.isNotEmpty()) ratings.average() else 0.0
+                ratingCache[vendorId] = System.currentTimeMillis() to avg
+                Result.success(avg)
             } else {
                 Result.success(0.0)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Exception fetching vendor rating: ${e.message}", e)
             Result.success(0.0)
@@ -1091,20 +1101,89 @@ class SndmartRepository(
         }
     }
 
+    // --- HOTEL CARD EXTRAS (hours, rating, top dishes) ---
+    // Every hotel card used to fetch these 3 things itself, and again each time it scrolled back
+    // into view: they were the 3 busiest calls on the server. Now they are cached in memory, and a
+    // freshly loaded hotel list prefetches hours + ratings for all its hotels in 2 requests.
+    private val opSlotsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<OperatingSlot>>>()
+    private val ratingCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Double>>()
+    private val topItemsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Product>>>()
+    private val cardExtrasInFlight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<Unit>>()
+    private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val opSlotsTtlMs = 10 * 60 * 1000L
+    private val ratingTtlMs = 30 * 60 * 1000L
+    private val topItemsTtlMs = 10 * 60 * 1000L
+
+    private fun <T> freshOrNull(entry: Pair<Long, T>?, ttlMs: Long): T? =
+        entry?.takeIf { System.currentTimeMillis() - it.first < ttlMs }?.second
+
+    /** Hours + ratings for a whole page of hotels in 2 requests (cards then read the cache). */
+    fun prefetchHotelCardExtras(vendorIds: List<String>) {
+        if (!SupabaseClient.isKeyConfigured()) return
+        val ids = vendorIds.distinct().filter { id ->
+            id.isNotBlank() && !cardExtrasInFlight.containsKey(id) &&
+                (freshOrNull(opSlotsCache[id], opSlotsTtlMs) == null || freshOrNull(ratingCache[id], ratingTtlMs) == null)
+        }
+        if (ids.isEmpty()) return
+        val inList = "in.(${ids.joinToString(",")})"
+        val job = prefetchScope.async {
+            try {
+                val now = System.currentTimeMillis()
+                runCatching {
+                    val res = api.getVendorOperatingHours(vendorId = inList, isActive = "eq.true")
+                    if (res.isSuccessful && res.body() != null) {
+                        val byVendor = res.body()!!.groupBy { it.vendorId }
+                        ids.forEach { id -> opSlotsCache[id] = now to (byVendor[id] ?: emptyList()) }
+                    }
+                }
+                runCatching {
+                    val res = api.getVendorReviews(vendorId = inList, select = "vendor_id,rating")
+                    if (res.isSuccessful && res.body() != null) {
+                        val byVendor = res.body()!!.groupBy { it.vendorId }
+                        ids.forEach { id ->
+                            val ratings = byVendor[id].orEmpty().map { it.rating }.filter { it > 0 }
+                            ratingCache[id] = now to (if (ratings.isNotEmpty()) ratings.average() else 0.0)
+                        }
+                    }
+                }
+                Unit
+            } finally {
+                ids.forEach { cardExtrasInFlight.remove(it) }
+            }
+        }
+        ids.forEach { cardExtrasInFlight[it] = job }
+    }
+
+    private suspend fun awaitCardPrefetch(vendorId: String) {
+        val job = cardExtrasInFlight[vendorId] ?: return
+        try {
+            job.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
     suspend fun getVendorOperatingSlots(vendorId: String): Result<List<OperatingSlot>> {
         if (!SupabaseClient.isKeyConfigured()) {
             return Result.success(emptyList())
         }
+        freshOrNull(opSlotsCache[vendorId], opSlotsTtlMs)?.let { return Result.success(it) }
+        awaitCardPrefetch(vendorId)
+        freshOrNull(opSlotsCache[vendorId], opSlotsTtlMs)?.let { return Result.success(it) }
         return try {
             val response = api.getVendorOperatingHours(
                 vendorId = "eq.$vendorId",
                 isActive = "eq.true"
             )
             if (response.isSuccessful && response.body() != null) {
+                opSlotsCache[vendorId] = System.currentTimeMillis() to response.body()!!
                 Result.success(response.body()!!)
             } else {
                 Result.success(emptyList())
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Exception fetching vendor operating hours: ${e.message}", e)
             Result.success(emptyList())
@@ -1117,6 +1196,7 @@ class SndmartRepository(
     // HotelCard already fetches its extras.
     suspend fun getHotelTopItems(vendorId: String): Result<List<Product>> {
         if (!SupabaseClient.isKeyConfigured()) return Result.success(emptyList())
+        freshOrNull(topItemsCache[vendorId], topItemsTtlMs)?.let { return Result.success(it) }
         return try {
             val response = api.getProducts(
                 isActive = "eq.true",
@@ -1126,10 +1206,14 @@ class SndmartRepository(
                 limit = 7
             )
             if (response.isSuccessful && response.body() != null) {
-                Result.success(response.body()!!.filter { it.isAvailable && !it.imageUrl.isNullOrBlank() })
+                val items = response.body()!!.filter { it.isAvailable && !it.imageUrl.isNullOrBlank() }
+                topItemsCache[vendorId] = System.currentTimeMillis() to items
+                Result.success(items)
             } else {
                 Result.success(emptyList())
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Exception fetching hotel top items: ${e.message}", e)
             Result.success(emptyList())
@@ -2749,18 +2833,29 @@ class SndmartRepository(
 
     // --- ONE DELIVERY SYSTEM: "Express Delivery" Only ---
 
+    // city_delivery_settings changes rarely (City Admin edits it), but 3 helpers below each fetched it
+    // on every screen. One shared 5-minute copy now; the server still prices every order itself.
+    private val deliverySettingsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, CityDeliverySettings?>>()
+    private val deliverySettingsTtlMs = 5 * 60 * 1000L
+
+    private suspend fun cachedDeliverySettings(cleanCityId: String): CityDeliverySettings? {
+        deliverySettingsCache[cleanCityId]?.let { (at, row) ->
+            if (System.currentTimeMillis() - at < deliverySettingsTtlMs) return row
+        }
+        val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
+        if (!response.isSuccessful) throw ApiException(response.code(), SupabaseClient.parseErrorMessage(response))
+        val row = response.body()?.firstOrNull()
+        deliverySettingsCache[cleanCityId] = System.currentTimeMillis() to row
+        return row
+    }
+
     suspend fun getCityDeliverySettings(cityId: String): Result<CityDeliverySettings?> {
         val cleanCityId = cityId.removePrefix("eq.")
         if (!SupabaseClient.isKeyConfigured()) {
             return Result.success(CityDeliverySettings(cityId = cleanCityId, freeDeliveryMinOrderAmount = 199.0, expressDeliveryMinutes = 30))
         }
         return try {
-            val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
-            if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                Result.success(response.body()!!.firstOrNull())
-            } else {
-                Result.success(null)
-            }
+            Result.success(cachedDeliverySettings(cleanCityId))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2775,13 +2870,7 @@ class SndmartRepository(
             return 199.0
         }
         return try {
-            val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
-            if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                val settings = response.body()!!.first()
-                settings.effectiveFreeDeliveryMinOrder
-            } else {
-                null
-            }
+            cachedDeliverySettings(cleanCityId)?.effectiveFreeDeliveryMinOrder
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2841,8 +2930,7 @@ class SndmartRepository(
         val cleanCityId = cityId.removePrefix("eq.")
         if (!SupabaseClient.isKeyConfigured()) return 0.0
         return try {
-            val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
-            if (response.isSuccessful) response.body()?.firstOrNull()?.platformFee ?: 0.0 else 0.0
+            cachedDeliverySettings(cleanCityId)?.platformFee ?: 0.0
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -3215,13 +3303,19 @@ class SndmartRepository(
         }
     }
 
+    private val couponsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Coupon>>>()
+
     suspend fun getCoupons(cityId: String): Result<List<Coupon>> {
         if (!SupabaseClient.isKeyConfigured()) {
             return Result.failure(Exception("Service not configured"))
         }
+        couponsCache[cityId]?.let { (at, list) ->
+            if (System.currentTimeMillis() - at < CACHE_TTL_MS) return Result.success(list)
+        }
         return try {
             val response = api.getCoupons(cityId = "eq.$cityId")
             if (response.isSuccessful && response.body() != null) {
+                couponsCache[cityId] = System.currentTimeMillis() to response.body()!!
                 Result.success(response.body()!!)
             } else {
                 Result.failure(Exception(SupabaseClient.parseErrorMessage(response)))
