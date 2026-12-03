@@ -48,6 +48,9 @@ class SndmartRepository(
 
     companion object {
         const val CACHE_TTL_MS = 5 * 60 * 1000L // 5 minutes short-lived cache
+        const val VENDOR_HEADER_TTL_MS = 2 * 60 * 1000L
+        const val ADDRESS_CACHE_TTL_MS = 5 * 60 * 1000L
+        const val COMPLETED_COUNT_TTL_MS = 10 * 60 * 1000L
         private const val PROMO_MIN_GAP_MS = 270_000L // 4.5 minutes; the refresh loop runs every 5
         /** Most different shops one cart may hold (the server checks the city's own limit again). */
         const val MAX_SHOPS_PER_CART = 3
@@ -1099,15 +1102,28 @@ class SndmartRepository(
         }
     }
 
-    suspend fun getVendor(vendorId: String): Result<Vendor?> {
+    // The hotel header (name, banner, open/closed). Opening the same hotel again within 2 minutes
+    // reuses it; pull-to-refresh passes forceRefresh. Checkout still checks open/closed on the server.
+    private val vendorHeaderCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Vendor>>()
+
+    suspend fun getVendor(vendorId: String, forceRefresh: Boolean = false): Result<Vendor?> {
+        if (!forceRefresh) {
+            vendorHeaderCache[vendorId]?.let { (at, v) ->
+                if (System.currentTimeMillis() - at < VENDOR_HEADER_TTL_MS) return Result.success(v)
+            }
+        }
         return try {
             val response = api.getVendorById(
                 idQuery = "eq.$vendorId",
                 select = "id,name,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time,default_category_id"
             )
-            Result.success(response.body()?.firstOrNull())
+            val v = response.body()?.firstOrNull()
+            if (v != null) vendorHeaderCache[vendorId] = System.currentTimeMillis() to v
+            Result.success(v ?: vendorHeaderCache[vendorId]?.second)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.success(null)
+            Result.success(vendorHeaderCache[vendorId]?.second)
         }
     }
 
@@ -3423,11 +3439,27 @@ class SndmartRepository(
         }
     }
 
-    suspend fun getAddresses(userId: String): Result<List<CustomerAddress>> {
+    // Address list cache. Home, checkout, the address book and order details all asked for the
+    // same list; now it is read once and reused for 5 minutes. Any add / edit / delete /
+    // set-default here clears it, so the customer always sees their own change at once.
+    @Volatile private var addressesFor: String? = null
+    @Volatile private var addressesAt = 0L
+
+    private fun addressCacheFresh(userId: String?): Boolean =
+        userId != null && addressesFor == userId && System.currentTimeMillis() - addressesAt < ADDRESS_CACHE_TTL_MS
+
+    private fun invalidateAddressCache() { addressesAt = 0L }
+
+    suspend fun getAddresses(userId: String, forceRefresh: Boolean = false): Result<List<CustomerAddress>> {
+        if (!forceRefresh && addressCacheFresh(userId)) return Result.success(_localAddresses.value)
         return try {
             val response = api.getAddresses(userId = "eq.$userId")
             if (response.isSuccessful && response.body() != null) {
-                Result.success(response.body()!!)
+                val list = response.body()!!
+                _localAddresses.value = list
+                addressesFor = userId
+                addressesAt = System.currentTimeMillis()
+                Result.success(list)
             } else if (response.code() == 401) {
                 sessionManager.notifySessionExpired("Your session expired, please log in again")
                 Result.failure(SessionExpiredException("Your session expired, please log in again"))
@@ -3440,6 +3472,9 @@ class SndmartRepository(
     }
 
     suspend fun getAddressById(addressId: String): Result<CustomerAddress?> {
+        if (addressCacheFresh(addressesFor)) {
+            _localAddresses.value.find { it.id == addressId }?.let { return Result.success(it) }
+        }
         return try {
             val response = api.getAddressById(idQuery = "eq.$addressId")
             if (response.isSuccessful && !response.body().isNullOrEmpty()) {
@@ -3453,6 +3488,7 @@ class SndmartRepository(
     }
 
     suspend fun addAddress(address: CustomerAddress): Result<CustomerAddress> {
+        invalidateAddressCache()
         return try {
             val response = api.insertAddress(address)
             if (response.isSuccessful && !response.body().isNullOrEmpty()) {
@@ -3477,6 +3513,7 @@ class SndmartRepository(
     // used to be ignored: the address vanished here, came back on the next load, and was deleted
     // again and again. Now the customer is told why.
     suspend fun deleteAddress(id: String): Result<Unit> {
+        invalidateAddressCache()
         return try {
             val response = api.deleteAddress(idQuery = "eq.$id")
             if (response.isSuccessful) {
@@ -3496,6 +3533,7 @@ class SndmartRepository(
 
     // Edit an existing address.
     suspend fun updateAddress(id: String, fields: Map<String, Any?>): Result<Unit> {
+        invalidateAddressCache()
         return try {
             val response = api.updateAddress(idQuery = "eq.$id", body = fields)
             if (response.isSuccessful) {
@@ -3513,6 +3551,7 @@ class SndmartRepository(
 
     // Set one address as default: unset the previous default first so only one stays true.
     suspend fun setDefaultAddress(userId: String, addressId: String): Result<Unit> {
+        invalidateAddressCache()
         return try {
             val res = api.getAddresses(userId = "eq.$userId")
             val current = res.body().orEmpty()
@@ -4098,11 +4137,20 @@ class SndmartRepository(
     suspend fun getMyOrders(userId: String, limit: Int? = null, offset: Int? = null): Result<List<Order>> =
         getOrders(userId, limit, offset)
 
+    // Only used for the "Rate us" popup. It used to download every delivered order in full just to
+    // count them; now it reads only the ids, and reuses the count for 10 minutes.
+    @Volatile private var completedCountFor: Triple<String, Long, Int>? = null
+
     suspend fun getCompletedOrderCount(userId: String): Result<Int> {
+        completedCountFor?.let { (uid, at, n) ->
+            if (uid == userId && System.currentTimeMillis() - at < COMPLETED_COUNT_TTL_MS) return Result.success(n)
+        }
         return try {
-            val response = api.getOrders(customerId = "eq.$userId", status = "eq.delivered")
+            val response = api.getOrders(customerId = "eq.$userId", select = "id", status = "eq.delivered")
             if (response.isSuccessful) {
-                Result.success(response.body()?.size ?: 0)
+                val n = response.body()?.size ?: 0
+                completedCountFor = Triple(userId, System.currentTimeMillis(), n)
+                Result.success(n)
             } else {
                 Result.failure(Exception("Failed to load order count: ${response.code()} ${response.message()}"))
             }

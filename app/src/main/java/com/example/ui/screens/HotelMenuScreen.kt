@@ -189,7 +189,7 @@ fun HotelMenuScreen(
             }
             errorMessage = null
             coroutineScope {
-                val vDeferred = async { repository.getVendor(vendorId) }
+                val vDeferred = async { repository.getVendor(vendorId, forceRefresh = forceRefresh) }
                 val sDeferred = async { repository.getVendorOperatingSlots(vendorId) }
                 val cDeferred = async { repository.getHotelCategories(vendorId, forceRefresh = forceRefresh) }
                 val pDeferred = async {
