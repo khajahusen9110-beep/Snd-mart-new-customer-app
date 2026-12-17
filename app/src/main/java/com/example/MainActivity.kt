@@ -838,6 +838,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     },
                                     onNavigateToWallet = { navController.navigate(Screen.Wallet.route) },
                                     onNavigateToHelper = { navController.navigate(Screen.Helper.route) },
+                                    onNavigateToMarket = { navController.navigate(Screen.Market.route) },
                                     onNavigateToOrder = { id -> navController.navigate(Screen.OrderDetail.createRoute(id)) },
                                     onNavigateToStores = {
                                         navController.navigate(Screen.Stores.route) { popUpTo(Screen.Home.route) { inclusive = true } }
@@ -1051,6 +1052,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                         navController.navigate(Screen.Home.route) { popUpTo(Screen.Stores.route) { inclusive = true } }
                                     },
                                     onOpenHelper = { navController.navigate(Screen.Helper.route) },
+                                    onOpenMarket = { navController.navigate(Screen.Market.route) },
                                     onOpenAddresses = { navController.navigate(Screen.AddressBook.route) },
                                     onNotAvailable = {
                                         navController.navigate(Screen.Home.route) { popUpTo(Screen.Stores.route) { inclusive = true } }

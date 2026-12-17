@@ -89,6 +89,7 @@ fun HomeScreen(
     onProceedToCheckout: (isHotel: Boolean) -> Unit = {},
     onNavigateToWallet: (() -> Unit)? = null,
     onNavigateToHelper: (() -> Unit)? = null,
+    onNavigateToMarket: (() -> Unit)? = null,
     onNavigateToStores: (() -> Unit)? = null,
     onNavigateToOrder: ((String) -> Unit)? = null,
     onNavigateToHelp: () -> Unit = {},
@@ -1002,14 +1003,16 @@ fun HomeScreen(
             AnimatedVisibility(visible = !tabsHidden) {
             HomeModeTabs(
                 foodSelected = browsingMode == BrowsingMode.HOTELS,
-                groceryTitle = "Grocery",
-                grocerySub = "Daily Needs",
+                groceryTitle = "Stores",
+                grocerySub = "Shops & Grocery",
                 groceryEnabled = serviceMode != "food_only",
                 foodEnabled = serviceMode != "grocery_only",
                 helperOn = helperOn,
                 onGrocery = { if (storesOn) onNavigateToStores?.invoke() else browsingMode = BrowsingMode.GROCERY },
                 onFood = { browsingMode = BrowsingMode.HOTELS },
-                onHelper = { onNavigateToHelper?.invoke() }
+                onHelper = { onNavigateToHelper?.invoke() },
+                marketCityId = homeCityId,
+                onMarket = onNavigateToMarket
             )
             }
             HomePillSearch(
