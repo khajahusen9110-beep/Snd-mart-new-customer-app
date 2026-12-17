@@ -1004,7 +1004,7 @@ fun HomeScreen(
             HomeModeTabs(
                 foodSelected = browsingMode == BrowsingMode.HOTELS,
                 groceryTitle = "Stores",
-                grocerySub = "Shops & Grocery",
+                grocerySub = "Local shops",
                 groceryEnabled = serviceMode != "food_only",
                 foodEnabled = serviceMode != "grocery_only",
                 helperOn = helperOn,
