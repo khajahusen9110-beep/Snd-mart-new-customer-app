@@ -38,6 +38,7 @@ fun ProfileScreen(
     onNavigateToWallet: () -> Unit,
     onNavigateToReferEarn: () -> Unit,
     onNavigateToAgentCode: () -> Unit,
+    onNavigateToMarket: () -> Unit = {},
     onNavigateToEditProfile: () -> Unit,
     onNavigateToAddresses: () -> Unit,
     onNavigateToMyReviews: () -> Unit,
@@ -56,6 +57,13 @@ fun ProfileScreen(
     val userPhone by sessionManager.userPhone.collectAsState()
     val currentCity by sessionManager.selectedCity.collectAsState()
     val unreadNotifications by sessionManager.unreadNotificationCount.collectAsState()
+
+    // Marketplace row: only where the City Admin has turned Marketplace on
+    var marketOn by remember { mutableStateOf(false) }
+    LaunchedEffect(currentCity?.id) {
+        val id = currentCity?.id
+        marketOn = id != null && com.example.data.repository.MarketRepository.settings(id).getOrNull()?.enabled == true
+    }
 
     // Wallet balance for the menu row (cached for a minute in the repository).
     var walletBalance by remember { mutableStateOf<Double?>(null) }
@@ -228,6 +236,16 @@ fun ProfileScreen(
                             },
                             testTag = "menu_item_wallet"
                         )
+                        if (marketOn) {
+                            HorizontalDivider()
+                            ProfileMenuItem(
+                                icon = Icons.Outlined.Storefront,
+                                title = "Marketplace",
+                                subtitle = "Houses for rent, jobs and more near you",
+                                onClick = { onNavigateToMarket() },
+                                testTag = "menu_item_marketplace"
+                            )
+                        }
                         HorizontalDivider()
                         ProfileMenuItem(
                             icon = Icons.Outlined.CardGiftcard,

@@ -936,4 +936,19 @@ interface SupabaseApi {
         @Path("path", encoded = true) path: String,
         @Body body: Map<String, @JvmSuppressWildcards Any?>
     ): Response<ResponseBody>
+
+    // --- MARKETPLACE (generic, JSON handled in MarketRepository) ---
+
+    @POST("rest/v1/rpc/{fn}")
+    suspend fun mpRpc(@Path("fn") fn: String, @Body body: okhttp3.RequestBody): Response<ResponseBody>
+
+    @GET("rest/v1/{table}")
+    suspend fun mpGet(@Path("table") table: String, @QueryMap(encoded = true) query: Map<String, String>): Response<ResponseBody>
+
+    @POST("rest/v1/{table}")
+    suspend fun mpInsert(
+        @Path("table") table: String,
+        @Header("Prefer") prefer: String,
+        @Body body: okhttp3.RequestBody
+    ): Response<ResponseBody>
 }

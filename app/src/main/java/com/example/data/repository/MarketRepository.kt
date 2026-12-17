@@ -1,0 +1,368 @@
+package com.example.data.repository
+
+import com.example.data.remote.SupabaseClient
+import com.example.data.remote.SupabaseConfig
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import retrofit2.Response
+import java.io.File
+import java.security.MessageDigest
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// ---------------------------------------------------------------------------------------------------------------
+// Marketplace. The server (mp_* tables and functions) decides everything: who may sell, the 5 km rule, review,
+// scam checks. This file only asks and shows. Marketplace is OFF in a city until the City Admin turns it on.
+// ---------------------------------------------------------------------------------------------------------------
+
+data class MarketSettings(val enabled: Boolean, val postRadiusKm: Double)
+
+data class MarketCategory(val id: String, val parentId: String?, val name: String, val kind: String, val minPrice: Double)
+
+data class MarketListing(
+    val id: String,
+    val title: String,
+    val price: Double,
+    val period: String,
+    val condition: String?,
+    val locality: String?,
+    val categoryName: String,
+    val sellerName: String?,
+    val sellerVerified: Boolean,
+    val distanceKm: Double?,
+    val coverUrl: String?,
+    val hasVideo: Boolean,
+    val badges: List<String>,
+    val needsConfirmation: Boolean,
+    val status: String = "live",
+)
+
+data class MarketDetail(
+    val listing: MarketListing,
+    val description: String?,
+    val deposit: Double?,
+    val sellerId: String,
+    val lat: Double,
+    val lng: Double,
+    val attributes: Map<String, String>,
+    val photos: List<String>,
+    val videoUrl: String?,
+    val history: List<String>,
+    val badges: List<String>,
+    val lastConfirmedAt: String?,
+)
+
+data class MarketSeller(val status: String, val displayName: String, val rejectionReason: String?)
+
+data class MarketOffer(
+    val id: String,
+    val listingId: String,
+    val listingTitle: String,
+    val amount: Double,
+    val message: String?,
+    val madeBy: String,
+    val status: String,
+    val isMine: Boolean,
+    val sellerSide: Boolean,
+    val createdAt: String,
+)
+
+object MarketRepository {
+    private val api get() = SupabaseClient.api
+
+    private fun readText(res: Response<okhttp3.ResponseBody>): String =
+        try { (if (res.isSuccessful) res.body()?.string() else res.errorBody()?.string()).orEmpty() } catch (e: Exception) { "" }
+
+    /** Words the server raises, turned into something a customer can understand. */
+    private val ERRORS = mapOf(
+        "AUTH_REQUIRED" to "Please log in first.",
+        "SELLER_NOT_FOUND" to "Become a seller first.",
+        "SELLER_NOT_VERIFIED" to "Your seller check is not finished yet.",
+        "SELLER_BLOCKED" to "Your seller account is blocked. Contact support.",
+        "MARKETPLACE_OFF" to "Marketplace is not open in your city yet.",
+        "CATEGORY_OFF" to "This category is not open yet.",
+        "CATEGORY_NOT_LEAF" to "Pick a more specific category.",
+        "DEVICE_BLOCKED" to "This phone cannot post. Contact support.",
+        "TOO_MANY_DRAFTS" to "You have too many unfinished listings. Finish or delete one.",
+        "DEVICE_LOCATION_REQUIRED" to "Turn on location to post.",
+        "LOCATION_TOO_FAR" to "You must be near the item to post it. Go to the item and try again.",
+        "PHOTO_REQUIRED" to "Add at least one photo of the item.",
+        "SELFIE_REQUIRED" to "Take a selfie with the item.",
+        "LISTING_LIMIT" to "You have reached the limit of live listings.",
+        "BANNED_ITEM" to "This item is not allowed on Sndmart.",
+        "PRICE_TOO_LOW" to "Price is below the minimum for this category.",
+        "ALREADY_PUBLISHED" to "This listing is already posted.",
+        "SELFIE_VIDEO_REQUIRED" to "Record your selfie video first.",
+        "BAD_AMOUNT" to "Enter a valid amount.",
+        "NOT_ALLOWED" to "You are not allowed to do this.",
+        "PHONE_REQUIRED" to "Enter your 10 digit phone number.",
+        "OFFER_NOT_ACCEPTED" to "The offer must be accepted first.",
+        "OFFER_LIMIT" to "Too many offers on this listing.",
+    )
+
+    private fun friendly(raw: String, fallback: String, code: Int): String {
+        val msg = runCatching { JSONObject(raw).optString("message") }.getOrNull().orEmpty()
+        ERRORS.entries.firstOrNull { msg.contains(it.key) }?.let { return it.value }
+        if (msg.contains("duplicate key") || msg.contains("23505")) return "You already did this."
+        return msg.takeIf { it.isNotBlank() && it.length < 140 && !msg.contains("violates") } ?: "$fallback (HTTP $code)"
+    }
+
+    private suspend fun <T> call(fallback: String, block: suspend () -> Response<okhttp3.ResponseBody>, parse: (String) -> T): Result<T> =
+        try {
+            val res = block()
+            val raw = readText(res)
+            if (res.isSuccessful) Result.success(parse(raw)) else Result.failure(Exception(friendly(raw, fallback, res.code())))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(if (e is java.io.IOException) "No internet. Try again." else e.message ?: fallback))
+        }
+
+    private suspend fun get(table: String, vararg q: Pair<String, String>) =
+        call("Could not load", { api.mpGet(table, q.toMap()) }) { if (it.isBlank()) JSONArray() else JSONArray(it) }
+
+    /** JSON with explicit nulls: the server functions need every argument present. */
+    private fun toJson(v: Any?): Any = when (v) {
+        null -> JSONObject.NULL
+        is Map<*, *> -> JSONObject().also { j -> v.forEach { (k, x) -> j.put(k.toString(), toJson(x)) } }
+        else -> v
+    }
+
+    private fun jsonBody(m: Map<String, Any?>) = (toJson(m) as JSONObject).toString().toRequestBody("application/json".toMediaTypeOrNull())
+
+    private suspend fun rpc(fn: String, vararg a: Pair<String, Any?>) =
+        call("Could not complete", { api.mpRpc(fn, jsonBody(a.toMap())) }) { it }
+
+    private suspend fun insert(table: String, body: Map<String, Any?>) =
+        call("Could not save", { api.mpInsert(table, "return=minimal", jsonBody(body)) }) { }
+
+    private fun JSONObject.str(k: String): String? = if (isNull(k)) null else optString(k).takeIf { it.isNotEmpty() }
+    private fun JSONObject.dbl(k: String): Double? = if (isNull(k)) null else optDouble(k).takeIf { !it.isNaN() }
+
+    fun publicUrl(bucket: String, path: String) = "${SupabaseConfig.BASE_URL}/storage/v1/object/public/$bucket/$path"
+
+    // ----------------------------------------------------------------------------- settings & categories
+
+    suspend fun settings(cityId: String): Result<MarketSettings> =
+        get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km").map { a ->
+            val o = a.optJSONObject(0)
+            MarketSettings(o?.optBoolean("marketplace_enabled", false) ?: false, o?.optDouble("post_radius_km", 5.0) ?: 5.0)
+        }
+
+    suspend fun categories(): Result<List<MarketCategory>> =
+        get("mp_categories", "select" to "id,parent_id,name_en,listing_kind,min_price,sort_order", "order" to "sort_order.asc").map { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map {
+                MarketCategory(it.getString("id"), it.str("parent_id"), it.optString("name_en"), it.optString("listing_kind"), it.optDouble("min_price", 0.0))
+            }
+        }
+
+    data class MarketField(val key: String, val label: String, val type: String, val options: List<String>, val required: Boolean)
+
+    suspend fun fields(categoryId: String): Result<List<MarketField>> =
+        get("mp_category_fields", "category_id" to "eq.$categoryId", "select" to "key,label_en,field_type,options,is_required", "order" to "sort_order.asc").map { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                val opts = o.optJSONArray("options")
+                MarketField(o.optString("key"), o.optString("label_en"), o.optString("field_type"), parseBadges(opts), o.optBoolean("is_required"))
+            }
+        }
+
+    // ----------------------------------------------------------------------------- browse
+
+    private fun parseBadges(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+
+    suspend fun nearby(
+        cityId: String, lat: Double?, lng: Double?, radiusKm: Double, categoryId: String?, query: String, sort: String, offset: Int,
+    ): Result<Pair<List<MarketListing>, Long>> =
+        rpc(
+            "mp_nearby_listings",
+            "p_city_id" to cityId, "p_lat" to lat, "p_lng" to lng, "p_radius_km" to radiusKm,
+            "p_category_id" to categoryId, "p_query" to query, "p_sort" to sort, "p_limit" to 20, "p_offset" to offset,
+        ).map { raw ->
+            val a = JSONArray(raw)
+            var total = 0L
+            val items = (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i)
+                total = o.optLong("total_count", total)
+                val path = o.str("cover_path")
+                MarketListing(
+                    id = o.getString("id"), title = o.optString("title"), price = o.optDouble("price", 0.0),
+                    period = o.optString("price_period", "once"), condition = o.str("condition"), locality = o.str("locality"),
+                    categoryName = o.optString("category_name"), sellerName = o.str("seller_name"),
+                    sellerVerified = o.optBoolean("seller_verified"), distanceKm = o.dbl("distance_km"),
+                    coverUrl = if (path != null) publicUrl(o.optString("cover_bucket", "mp-listing-media"), path) else null,
+                    hasVideo = o.optBoolean("has_video"), badges = parseBadges(o.optJSONArray("badges")),
+                    needsConfirmation = o.optBoolean("needs_confirmation"),
+                )
+            }
+            items to total
+        }
+
+    suspend fun detail(listingId: String): Result<MarketDetail> =
+        get(
+            "mp_listings", "id" to "eq.$listingId",
+            "select" to "*,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order),mp_listing_events(event_type,old_value,new_value,created_at)",
+        ).mapCatching { a ->
+            val o = a.optJSONObject(0) ?: throw Exception("This listing is not available any more.")
+            val media = o.optJSONArray("mp_listing_media") ?: JSONArray()
+            val mediaList = (0 until media.length()).map { media.getJSONObject(it) }
+            val photos = mediaList.filter { it.optString("kind") == "photo" }.sortedBy { it.optInt("sort_order") }
+                .map { publicUrl(it.optString("storage_bucket"), it.optString("storage_path")) }
+            val video = mediaList.firstOrNull { it.optString("kind") == "video" }?.let { publicUrl(it.optString("storage_bucket"), it.optString("storage_path")) }
+            val ev = o.optJSONArray("mp_listing_events") ?: JSONArray()
+            val history = (0 until ev.length()).map { ev.getJSONObject(it) }.sortedBy { it.optString("created_at") }.mapNotNull { e ->
+                val day = e.optString("created_at").take(10)
+                val nv = e.optJSONObject("new_value"); val ov = e.optJSONObject("old_value")
+                when (e.optString("event_type")) {
+                    "posted" -> "$day: Posted at ₹${nv?.optString("price")}"
+                    "price_changed" -> "$day: Price changed ₹${ov?.optString("price")} to ₹${nv?.optString("price")}"
+                    "confirmed_available" -> "$day: Seller confirmed it is still available"
+                    "updated" -> "$day: Seller edited the listing"
+                    else -> null
+                }
+            }
+            val attrs = o.optJSONObject("attributes")?.let { j -> j.keys().asSequence().associateWith { j.optString(it) } } ?: emptyMap()
+            val sellerId = o.getString("seller_id")
+            val badgeRows = get("mp_badges", "or" to "(listing_id.eq.$listingId,seller_id.eq.$sellerId)", "select" to "badge").getOrNull()
+            val badges = badgeRows?.let { r -> (0 until r.length()).map { r.getJSONObject(it).optString("badge") }.distinct() } ?: emptyList()
+            val base = MarketListing(
+                id = o.getString("id"), title = o.optString("title"), price = o.optDouble("price", 0.0),
+                period = o.optString("price_period", "once"), condition = o.str("condition"), locality = o.str("locality"),
+                categoryName = o.optJSONObject("mp_categories")?.optString("name_en").orEmpty(), sellerName = o.str("seller_name"),
+                sellerVerified = o.optBoolean("seller_verified"), distanceKm = null, coverUrl = photos.firstOrNull(),
+                hasVideo = video != null, badges = badges, needsConfirmation = o.optBoolean("needs_confirmation"),
+                status = o.optString("status", "live"),
+            )
+            MarketDetail(
+                listing = base, description = o.str("description"), deposit = o.dbl("deposit"), sellerId = sellerId,
+                lat = o.optDouble("lat"), lng = o.optDouble("lng"), attributes = attrs, photos = photos, videoUrl = video,
+                history = history, badges = badges, lastConfirmedAt = o.str("last_confirmed_at"),
+            )
+        }
+
+    // ----------------------------------------------------------------------------- offers & reports
+
+    suspend fun makeOffer(listingId: String, amount: Double, message: String?): Result<Unit> =
+        rpc("mp_make_offer", "p_listing_id" to listingId, "p_amount" to amount, "p_message" to message?.takeIf { it.isNotBlank() }).map { }
+
+    suspend fun respondOffer(offerId: String, action: String, counter: Double? = null): Result<Unit> =
+        rpc("mp_respond_offer", "p_offer_id" to offerId, "p_action" to action, "p_counter_amount" to counter).map { }
+
+    suspend fun withdrawOffer(offerId: String): Result<Unit> = rpc("mp_withdraw_offer", "p_offer_id" to offerId).map { }
+
+    suspend fun report(listingId: String, reason: String, note: String?): Result<Unit> =
+        insert("mp_reports", mapOf("listing_id" to listingId, "reason" to reason, "note" to note?.takeIf { it.isNotBlank() }))
+
+    /** Phone / WhatsApp of the other side, only after an offer was accepted. */
+    suspend fun contact(offerId: String): Result<Pair<String?, String?>> =
+        rpc("mp_get_contact", "p_offer_id" to offerId).map { raw ->
+            val a = JSONArray(raw)
+            val other = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("party") != "me" } ?: a.optJSONObject(0)
+            other?.str("phone") to other?.str("whatsapp")
+        }
+
+    suspend fun myOffers(userId: String): Result<List<MarketOffer>> =
+        get(
+            "mp_offers", "select" to "id,listing_id,amount,message,made_by,status,buyer_id,created_at,mp_listings(title,seller_id)",
+            "order" to "created_at.desc", "limit" to "60",
+        ).map { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                val l = o.optJSONObject("mp_listings")
+                val sellerSide = l?.optString("seller_id") == userId
+                MarketOffer(
+                    id = o.getString("id"), listingId = o.getString("listing_id"), listingTitle = l?.optString("title").orEmpty(),
+                    amount = o.optDouble("amount"), message = o.str("message"), madeBy = o.optString("made_by"), status = o.optString("status"),
+                    isMine = (if (sellerSide) "seller" else "buyer") == o.optString("made_by"), sellerSide = sellerSide, createdAt = o.optString("created_at"),
+                )
+            }
+        }
+
+    // ----------------------------------------------------------------------------- seller
+
+    suspend fun mySeller(userId: String): Result<MarketSeller?> =
+        get("mp_seller_profiles", "user_id" to "eq.$userId", "select" to "status,display_name,rejection_reason").map { a ->
+            a.optJSONObject(0)?.let { MarketSeller(it.optString("status"), it.optString("display_name"), it.str("rejection_reason")) }
+        }
+
+    suspend fun submitSeller(cityId: String, name: String, type: String, videoPath: String, idPath: String?, phone: String?): Result<Unit> =
+        rpc(
+            "mp_submit_seller", "p_city_id" to cityId, "p_display_name" to name, "p_seller_type" to type,
+            "p_selfie_video_path" to videoPath, "p_id_proof_path" to idPath, "p_phone" to phone,
+        ).map { }
+
+    suspend fun myListings(userId: String): Result<List<MarketListing>> =
+        get(
+            "mp_listings", "seller_id" to "eq.$userId", "select" to "id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order)",
+            "order" to "created_at.desc", "limit" to "60",
+        ).map { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                val m = o.optJSONArray("mp_listing_media") ?: JSONArray()
+                val cover = (0 until m.length()).map { m.getJSONObject(it) }.filter { it.optString("kind") == "photo" }.minByOrNull { it.optInt("sort_order") }
+                MarketListing(
+                    id = o.getString("id"), title = o.optString("title"), price = o.optDouble("price"), period = o.optString("price_period", "once"),
+                    condition = null, locality = o.str("locality"), categoryName = o.optJSONObject("mp_categories")?.optString("name_en").orEmpty(),
+                    sellerName = o.str("seller_name"), sellerVerified = o.optBoolean("seller_verified"), distanceKm = null,
+                    coverUrl = cover?.let { publicUrl(it.optString("storage_bucket"), it.optString("storage_path")) }, hasVideo = false,
+                    badges = emptyList(), needsConfirmation = o.optBoolean("needs_confirmation"), status = o.optString("status"),
+                )
+            }
+        }
+
+    suspend fun markSold(id: String) = rpc("mp_mark_sold", "p_listing_id" to id).map { }
+    suspend fun confirmAvailable(id: String) = rpc("mp_confirm_available", "p_listing_id" to id).map { }
+
+    suspend fun createDraft(
+        categoryId: String, title: String, description: String, price: Double, period: String, deposit: Double?, condition: String?,
+        lat: Double, lng: Double, locality: String?, attributes: Map<String, String>, deviceLat: Double, deviceLng: Double,
+        deviceHash: String, mockLocation: Boolean,
+    ): Result<String> =
+        rpc(
+            "mp_create_listing_draft",
+            "p_category_id" to categoryId, "p_title" to title, "p_description" to description.ifBlank { null }, "p_price" to price,
+            "p_price_period" to period, "p_deposit" to deposit, "p_condition" to condition, "p_lat" to lat, "p_lng" to lng,
+            "p_locality" to locality, "p_attributes" to attributes, "p_device_lat" to deviceLat, "p_device_lng" to deviceLng,
+            "p_device_hash" to deviceHash, "p_mock_location" to mockLocation,
+        ).map { it.trim().trim('"') }
+
+    suspend fun addMedia(listingId: String, kind: String, bucket: String, path: String, order: Int, sha: String?, size: Long): Result<Unit> =
+        insert(
+            "mp_listing_media",
+            mapOf("listing_id" to listingId, "kind" to kind, "storage_bucket" to bucket, "storage_path" to path, "sort_order" to order, "sha256" to sha, "size_bytes" to size),
+        )
+
+    /** Returns the final status the server chose: live (checked automatically) or pending_review (the City Admin checks first). */
+    suspend fun publish(listingId: String): Result<String> = rpc("mp_publish_listing", "p_listing_id" to listingId).map { it.trim().trim('"') }
+
+    // ----------------------------------------------------------------------------- uploads
+
+    fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** Uploads a file to the user's own folder in a marketplace bucket. Returns the path. */
+    suspend fun upload(userId: String, bucket: String, bytes: ByteArray, mime: String, ext: String): Result<String> = withContext(Dispatchers.IO) {
+        val path = "$userId/${UUID.randomUUID()}.$ext"
+        try {
+            // the shared client adds a JSON content-type to everything; uploads need their own, so its interceptors are left out
+            val client = SupabaseClient.okHttpClient.newBuilder().apply { interceptors().clear() }
+                .writeTimeout(120, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).build()
+            val req = Request.Builder()
+                .url("${SupabaseConfig.BASE_URL}/storage/v1/object/$bucket/$path")
+                .header("apikey", SupabaseClient.getEffectiveAnonKey())
+                .header("Authorization", "Bearer ${SupabaseClient.userAccessToken.orEmpty()}")
+                .post(bytes.toRequestBody(mime.toMediaTypeOrNull()))
+                .build()
+            client.newCall(req).execute().use { r ->
+                if (r.isSuccessful) Result.success(path)
+                else Result.failure(Exception(if (r.code == 413) "File is too big. Record a shorter video." else "Upload failed (HTTP ${r.code})"))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception(if (e is java.io.IOException) "No internet. Try again." else e.message ?: "Upload failed"))
+        }
+    }
+
+    suspend fun uploadFile(userId: String, bucket: String, file: File, mime: String, ext: String) =
+        withContext(Dispatchers.IO) { upload(userId, bucket, file.readBytes(), mime, ext) }
+}
