@@ -341,7 +341,7 @@ internal fun GoldKeyUnlock(modifier: Modifier = Modifier, onClick: () -> Unit) {
             Spacer(Modifier.width(4.dp))
             Column {
                 Text("Unlock WhatsApp", color = Color(0xFF3B2300), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Free when seller accepts your offer", color = Color(0xFF5C3A00), fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                Text("Opens after the seller accepts your offer", color = Color(0xFF5C3A00), fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

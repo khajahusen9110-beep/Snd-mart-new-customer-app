@@ -924,6 +924,10 @@ interface SupabaseApi {
     @POST("functions/v1/helper-payment")
     suspend fun helperPayment(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
+    // Marketplace: the buyer pays a small fee to see the seller's number: create | verify | sync
+    @POST("functions/v1/market-unlock-payment")
+    suspend fun marketUnlockPayment(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     // The customer's reference photos for a booking (private bucket, own folder only)
     @POST("storage/v1/object/helper-task-photos/{path}")
     suspend fun uploadHelperPhoto(

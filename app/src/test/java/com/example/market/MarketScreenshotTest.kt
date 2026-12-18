@@ -40,9 +40,9 @@ private fun nearby() = """[
  {"id":"l3","title":"1 BHK near bus stand","price":4500,"price_period":"month","condition":null,"locality":"Bus Stand Road","category_id":"c1","category_name":"House for rent","seller_name":"Ramesh P","seller_verified":false,"distance_km":2.4,"cover_bucket":"mp-listing-media","cover_path":"x/3.jpg","has_video":false,"badges":[],"needs_confirmation":true,"total_count":3}]"""
 
 private val CATS = """[
- {"id":"p","parent_id":null,"name_en":"Property","listing_kind":"rent","min_price":0,"sort_order":1},
- {"id":"c1","parent_id":"p","name_en":"House for rent","listing_kind":"rent","min_price":0,"sort_order":2},
- {"id":"c2","parent_id":"p","name_en":"Shop for rent","listing_kind":"rent","min_price":0,"sort_order":3},
+ {"id":"p","parent_id":null,"name_en":"Property","listing_kind":"property","min_price":0,"sort_order":1},
+ {"id":"c1","parent_id":"p","name_en":"House for rent","listing_kind":"property","min_price":0,"sort_order":2},
+ {"id":"c2","parent_id":"p","name_en":"Shop for rent","listing_kind":"property","min_price":0,"sort_order":3},
  {"id":"j","parent_id":null,"name_en":"Jobs","listing_kind":"job","min_price":0,"sort_order":4},
  {"id":"j1","parent_id":"j","name_en":"Shop / Hotel jobs","listing_kind":"job","min_price":0,"sort_order":5}]"""
 
@@ -58,6 +58,7 @@ private val DETAIL = """[{"id":"l1","seller_id":"$OTHER","title":"2 BHK house fo
 private val OFFERS = """[
  {"id":"o1","listing_id":"l1","amount":6000,"message":"Can you do 6000? I can move next week.","made_by":"buyer","status":"countered","buyer_id":"$ME","created_at":"2026-12-16T10:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
  {"id":"o2","listing_id":"l1","amount":6300,"message":null,"made_by":"seller","status":"pending","buyer_id":"$ME","created_at":"2026-12-16T11:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
+ {"id":"o4","listing_id":"l1","amount":6200,"message":null,"made_by":"buyer","status":"accepted","buyer_id":"$ME","created_at":"2026-12-17T09:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
  {"id":"o3","listing_id":"l9","amount":9000,"message":"Interested","made_by":"buyer","status":"pending","buyer_id":"$OTHER","created_at":"2026-12-16T12:00:00Z","mp_listings":{"title":"Shop for rent, Main Road","seller_id":"$ME"}}]"""
 
 private val MINE = """[
@@ -77,7 +78,10 @@ class MarketScreenshotTest {
       val u = chain.request().url; val p = u.encodedPath; val sel = u.queryParameter("select").orEmpty()
       val body = when {
         p.endsWith("mp_nearby_listings") -> nearby()
-        p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5}]"""
+        p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":true,"contact_unlock_amount":9}]"""
+        // Jobs has no live post, so it must not be shown on the home
+        p.endsWith("mp_category_counts") -> """[{"category_id":"p","n":3},{"category_id":"c1","n":3},{"category_id":"j","n":0},{"category_id":"j1","n":0}]"""
+        p.endsWith("mp_unlock_info") -> """[{"required":true,"amount":9,"paid":false}]"""
         p.endsWith("/mp_categories") -> CATS
         p.endsWith("/mp_category_fields") -> FIELDS
         p.endsWith("/mp_badges") -> """[{"badge":"phone_verified"},{"badge":"selfie_verified"},{"badge":"sndmart_checked"}]"""
@@ -122,9 +126,13 @@ class MarketScreenshotTest {
     rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}) } }
     pump("2 BHK house"); shot("2_market_home")
-    rule.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(4); pump("Accountant"); shot("2c_market_cards")
-    rule.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(0); pump("Property")
+    rule.onAllNodesWithText("Jobs").assertCountEquals(0) // a category with no live post is hidden
+    rule.onNodeWithText("Today's top posts").assertExists()
+    rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performScrollToIndex(5); pump("Post it free"); shot("2c_market_cards")
+    rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performScrollToIndex(0); pump("Property")
     rule.onNodeWithText("Property").performClick(); pump("1 BHK"); shot("2b_market_home_property_selected")
+    rule.onNodeWithText("Property").performClick(); pump("Today's top posts")
+    rule.onNodeWithText("View all").performClick(); pump("All posts"); rule.onNodeWithText("All posts").assertExists(); shot("2d_market_view_all")
   }
   @Test fun c_detail() {
     rule.mainClock.autoAdvance = false
@@ -137,6 +145,9 @@ class MarketScreenshotTest {
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
     pump("Listing history")
     rule.onAllNodesWithText("Make an offer", substring = true).onFirst().performClick()
+    rule.mainClock.advanceTimeBy(600); shot("4a_safety_kannada_english")
+    rule.onNodeWithText("I have read this and I agree.", substring = true).performClick(); rule.mainClock.advanceTimeBy(300)
+    rule.onNodeWithText("I agree, make an offer").performClick()
     rule.mainClock.advanceTimeBy(600); shot("4_make_offer")
   }
   @Test fun d_report() {
@@ -149,6 +160,12 @@ class MarketScreenshotTest {
   @Test fun e_offers() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }
     waitText("Buyer offered"); rule.waitForIdle(); shot("6_my_offers")
+  }
+  @Test fun e2_whatsapp_fee() {
+    rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }
+    waitText("WhatsApp the seller"); rule.waitForIdle()
+    rule.onNodeWithText("WhatsApp the seller", substring = true).performClick()
+    waitText("Unlock fee"); rule.waitForIdle(); shot("6b_whatsapp_fee_safety")
   }
   @Test fun f_sell_home() {
     rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }

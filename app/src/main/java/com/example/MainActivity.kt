@@ -994,7 +994,18 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) },
-                                    onOffers = { navController.navigate(Screen.MarketOffers.route) }
+                                    onOffers = { navController.navigate(Screen.MarketOffers.route) },
+                                    mapSlot = { lat, lng ->
+                                        val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
+                                        val mapProvider = com.example.data.maps.rememberMapProviderState(repository)
+                                        com.example.ui.components.map.SndmartMap(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            state = mapState,
+                                            mapProviderState = mapProvider,
+                                            markers = listOf(com.example.ui.components.map.SndmartMarker(id = "item", position = com.example.ui.components.map.GeoLatLng(lat, lng), title = "The item is here")),
+                                            testTag = "market_detail_map",
+                                        )
+                                    }
                                 )
                             }
                             composable(Screen.MarketSell.route) {

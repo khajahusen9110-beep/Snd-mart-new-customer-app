@@ -21,6 +21,12 @@ import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.*
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import com.example.util.RazorpayPaymentManager
+import com.example.util.RazorpayPaymentResult
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -151,20 +157,24 @@ fun MarketScreen(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
+    // how many live posts each category has: a category with none is not shown to buyers
+    var counts by remember { mutableStateOf<Map<String, Long>?>(null) }
+    var showAll by remember { mutableStateOf(false) }
 
     LaunchedEffect(city?.id) {
         val id = city?.id ?: return@LaunchedEffect
         settings = MarketRepository.settings(id).getOrNull()
+        counts = MarketRepository.categoryCounts(id)
         MarketRepository.categories().onSuccess { all -> cats = all.filter { it.parentId == null } }
         fix = currentFix(context)
     }
     val searchText = listOf(query.trim(), quick.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
-    LaunchedEffect(city?.id, settings?.enabled, catId, reload, fix, quick, cheapFirst) {
+    LaunchedEffect(city?.id, settings?.enabled, catId, reload, fix, quick, cheapFirst, showAll) {
         val id = city?.id ?: return@LaunchedEffect
         if (settings?.enabled != true) { loading = false; return@LaunchedEffect }
         loading = true; error = null
         val sort = if (cheapFirst) "price_low" else if (fix != null) "nearest" else "newest"
-        MarketRepository.nearby(id, fix?.lat, fix?.lng, 25.0, catId, searchText, sort, 0)
+        MarketRepository.nearby(id, fix?.lat, fix?.lng, 25.0, catId, searchText, sort, 0, if (showAll) 50 else 20)
             .onSuccess { items = it.first }
             .onFailure { error = it.message }
         loading = false
@@ -172,7 +182,8 @@ fun MarketScreen(
 
     val property = cats.firstOrNull { it.name.contains("propert", ignoreCase = true) }
     val jobs = cats.firstOrNull { it.name.contains("job", ignoreCase = true) }
-    val tiles = cats.mapIndexed { i, c ->
+    val countMap = counts
+    val tiles = cats.filter { countMap == null || (countMap[it.id] ?: 0L) > 0L }.mapIndexed { i, c ->
         when (c) {
             property -> MarketTile(c, "Property", "Houses & shops for rent", Icons.Default.Home, Color(0xFF22C55E))
             jobs -> MarketTile(c, "Jobs", "Work near you", Icons.Default.Work, Color(0xFFA855F7))
@@ -213,6 +224,7 @@ fun MarketScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { MarketBanner(settings?.bannerTitle, settings?.bannerSubtitle, city?.name, Modifier.padding(horizontal = 12.dp)) }
             item { SafetyShieldTicker(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) }
             item {
                 GlassStage(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -248,9 +260,31 @@ fun MarketScreen(
                     items(quickWords) { w -> FilterChip(selected = quick == w, onClick = { quick = if (quick == w) null else w }, label = { Text(w) }) }
                 }
             }
-            item {
+            val filtering = catId != null || searchText.isNotBlank()
+            val top = items.sortedWith(compareByDescending<MarketListing> { trustTemperature(it).value }.thenBy { it.distanceKm ?: 1e9 }).take(8)
+            val showTop = !filtering && !showAll && items.isNotEmpty() && !loading
+            if (showTop) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Today's top posts", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { showAll = true }) { Text("View all", fontWeight = FontWeight.Bold, color = FxPurple) }
+                    }
+                }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(top, key = { it.id }) { l -> TopPostCard(l) { onOpenListing(l.id) } }
+                    }
+                }
+                item { SellSplashStrip(onSell, Modifier.padding(horizontal = 12.dp)) }
+            }
+            val rest = if (showTop) items.filter { l -> top.none { it.id == l.id } } else items
+            if (!showTop || rest.isNotEmpty()) item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (fix != null) "Near you" else "Latest", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        if (showAll) "All posts" else if (filtering) "Results" else if (fix != null) "Near you" else "Latest",
+                        fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, modifier = Modifier.weight(1f),
+                    )
+                    if (showAll) TextButton(onClick = { showAll = false }) { Text("Back") }
                     FilterChip(selected = cheapFirst, onClick = { cheapFirst = !cheapFirst }, label = { Text("Lowest price first") })
                 }
                 if (fix == null) Text(
@@ -262,8 +296,36 @@ fun MarketScreen(
             when {
                 loading -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
                 items.isEmpty() -> item { Text("Nothing here yet. Be the first to post!", color = Color(0xFF6B7280), modifier = Modifier.padding(24.dp)) }
-                else -> items(items, key = { it.id }) { l -> Box(Modifier.padding(horizontal = 12.dp)) { ListingCard(l) { onOpenListing(l.id) } } }
+                else -> items(rest, key = { it.id }) { l -> Box(Modifier.padding(horizontal = 12.dp)) { ListingCard(l) { onOpenListing(l.id) } } }
             }
+        }
+    }
+}
+
+/** Compact card for the "Today's top posts" row. */
+@Composable
+private fun TopPostCard(l: MarketListing, onClick: () -> Unit) {
+    val temp = remember(l) { trustTemperature(l) }
+    Card(
+        onClick = onClick, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(3.dp), modifier = Modifier.width(240.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.linearGradient(listOf(Color(0xFFE9E5FF), Color(0xFFF4F1FF))))) {
+            if (l.coverUrl != null) AsyncImage(l.coverUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color(0x99000000)))))
+            if (l.sellerVerified) RadarVerifiedTag(Modifier.align(Alignment.TopStart).padding(8.dp))
+            l.distanceKm?.let {
+                Surface(color = Color(0xE6FFFFFF), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                    Text("📍 $it km", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827), modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                }
+            }
+            if (l.hasVideo) VideoPlayBadge(Modifier.align(Alignment.Center))
+            Text(rupees(l.price, l.period), color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+        }
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(l.title, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1, color = Color(0xFF111827))
+            Text(listOfNotNull(l.locality, l.categoryName.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 11.sp, color = Color(0xFF6B7280), maxLines = 1)
+            TrustTempChip(temp)
         }
     }
 }
@@ -292,9 +354,13 @@ fun MarketDetailScreen(
     onBack: () -> Unit,
     onRequireLogin: () -> Unit,
     onOffers: () -> Unit,
+    /** Draws the map for the item's location (the app passes its normal map; screenshot tests pass nothing). */
+    mapSlot: @Composable (lat: Double, lng: Double) -> Unit = { _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val userId by sessionManager.userId.collectAsState()
+    var showSafety by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<MarketDetail?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -320,7 +386,7 @@ fun MarketDetailScreen(
         bottomBar = {
             if (d != null && !mine && d.listing.status == "live") Surface(color = FxNight, shadowElevation = 8.dp) {
                 Button(
-                    onClick = { if (userId == null) onRequireLogin() else showOffer = true },
+                    onClick = { if (userId == null) onRequireLogin() else showSafety = true },
                     colors = ButtonDefaults.buttonColors(containerColor = FxGold, contentColor = Color(0xFF3B2300)),
                     modifier = Modifier.fillMaxWidth().padding(12.dp).height(50.dp).navigationBarsPadding(),
                 ) { Text("🔑  Make an offer", fontWeight = FontWeight.Black, fontSize = 16.sp) }
@@ -362,7 +428,7 @@ fun MarketDetailScreen(
             Text(listOfNotNull(d.listing.categoryName, d.listing.locality, d.listing.condition?.replace('_', ' ')).joinToString(" · "), color = Color(0xFF6B7280), fontSize = 13.sp)
             TrustTempChip(temp)
             BadgeRow(d.badges)
-            if (!mine && d.listing.status == "live") GoldKeyUnlock(Modifier.fillMaxWidth()) { if (userId == null) onRequireLogin() else showOffer = true }
+            if (!mine && d.listing.status == "live") GoldKeyUnlock(Modifier.fillMaxWidth()) { if (userId == null) onRequireLogin() else showSafety = true }
             if (d.listing.needsConfirmation) Notice("The seller has not confirmed lately that this is still available. Ask before you go.", error = false)
             d.description?.let { Text(it, fontSize = 15.sp) }
             if (d.attributes.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
@@ -375,11 +441,25 @@ fun MarketDetailScreen(
                     }
                 }
             }
+            if (!d.lat.isNaN() && !d.lng.isNaN() && d.lat != 0.0) Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("📍 Where is it", fontWeight = FontWeight.Bold)
+                    Text(d.listing.locality ?: "Near the pin on the map", fontSize = 13.sp, color = Color(0xFF4B5563))
+                    Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE5E7EB))) { mapSlot(d.lat, d.lng) }
+                    OutlinedButton(
+                        onClick = {
+                            val i = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${d.lat},${d.lng}?q=${d.lat},${d.lng}(${Uri.encode(d.listing.title)})")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { context.startActivity(i) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Open in Maps") }
+                }
+            }
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Seller", fontWeight = FontWeight.Bold)
                     Text((d.listing.sellerName ?: "Seller") + if (d.listing.sellerVerified) "  ✓ Verified by Sndmart" else "")
-                    Text("The phone number is shared only after the seller accepts your offer.", fontSize = 12.sp, color = Color(0xFF6B7280))
+                    Text("🔒 The seller's WhatsApp number is hidden. It opens only after the seller accepts your offer.", fontSize = 12.sp, color = Color(0xFF6B7280))
                     Text("Never pay any advance before you see the place and meet the seller. Sndmart never asks for OTP or UPI PIN.", fontSize = 12.sp, color = Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -400,6 +480,11 @@ fun MarketDetailScreen(
         }
     }
 
+    if (showSafety && d != null) SafetyDialog(
+        intro = "Your offer goes to the seller. If they accept, you can open their WhatsApp. Please read this first.",
+        confirmLabel = "I agree, make an offer", fee = null,
+        onAgree = { showSafety = false; showOffer = true }, onDismiss = { showSafety = false },
+    )
     if (showOffer && d != null) OfferDialog(d.listing.price, busy, onDismiss = { showOffer = false }) { amount, msg ->
         busy = true
         scope.launch {
@@ -473,12 +558,20 @@ private fun ReportDialog(busy: Boolean, onDismiss: () -> Unit, onSend: (String, 
 fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onOpenListing: (String) -> Unit, onRequireLogin: () -> Unit) {
     val userId by sessionManager.userId.collectAsState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var offers by remember { mutableStateOf<List<MarketOffer>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var counterFor by remember { mutableStateOf<MarketOffer?>(null) }
     var reload by remember { mutableStateOf(0) }
+    // offer id -> the number once it was opened
+    var numbers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    // the offer that waits for the buyer to read the safety words (and the fee, if the City Admin switched it on)
+    var safetyFor by remember { mutableStateOf<Pair<MarketOffer, MarketUnlock>?>(null) }
+    var payBusy by remember { mutableStateOf(false) }
+    // the offer being paid in Razorpay right now (offer id, Razorpay order id)
+    var paying by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     LaunchedEffect(userId, reload) {
         val u = userId ?: run { onRequireLogin(); return@LaunchedEffect }
@@ -490,6 +583,74 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
         block().onSuccess { message = ok; error = null; reload++ }.onFailure { error = it.message }
     }
 
+    /** Gets the number from the server and opens WhatsApp with a first message. */
+    fun reveal(o: MarketOffer) {
+        scope.launch {
+            MarketRepository.contact(o.id).onSuccess { c ->
+                val number = (c.second ?: c.first)?.filter(Char::isDigit).orEmpty()
+                if (number.isBlank()) { error = "The number is not available."; return@onSuccess }
+                numbers = numbers + (o.id to number)
+                error = null
+                val full = if (number.length == 10) "91$number" else number
+                val text = "Hi, I saw your listing \"${o.listingTitle}\" on Sndmart."
+                val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$full?text=${Uri.encode(text)}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(i) }
+            }.onFailure { error = it.message }
+        }
+    }
+
+    // Razorpay tells us how the payment went
+    LaunchedEffect(Unit) {
+        RazorpayPaymentManager.paymentResult.collectLatest { result ->
+            val cur = paying ?: return@collectLatest
+            paying = null
+            val offer = offers.firstOrNull { it.id == cur.first } ?: return@collectLatest
+            when (result) {
+                is RazorpayPaymentResult.Error -> {
+                    // the payment may still have gone through in the UPI app: the server checks with Razorpay
+                    MarketRepository.syncUnlock(offer.id)
+                    error = "Payment not completed. You can try again."
+                }
+                is RazorpayPaymentResult.Success -> {
+                    payBusy = true
+                    val pid = result.paymentData?.paymentId ?: result.razorpayPaymentId ?: ""
+                    val oid = result.paymentData?.orderId?.takeIf { it.isNotBlank() } ?: cur.second
+                    val sig = result.paymentData?.signature ?: result.paymentData?.data?.optString("razorpay_signature").orEmpty()
+                    val ok = pid.isNotBlank() && MarketRepository.verifyUnlock(offer.id, oid, pid, sig).isSuccess
+                    if (!ok) MarketRepository.syncUnlock(offer.id)
+                    payBusy = false
+                    if (ok) { message = "Payment received."; reveal(offer) }
+                    else error = "We are confirming your payment. Tap the WhatsApp button again in a minute."
+                }
+            }
+        }
+    }
+
+    fun startPay(o: MarketOffer) {
+        payBusy = true
+        scope.launch {
+            MarketRepository.createUnlockOrder(o.id).onSuccess { po ->
+                paying = o.id to po.razorpayOrderId
+                val activity = context as? Activity
+                val res = if (activity == null) Result.failure(Exception("Cannot open the payment screen"))
+                else RazorpayPaymentManager.startUpiCheckout(
+                    activity = activity, keyId = po.keyId, amountInPaise = po.amountPaise, currency = po.currency,
+                    razorpayOrderId = po.razorpayOrderId, orderNumber = "Sndmart Marketplace",
+                    userPhone = sessionManager.userPhone.value, userEmail = sessionManager.userEmail.value,
+                )
+                if (res.isFailure) { paying = null; error = res.exceptionOrNull()?.message ?: "Could not open the payment screen" }
+            }.onFailure { error = it.message }
+            payBusy = false
+        }
+    }
+
+    /** Step 1: ask the server if a fee applies, then show the safety words. */
+    fun begin(o: MarketOffer) {
+        scope.launch {
+            MarketRepository.unlockInfo(o.id).onSuccess { safetyFor = o to it; error = null }.onFailure { error = it.message }
+        }
+    }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text("My offers") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
         containerColor = Color(0xFFF5F5F8),
@@ -499,7 +660,6 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
             if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             else if (offers.isEmpty()) item { Text("No offers yet.", color = Color(0xFF6B7280), modifier = Modifier.padding(16.dp)) }
             items(offers, key = { it.id }) { o ->
-                var phone by remember(o.id) { mutableStateOf<String?>(null) }
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(o.listingTitle, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onOpenListing(o.listingId) })
@@ -510,21 +670,34 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
                         o.message?.let { Text("\"$it\"", fontSize = 13.sp, color = Color(0xFF4B5563)) }
                         Text("Status: ${o.status}", fontSize = 12.sp, color = Color(0xFF6B7280))
                         if (o.status == "pending" && !o.isMine) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { run({ MarketRepository.respondOffer(o.id, "accept") }, "Offer accepted. You can now see the phone number.") }, colors = ButtonDefaults.buttonColors(containerColor = MarketGreen)) { Text("Accept") }
+                            Button(onClick = { run({ MarketRepository.respondOffer(o.id, "accept") }, "Offer accepted. The buyer can now open your WhatsApp.") }, colors = ButtonDefaults.buttonColors(containerColor = MarketGreen)) { Text("Accept") }
                             OutlinedButton(onClick = { run({ MarketRepository.respondOffer(o.id, "reject") }, "Offer rejected.") }) { Text("Reject") }
                             if (o.sellerSide) OutlinedButton(onClick = { counterFor = o }) { Text("Counter") }
                         }
                         if (o.status == "pending" && o.isMine) OutlinedButton(onClick = { run({ MarketRepository.withdrawOffer(o.id) }, "Offer withdrawn.") }) { Text("Withdraw") }
                         if (o.status == "accepted") {
-                            if (phone == null) Button(
-                                onClick = { scope.launch { MarketRepository.contact(o.id).onSuccess { phone = it.second ?: it.first ?: "-" }.onFailure { error = it.message } } },
+                            val shown = numbers[o.id]
+                            Button(
+                                enabled = !payBusy,
+                                onClick = { begin(o) },
                                 colors = ButtonDefaults.buttonColors(containerColor = MarketGreen),
-                            ) { Text("Show phone number") } else Text("Call / WhatsApp: $phone", fontWeight = FontWeight.Bold)
+                            ) { Text(if (payBusy) "Please wait..." else if (o.sellerSide) "💬 WhatsApp the buyer" else "💬 WhatsApp the seller", fontWeight = FontWeight.Bold) }
+                            if (shown != null) Text("Number: $shown", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
+    }
+    safetyFor?.let { (o, info) ->
+        val fee = if (info.required && !info.paid) info.amount else null
+        SafetyDialog(
+            intro = if (o.sellerSide) "Before you talk to the buyer, please read this." else "The seller accepted your offer. Before you talk to the seller, please read this.",
+            confirmLabel = if (fee != null) "I agree, pay ${rupees(fee)}" else "I agree, open WhatsApp",
+            fee = fee,
+            onAgree = { safetyFor = null; if (fee != null) startPay(o) else reveal(o) },
+            onDismiss = { safetyFor = null },
+        )
     }
     counterFor?.let { o ->
         var amt by remember { mutableStateOf("") }

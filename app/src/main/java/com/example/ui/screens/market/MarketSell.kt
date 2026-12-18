@@ -36,6 +36,10 @@ import com.example.data.location.HighAccuracyLocationManager
 import com.example.data.repository.*
 import com.example.data.session.UserSessionManager
 import com.example.ui.screens.shrinkPhoto
+import com.example.util.MARKET_VIDEO_MAX_BYTES
+import com.example.util.compressMarketPhoto
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
@@ -50,13 +54,13 @@ internal suspend fun currentFix(context: Context): Fix? {
     return Fix(loc.latitude, loc.longitude, mock)
 }
 
-/** Short selfie / item video: low quality, 15 seconds, so it uploads fast on mobile data. */
-private class CaptureShortVideo(private val front: Boolean) : ActivityResultContract<Uri, Boolean>() {
+/** Short selfie / item video: low quality and at most 5 MB, so it is small from the start and uploads fast on mobile data. */
+private class CaptureShortVideo(private val front: Boolean, private val seconds: Int = 15) : ActivityResultContract<Uri, Boolean>() {
     override fun createIntent(context: Context, input: Uri) = Intent(MediaStore.ACTION_VIDEO_CAPTURE).apply {
         putExtra(MediaStore.EXTRA_OUTPUT, input)
         putExtra(MediaStore.EXTRA_VIDEO_QUALITY, 0)
-        putExtra(MediaStore.EXTRA_DURATION_LIMIT, 15)
-        putExtra(MediaStore.EXTRA_SIZE_LIMIT, 12_000_000L)
+        putExtra(MediaStore.EXTRA_DURATION_LIMIT, seconds)
+        putExtra(MediaStore.EXTRA_SIZE_LIMIT, MARKET_VIDEO_MAX_BYTES)
         if (front) { putExtra("android.intent.extras.CAMERA_FACING", 1); putExtra("android.intent.extras.LENS_FACING_FRONT", 1); putExtra("android.intent.extra.USE_FRONT_CAMERA", true) }
         addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
@@ -74,7 +78,14 @@ private fun deviceHash(context: Context): String {
     return MarketRepository.sha256("sndmart-mp:$id".toByteArray())
 }
 
+/** An ID photo must stay readable, so it is only shrunk a little. */
 private suspend fun savePhoto(context: Context, uri: Uri): ByteArray? = shrinkPhoto(context, uri)
+
+/** Item photos and the item selfie: shrunk hard, to about 50 KB each. */
+private suspend fun smallPhoto(context: Context, uri: Uri): ByteArray? = compressMarketPhoto(context, uri)
+
+/** The camera app was asked for 5 MB at most. Some phones ignore it, so the file is checked here. */
+private fun videoOk(f: File?): Boolean = f != null && f.length() in 1..(MARKET_VIDEO_MAX_BYTES + 400_000)
 
 // ------------------------------------------------------------------------------------------------ sell home
 
@@ -176,7 +187,8 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
     var error by remember { mutableStateOf<String?>(null) }
 
     val videoLauncher = rememberLauncherForActivityResult(CaptureShortVideo(front = true)) { ok ->
-        if (ok && pendingFile?.length() ?: 0L > 0) videoFile = pendingFile else error = "Video was not saved. Try again."
+        if (ok && videoOk(pendingFile)) { videoFile = pendingFile; error = null }
+        else error = if (ok && (pendingFile?.length() ?: 0L) > 0) "This video is too big. Record a shorter one (at most 5 MB)." else "Video was not saved. Try again."
     }
     val idPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch { idBytes = savePhoto(context, uri); if (idBytes == null) error = "Could not read this photo" }
@@ -199,7 +211,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
         }
         OutlinedButton(onClick = {
             val (f, uri) = newCacheFile(context, "mp4"); pendingFile = f; videoLauncher.launch(uri)
-        }, modifier = Modifier.fillMaxWidth()) { Text(if (videoFile != null) "Selfie video recorded ✓ (record again)" else "Record selfie video (15 sec)") }
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (videoFile != null) "Selfie video recorded ✓ (record again)" else "Record selfie video (15 sec, small file)") }
         OutlinedButton(onClick = { idPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
             Text(if (idBytes != null) "ID photo added ✓" else "Add an ID photo (Aadhaar, Voter ID...) - optional")
         }
@@ -261,21 +273,28 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
     val children = cats.filter { it.parentId == parentId }
     val cat = cats.firstOrNull { it.id == catId }
     val isItem = cat?.kind == "item"
-    val isRent = cat?.kind == "rent"
+    val isRent = cat?.kind == "property"
+    val isJob = cat?.kind == "job"
+    // Property and items: 2 photos and an explain video. Jobs: 1 photo, video optional.
+    val minPhotos = if (isJob) 1 else 2
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        scope.launch { uris.take(8 - photos.size).forEach { u -> savePhoto(context, u)?.let { photos.add(it) } } }
+        scope.launch {
+            // all the photos are shrunk at the same time
+            uris.take(8 - photos.size).map { u -> async { smallPhoto(context, u) } }.awaitAll().filterNotNull().forEach { photos.add(it) }
+        }
     }
     val selfieLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val p = pendingSelfie
-        if (ok && p != null) scope.launch { selfie = savePhoto(context, p.second); if (selfie == null) error = "Could not read the selfie" }
+        if (ok && p != null) scope.launch { selfie = smallPhoto(context, p.second); if (selfie == null) error = "Could not read the selfie" }
     }
-    val videoLauncher = rememberLauncherForActivityResult(CaptureShortVideo(front = false)) { ok ->
-        if (ok && (pendingFile?.length() ?: 0L) > 0) videoFile = pendingFile
+    val videoLauncher = rememberLauncherForActivityResult(CaptureShortVideo(front = false, seconds = 20)) { ok ->
+        if (ok && videoOk(pendingFile)) { videoFile = pendingFile; error = null }
+        else if (ok) error = "This video is too big. Record a shorter one (at most 5 MB)."
     }
 
     val requiredOk = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() }
-    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.isNotEmpty() && selfie != null && requiredOk
+    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && selfie != null && (isJob || videoFile != null) && requiredOk
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("New listing") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
@@ -336,16 +355,20 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
                     )
                 }
 
-                Text("Photos (at least 1) *", fontWeight = FontWeight.SemiBold)
+                Text(if (isJob) "Photos (at least 1) *" else "Photos (at least 2) *", fontWeight = FontWeight.SemiBold)
                 OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = photos.size < 8, modifier = Modifier.fillMaxWidth()) { Text("Add photos (${photos.size}/8)") }
                 Text("Selfie with the item *", fontWeight = FontWeight.SemiBold)
                 OutlinedButton(onClick = { val (f, u) = newCacheFile(context, "jpg"); pendingSelfie = f to u; selfieLauncher.launch(u) }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (selfie != null) "Selfie taken ✓ (take again)" else "Take a selfie with the item")
                 }
-                Text("Explain the item in a short video (optional, but buyers trust it more)", fontSize = 13.sp, color = Color(0xFF4B5563))
+                Text(
+                    if (isJob) "Explain the job in a short video (optional, buyers trust it more)" else if (isRent) "Walk through the place and explain it in a short video *" else "Explain the item in a short video *",
+                    fontWeight = FontWeight.SemiBold,
+                )
                 OutlinedButton(onClick = { val (f, u) = newCacheFile(context, "mp4"); pendingFile = f; videoLauncher.launch(u) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (videoFile != null) "Video added ✓ (record again)" else "Record a video (15 sec)")
+                    Text(if (videoFile != null) "Video added ✓ (record again)" else "Record a video (20 sec)")
                 }
+                Text("Photos are made small automatically (about 50 KB) and videos are at most 5 MB, so everything uploads fast.", fontSize = 12.sp, color = Color(0xFF6B7280))
                 error?.let { Notice(it) }
                 if (busy && step.isNotBlank()) Text(step, fontSize = 13.sp, color = Color(0xFF6B7280))
                 Button(

@@ -20,7 +20,19 @@ import kotlinx.coroutines.withContext
 // scam checks. This file only asks and shows. Marketplace is OFF in a city until the City Admin turns it on.
 // ---------------------------------------------------------------------------------------------------------------
 
-data class MarketSettings(val enabled: Boolean, val postRadiusKm: Double)
+data class MarketSettings(
+    val enabled: Boolean,
+    val postRadiusKm: Double,
+    val bannerTitle: String? = null,
+    val bannerSubtitle: String? = null,
+    /** The buyer pays this fee (UPI) before the seller's WhatsApp opens. Set by the City Admin; 0 / off = free. */
+    val unlockFee: Double = 0.0,
+)
+
+/** What the server says about the fee for one accepted offer. */
+data class MarketUnlock(val required: Boolean, val amount: Double, val paid: Boolean)
+
+class MarketPayOrder(val keyId: String, val amountPaise: Long, val currency: String, val razorpayOrderId: String)
 
 data class MarketCategory(val id: String, val parentId: String?, val name: String, val kind: String, val minPrice: Double, val imageUrl: String? = null)
 
@@ -103,6 +115,9 @@ object MarketRepository {
         "PHONE_REQUIRED" to "Enter your 10 digit phone number.",
         "OFFER_NOT_ACCEPTED" to "The offer must be accepted first.",
         "OFFER_LIMIT" to "Too many offers on this listing.",
+        "PHOTOS_REQUIRED" to "Add at least 2 photos of the item (1 photo for a job).",
+        "VIDEO_REQUIRED" to "Record a short video that explains the item.",
+        "UNLOCK_PAYMENT_REQUIRED" to "Pay the small unlock fee to see the seller's number.",
     )
 
     private fun friendly(raw: String, fallback: String, code: Int): String {
@@ -148,11 +163,26 @@ object MarketRepository {
 
     // ----------------------------------------------------------------------------- settings & categories
 
-    suspend fun settings(cityId: String): Result<MarketSettings> =
-        get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km").map { a ->
+    suspend fun settings(cityId: String): Result<MarketSettings> {
+        // Works even before the "home & unlock" SQL has been run (then there is no banner text and no fee).
+        val full = get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km,banner_title,banner_subtitle,contact_unlock_enabled,contact_unlock_amount")
+        if (full.isSuccess) return full.map { a ->
+            val o = a.optJSONObject(0)
+            val fee = if (o?.optBoolean("contact_unlock_enabled", false) == true) o.optDouble("contact_unlock_amount", 0.0) else 0.0
+            MarketSettings(o?.optBoolean("marketplace_enabled", false) ?: false, o?.optDouble("post_radius_km", 5.0) ?: 5.0, o?.str("banner_title"), o?.str("banner_subtitle"), if (fee.isNaN()) 0.0 else fee)
+        }
+        return get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km").map { a ->
             val o = a.optJSONObject(0)
             MarketSettings(o?.optBoolean("marketplace_enabled", false) ?: false, o?.optDouble("post_radius_km", 5.0) ?: 5.0)
         }
+    }
+
+    /** category id -> number of live posts (a main category counts its sub categories). null if the server does not have it yet: then nothing is hidden. */
+    suspend fun categoryCounts(cityId: String): Map<String, Long>? =
+        rpc("mp_category_counts", "p_city_id" to cityId).map { raw ->
+            val a = JSONArray(raw)
+            (0 until a.length()).associate { i -> a.getJSONObject(i).let { it.getString("category_id") to it.optLong("n") } }
+        }.getOrNull()
 
     suspend fun categories(): Result<List<MarketCategory>> {
         // Works even before the "category pictures" SQL has been run (then there are no pictures).
@@ -184,12 +214,12 @@ object MarketRepository {
     private fun parseBadges(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
 
     suspend fun nearby(
-        cityId: String, lat: Double?, lng: Double?, radiusKm: Double, categoryId: String?, query: String, sort: String, offset: Int,
+        cityId: String, lat: Double?, lng: Double?, radiusKm: Double, categoryId: String?, query: String, sort: String, offset: Int, limit: Int = 20,
     ): Result<Pair<List<MarketListing>, Long>> =
         rpc(
             "mp_nearby_listings",
             "p_city_id" to cityId, "p_lat" to lat, "p_lng" to lng, "p_radius_km" to radiusKm,
-            "p_category_id" to categoryId, "p_query" to query, "p_sort" to sort, "p_limit" to 20, "p_offset" to offset,
+            "p_category_id" to categoryId, "p_query" to query, "p_sort" to sort, "p_limit" to limit, "p_offset" to offset,
         ).map { raw ->
             val a = JSONArray(raw)
             var total = 0L
@@ -272,6 +302,32 @@ object MarketRepository {
             val other = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("party") != "me" } ?: a.optJSONObject(0)
             other?.str("phone") to other?.str("whatsapp")
         }
+
+    /** Does this buyer have to pay to see the number, and did they already? */
+    suspend fun unlockInfo(offerId: String): Result<MarketUnlock> =
+        rpc("mp_unlock_info", "p_offer_id" to offerId).map { raw ->
+            val a = JSONArray(raw)
+            val o = a.optJSONObject(0)
+            MarketUnlock(o?.optBoolean("required") ?: false, o?.optDouble("amount", 0.0) ?: 0.0, o?.optBoolean("paid") ?: false)
+        }
+
+    private suspend fun pay(body: Map<String, Any?>, fallback: String) =
+        call(fallback, { api.marketUnlockPayment(body) }) { it }
+
+    suspend fun createUnlockOrder(offerId: String): Result<MarketPayOrder> =
+        pay(mapOf("action" to "create", "offer_id" to offerId), "Could not start payment").map {
+            val o = JSONObject(it)
+            MarketPayOrder(o.getString("key_id"), o.getLong("amount"), o.optString("currency", "INR"), o.getString("razorpay_order_id"))
+        }
+
+    suspend fun verifyUnlock(offerId: String, orderId: String, paymentId: String, signature: String): Result<Unit> =
+        pay(
+            mapOf("action" to "verify", "offer_id" to offerId, "razorpay_order_id" to orderId, "razorpay_payment_id" to paymentId, "razorpay_signature" to signature),
+            "Could not confirm the payment",
+        ).map { }
+
+    /** Asks the server to check Razorpay for a payment the app never heard about. Never fails. */
+    suspend fun syncUnlock(offerId: String) { pay(mapOf("action" to "sync", "offer_id" to offerId), "sync") }
 
     suspend fun myOffers(userId: String): Result<List<MarketOffer>> =
         get(
