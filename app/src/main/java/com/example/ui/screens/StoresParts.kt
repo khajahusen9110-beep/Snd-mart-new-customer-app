@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -69,55 +70,61 @@ internal fun StorePhoto(url: String?, size: Int, modifier: Modifier = Modifier) 
 }
 
 /**
- * A shop as a big banner card: wide photo with the open / closed state, rating (or "New") and distance on it, then the name,
- * category, free-delivery note and a full-width "View Store" button. An open shop glows purple, the nearest one amber and a
- * closed one is grey. Every badge comes from real data; nothing is invented.
+ * A shop as a big banner card: wide photo with the open / closed state, a heart, the distance and the rating
+ * (or "New") on it, then logo, name, category, free-delivery note, "You ordered here" and a purple "View store"
+ * button. Open shops have a soft purple glow; closed ones are grey. Every badge comes from real data.
  */
 @Composable
-fun StoreCard(s: StoreListItem, info: StoreCardInfo? = null, onClick: () -> Unit) {
-    val green = Color(0xFF1A9A49)
-    val purple = Color(0xFF6D3AD9)
-    val amber = Color(0xFFF5A623)
-    val hasRating = info?.avgRating != null && info.reviewCount >= MIN_REVIEWS_FOR_STARS
-    val isNew = info != null && !hasRating
+fun StoreCard(
+    s: StoreListItem,
+    info: StoreCardInfo? = null,
+    isFav: Boolean = false,
+    onToggleFav: (() -> Unit)? = null,
+    orderedCount: Int = 0,
+    onClick: () -> Unit
+) {
+    val rating = info.shownRating()
+    val isNew = info != null && rating == null
     val free = info?.freeDelivery == true
     val fresh = s.categoryName.contains("vegetable", true) || s.categoryName.contains("fruit", true) || s.categoryName.contains("dairy", true)
-    val glow = when { !s.isOpen -> Color(0xFF9CA3AF); s.isNearest -> amber; else -> purple }
     val shape = RoundedCornerShape(24.dp)
     Surface(
         shape = shape, color = Color.White,
-        border = BorderStroke(if (s.isOpen) 1.5.dp else 1.dp, if (s.isOpen) glow.copy(alpha = 0.55f) else OutlineSoft),
+        border = BorderStroke(1.dp, if (s.isOpen) Sk.BrandLine else OutlineSoft),
         modifier = Modifier.fillMaxWidth()
-            .shadow(if (s.isOpen) 14.dp else 2.dp, shape, ambientColor = glow, spotColor = glow)
+            .shadow(if (s.isOpen) 12.dp else 2.dp, shape, ambientColor = Sk.Brand, spotColor = Sk.Brand)
             .clip(shape).clickable(onClick = onClick).testTag("store_card")
     ) {
         Column {
-            Box(Modifier.fillMaxWidth().height(176.dp).background(NaturalPrimaryContainer)) {
+            Box(Modifier.fillMaxWidth().height(168.dp).background(Brush.linearGradient(listOf(Color(0xFFF1ECFF), Color(0xFFE2D8FB))))) {
                 if (s.bannerUrl != null) AsyncImage(
                     model = s.bannerUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                    colorFilter = if (s.isOpen) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-                ) else Icon(Icons.Filled.Storefront, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.align(Alignment.Center).size(56.dp))
-                // soft shade at the bottom so the chips stay readable on any photo
-                Box(Modifier.fillMaxWidth().height(70.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
-                Row(Modifier.align(Alignment.TopStart).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (s.isOpen) StoreBadge("● Open", Color(0xFFDCFCE7), Color(0xFF166534)) else StoreBadge("Closed", Color(0xFFFEE2E2), Color(0xFF991B1B))
-                    if (info?.popular == true) StoreBadge("★ Popular", Color(0xFFE11D2E), Color.White)
-                    else if (fresh) StoreBadge("🌿 Fresh", Color(0xFF16A34A), Color.White)
+                    colorFilter = if (s.isOpen) null else Sk.greyscale
+                ) else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Filled.Storefront, contentDescription = null, tint = Sk.Brand.copy(alpha = if (s.isOpen) 1f else 0.45f), modifier = Modifier.size(52.dp))
+                    Text(s.categoryName, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Sk.BrandMid.copy(alpha = 0.7f), maxLines = 1)
                 }
-                Row(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
-                    if (hasRating) Row(
-                        Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFF7BC043), modifier = Modifier.size(14.dp))
-                        Text(" %.1f".format(info!!.avgRating!!), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = TextPrimary)
-                        Text(" (${info.reviewCount})", fontSize = 11.sp, color = TextSecondary)
-                    } else if (isNew) StoreBadge("✨ New", Color(0xFFEDE9FE), Color(0xFF5B21B6))
+                // soft shade top and bottom so the chips stay readable on any photo
+                if (s.bannerUrl != null) {
+                    Box(Modifier.fillMaxWidth().height(60.dp).background(Brush.verticalGradient(listOf(Color(0x59000000), Color.Transparent))))
+                    Box(Modifier.fillMaxWidth().height(64.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x8C000000)))))
                 }
+                Row(Modifier.align(Alignment.TopStart).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SkStatusPill(if (s.isOpen) "Open now" else "Closed now", open = s.isOpen)
+                    if (info?.popular == true) SkGoldTag("★ POPULAR")
+                    else if (fresh) StoreBadge("🌿 Fresh", Color(0xFFE8F7EE), Color(0xFF166534))
+                }
+                if (onToggleFav != null) SkHeart(isFav, onToggleFav, Modifier.align(Alignment.TopEnd).padding(2.dp), tag = "store_fav_${s.storeId}")
                 Row(Modifier.align(Alignment.BottomStart).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (s.isNearest) StoreBadge("📍 Nearest", Color(0xFFFFF3D6), Color(0xFF9A5B00))
-                    else if (s.distanceKm != null && s.distanceKm <= 2.0) StoreBadge("📍 Nearby", Color(0xFFE0ECFF), Color(0xFF1D4ED8))
-                    if (s.distanceKm != null) StoreBadge(kmLabel(s.distanceKm), Color(0xCCFFFFFF), TextPrimary)
+                    val dist = s.distanceKm?.let { kmLabel(it) }
+                    when {
+                        s.isNearest -> StoreBadge("📍 Nearest" + (dist?.let { " · $it" } ?: ""), Sk.AmberSoft, Sk.AmberInk)
+                        dist != null -> StoreBadge("📍 $dist", Color(0xE6FFFFFF), TextPrimary)
+                    }
+                }
+                Row(Modifier.align(Alignment.BottomEnd).padding(10.dp)) {
+                    if (rating != null) SkRating(rating, info!!.reviewCount)
+                    else if (isNew) StoreBadge("✨ New", Color(0xFFEDE9FE), Color(0xFF5B21B6))
                 }
             }
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -128,24 +135,17 @@ fun StoreCard(s: StoreListItem, info: StoreCardInfo? = null, onClick: () -> Unit
                     }
                     Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Filled.Verified, contentDescription = "Verified shop", tint = green, modifier = Modifier.size(21.dp))
+                    Icon(Icons.Filled.Verified, contentDescription = "Verified shop", tint = Sk.Brand, modifier = Modifier.size(20.dp))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(s.categoryName, fontSize = 13.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (free) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.TwoWheeler, contentDescription = null, tint = green, modifier = Modifier.size(16.dp))
-                        Text(" Free Delivery" + (info!!.freeOver?.let { " ₹${it.toInt()}+" } ?: ""), fontSize = 13.sp, color = green, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Icon(Icons.Filled.TwoWheeler, contentDescription = null, tint = Sk.Brand, modifier = Modifier.size(16.dp))
+                        Text(" Free delivery" + (info!!.freeOver?.let { " ₹${it.toInt()}+" } ?: ""), fontSize = 13.sp, color = Sk.Brand, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
-                Surface(
-                    shape = RoundedCornerShape(14.dp), color = if (s.isOpen) green else Color(0xFF9CA3AF),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                ) {
-                    Row(Modifier.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (s.isOpen) "View Store" else "View Store (closed)", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color.White)
-                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                }
+                if (orderedCount > 0) SkMeta("You ordered here $orderedCount×", Icons.Filled.Replay, bg = Sk.AmberSoft, fg = Sk.AmberInk)
+                SkCta(if (s.isOpen) "View store" else "View store (closed)", onClick, Modifier.padding(top = 4.dp), enabled = s.isOpen, trailing = Icons.Filled.ChevronRight)
             }
         }
     }
@@ -182,7 +182,10 @@ fun StoreProductRow(hit: StoreProductHit, onAdd: (() -> Unit)? = null, onClick: 
             Column(horizontalAlignment = Alignment.End) {
                 Text(rupee(hit.price), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = TextPrimary)
                 if (hit.mrp != null && hit.mrp > hit.price) Text(rupee(hit.mrp), fontSize = 11.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
-                if (onAdd != null && hit.isOpen) FilledTonalButton(onClick = onAdd, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), modifier = Modifier.padding(top = 4.dp).height(32.dp).testTag("store_search_add")) { Text("Add", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+                if (onAdd != null && hit.isOpen) Surface(
+                    onClick = onAdd, shape = RoundedCornerShape(10.dp), color = Color.White, border = BorderStroke(1.5.dp, Sk.Brand),
+                    modifier = Modifier.padding(top = 4.dp).heightIn(min = 34.dp).testTag("store_search_add")
+                ) { Text("ADD", fontWeight = FontWeight.Black, fontSize = 13.sp, color = Sk.Brand, letterSpacing = 0.5.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)) }
             }
         }
     }

@@ -39,7 +39,7 @@ class StoreHeaderScreenshotTest {
           StoreInfoCard(m, rating)
           StoreInfoStrip(m)
           StoreCategoryTiles(m, null) {}
-          StoreBottomBar("9999999999", 2, 640.0) {}
+          StoreBottomBar("9999999999", 2, 640.0, savings = 45.0) {}
         }
       }
     }

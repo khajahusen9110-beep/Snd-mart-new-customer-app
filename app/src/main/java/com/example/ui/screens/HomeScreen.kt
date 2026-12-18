@@ -1346,6 +1346,7 @@ fun HomeScreen(
                         val matchingVendorIds = vendorIdsForCategoryName(hotelCategoriesPool, name)
                         hotels.filter { it.id in matchingVendorIds }
                     } ?: hotels
+                    val foodKit = rememberFoodKit(filteredHotels, repository)
 
                     if (filteredHotels.isEmpty() && dishResults.isEmpty() && !isDishResultsLoading) {
                         Box(
@@ -1494,6 +1495,8 @@ fun HomeScreen(
                                     }
                                 }
                             }
+                            // Greeting card with live numbers and "Surprise me" (FoodKit.kt).
+                            if (searchQuery.isBlank() && !tierUi.open) foodHomeHero(selectedCity.name, hotels, hasMoreHotels, foodKit) { v -> onNavigateToHotelMenu(v.id, v.name) }
                             // The "What's on your mind?" dish-category grid was removed from the food home.
                             bannerBlock()
 
@@ -1527,6 +1530,9 @@ fun HomeScreen(
                                     OfferBanner(kind = PromoKind.FOOD)
                                 }
                             }
+
+                            // Favourites + order again rows (FoodKit.kt)
+                            if (searchQuery.isBlank() && !tierUi.open) foodQuickRails(hotels, foodKit) { v -> onNavigateToHotelMenu(v.id, v.name) }
 
                             if (searchQuery.isBlank() && !tierUi.open && homeSections.recentlyViewed && recentFood.isNotEmpty()) {
                                 item(key = "food_recently_viewed") {
@@ -1563,30 +1569,16 @@ fun HomeScreen(
                                 }
                             }
 
-                            // 4 sections, in this order: Featured+Open, Open, Featured+Closed,
-                            // Closed. filteredHotels is already sorted by Vendor.sortTier (see
-                            // HotelComparator), so grouping by tier preserves that order and the
-                            // alphabetical order within each tier.
-                            if (tierUi.open) {
-                                item(key = "tier_heading") { HotelSectionHeader(title = tierUi.heading) }
-                            }
-                            HotelListSections.forEach { section ->
-                                val sectionHotels = filteredHotels.filter { it.sortTier == section.tier }
-                                if (sectionHotels.isNotEmpty()) {
-                                    item(key = "hotel_section_${section.tier}") {
-                                        HotelSectionHeader(title = section.title)
-                                    }
-                                    items(sectionHotels, key = { it.id }) { hotel ->
-                                        HotelCard(
-                                            vendor = hotel,
-                                            repository = repository,
-                                            onClick = {
-                                                onNavigateToHotelMenu(hotel.id, hotel.name)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
+                            // Sticky filters + the 4 sections (Featured+Open, Open, Featured+Closed, Closed) with the new
+                            // restaurant card (FoodKit.kt). filteredHotels is already sorted by Vendor.sortTier.
+                            foodRestaurantsSection(
+                                hotels = filteredHotels,
+                                kit = foodKit,
+                                repository = repository,
+                                showFilters = searchQuery.isBlank(),
+                                tierHeading = if (tierUi.open) tierUi.heading else null,
+                                onOpen = { hotel -> onNavigateToHotelMenu(hotel.id, hotel.name) }
+                            )
 
                             if (hasMoreHotels && !tierUi.open) {
                                 item {
@@ -2728,15 +2720,7 @@ fun GroceryVariantPickerSheet(
     }
 }
 
-private data class HotelListSection(val tier: Int, val title: String)
-
-// Order matches Vendor.sortTier exactly: Featured+Open, Open, Featured+Closed, Closed.
-private val HotelListSections = listOf(
-    HotelListSection(0, "Featured Hotels – Open Now"),
-    HotelListSection(1, "Open Hotels"),
-    HotelListSection(2, "Featured Hotels – Closed"),
-    HotelListSection(3, "Closed Hotels")
-)
+// The hotel list sections (Featured+Open, Open, Featured+Closed, Closed) live in FoodKit.kt now.
 
 @Composable
 private fun HotelSectionHeader(title: String) {
@@ -2832,217 +2816,7 @@ fun HotelItemsCarousel(
     }
 }
 
-@Composable
-fun HotelCard(
-    vendor: Vendor,
-    repository: SndmartRepository,
-    onClick: () -> Unit
-) {
-    var operatingSlots by remember(vendor.id) { mutableStateOf<List<OperatingSlot>>(emptyList()) }
-    LaunchedEffect(vendor.id) {
-        val slotsRes = repository.getVendorOperatingSlots(vendor.id)
-        if (slotsRes.isSuccess) {
-            operatingSlots = slotsRes.getOrNull() ?: emptyList()
-        }
-    }
-
-    val isWithinHours = if (operatingSlots.isNotEmpty()) {
-        isWithinAnySlot(operatingSlots)
-    } else {
-        isVendorWithinOperatingHours(vendor.openingTime, vendor.closingTime)
-    }
-    val isOpen = vendor.isOpen && vendor.isActive && isWithinHours
-    val grayscaleFilter = remember {
-        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-    }
-
-    // Average rating from vendor_reviews (computed client-side). Fetched per card so
-    // only visible hotels make the call; 0.0 means "no reviews yet".
-    var avgRating by remember(vendor.id) { mutableStateOf(0.0) }
-    LaunchedEffect(vendor.id) {
-        avgRating = repository.getVendorAverageRating(vendor.id).getOrNull() ?: 0.0
-    }
-
-    // Top dish photos for the Swiggy-style auto-sliding banner; falls back to the plain static
-    // banner below only when there are none at all.
-    var topItems by remember(vendor.id) { mutableStateOf<List<Product>>(emptyList()) }
-    LaunchedEffect(vendor.id) {
-        topItems = repository.getHotelTopItems(vendor.id).getOrNull() ?: emptyList()
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (isOpen) 1f else 0.75f)
-            .clickable { onClick() }
-            .testTag("hotel_card_${vendor.id}"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(2f)
-            ) {
-                if (topItems.isNotEmpty()) {
-                    HotelItemsCarousel(
-                        topItems = topItems,
-                        vendorName = vendor.name,
-                        isOpen = isOpen,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    ProductImage(
-                        url = vendor.bannerUrl,
-                        contentDescription = vendor.name,
-                        modifier = Modifier.fillMaxSize(),
-                        colorFilter = if (isOpen) null else grayscaleFilter
-                    )
-                }
-                // Status chips
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (vendor.isFeatured == true) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = NaturalOceanBlue,
-                            contentColor = Color.White
-                        ) {
-                            Text(
-                                "FEATURED",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    } else {
-                        Spacer(modifier = Modifier.width(1.dp))
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (!vendor.isActive) NaturalBadgeRed else if (isOpen) SuccessGreen else TextMuted,
-                        contentColor = Color.White
-                    ) {
-                        Text(
-                            text = if (!vendor.isActive) "CURRENTLY CLOSED" else if (isOpen) "OPEN NOW" else "CLOSED",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-            }
-
-            Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = vendor.name,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (vendor.isActive) TextPrimary else TextMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = "View Menu",
-                        tint = NaturalPrimary
-                    )
-                }
-
-                if (avgRating > 0) {
-                    Spacer(modifier = Modifier.height(5.dp))
-                    // Green rating pill (website: .rating-pill)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(SuccessGreen)
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = "%.1f".format(avgRating),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 12.sp,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                if (!vendor.address.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocationOn,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = TextMuted
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = vendor.address,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // "7:00 AM - 10:00 PM" (formatted like the website), not the raw "07:00:00"
-                fun pretty(t: String?) = com.example.util.clockLabel(t) ?: t.orEmpty()
-                val hoursText = when {
-                    operatingSlots.isNotEmpty() ->
-                        operatingSlots.joinToString(", ") { "${pretty(it.startTime)} - ${pretty(it.endTime)}" }
-                    !vendor.openingTime.isNullOrBlank() && !vendor.closingTime.isNullOrBlank() ->
-                        "${pretty(vendor.openingTime)} - ${pretty(vendor.closingTime)}"
-                    else -> null
-                }
-
-                if (hoursText != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = TextMuted
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = hoursText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
+// The restaurant card is FoodHotelCard in FoodKit.kt.
 
 /**
  * Shown above the hotel list whenever a "What's on your mind?" category tile is active, so the

@@ -909,7 +909,7 @@ class SndmartRepository(
                 vendorType = "eq.hotel",
                 approvalStatus = "eq.approved",
                 name = nameQuery,
-                select = "id,name,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time",
+                select = "id,name,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time,effective_price_tier",
                 order = "is_active.desc,is_featured.desc.nullslast,name.asc",
                 limit = limit,
                 offset = offset
@@ -963,7 +963,7 @@ class SndmartRepository(
                 vendorType = "eq.hotel",
                 approvalStatus = "eq.approved",
                 name = null,
-                select = "id,name,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time",
+                select = "id,name,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time,effective_price_tier",
                 order = "is_active.desc,is_featured.desc.nullslast,name.asc",
                 limit = 500,
                 offset = 0
@@ -1590,7 +1590,7 @@ class SndmartRepository(
 
             val prodRes = api.getProductsByIds(
                 idInQuery = "in.(${ids.joinToString(",")})",
-                select = "id,category_id,vendor_id,name,description,image_url,price,mrp,unit,stock_qty,is_available,is_active,is_featured,available_from,available_until,product_variants(id,label,is_active,product_variant_city_stock(price,stock_qty,is_available,city_id))"
+                select = "id,category_id,vendor_id,name,description,image_url,price,mrp,unit,stock_qty,is_available,is_active,is_featured,is_veg,food_type,available_from,available_until,product_variants(id,label,is_active,product_variant_city_stock(price,stock_qty,is_available,city_id))"
             )
             val products = (prodRes.body().orEmpty()).filter { it.vendorId != null }
             val stockRes = api.getProductCityStockBatch(
@@ -2186,7 +2186,7 @@ class SndmartRepository(
                 isActive = "eq.true",
                 vendorId = "eq.$vendorId",
                 categoryId = catQuery,
-                select = "id,category_id,vendor_id,name,description,image_url,price,mrp,unit,stock_qty,is_available,is_active,is_featured,available_from,available_until",
+                select = "id,category_id,vendor_id,name,description,image_url,price,mrp,unit,stock_qty,is_available,is_active,is_featured,is_veg,food_type,available_from,available_until",
                 order = "is_featured.desc",
                 limit = limit,
                 offset = offset

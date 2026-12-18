@@ -23,7 +23,8 @@ import com.example.data.model.PendingReview
 import com.example.data.model.StoreRatingSummary
 import com.example.data.repository.StoresRepository
 
-private val Star = Color(0xFF7BC043)
+private val Star = Color(0xFFF59E0B)
+private val Bar = Color(0xFF6236D9)
 
 /** Average, bars per star and the latest written reviews. Nothing is shown for a shop nobody rated yet. */
 @Composable
@@ -54,8 +55,8 @@ fun StoreRatingContent(s: StoreRatingSummary, modifier: Modifier = Modifier) {
                         val n = s.distribution[star] ?: 0
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("$star", fontSize = 11.sp, modifier = Modifier.width(12.dp))
-                            Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFF1F5F9))) {
-                                Box(Modifier.fillMaxHeight().fillMaxWidth(n.toFloat() / most).background(Star))
+                            Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFF1ECFF))) {
+                                Box(Modifier.fillMaxHeight().fillMaxWidth(n.toFloat() / most).clip(RoundedCornerShape(3.dp)).background(Bar))
                             }
                             Text("$n", fontSize = 11.sp, color = Color(0xFF6B7280), modifier = Modifier.width(26.dp).padding(start = 6.dp))
                         }

@@ -130,6 +130,11 @@ fun HotelMenuScreen(
     }
     var hasUserSelectedCategory by remember(vendorId) { mutableStateOf(false) }
     var dishQuery by remember(vendorId) { mutableStateOf("") }
+    // Veg only + price order over the dishes, a heart in the top bar and the rating in the facts card (HotelMenuKit.kt)
+    var vegOnly by remember(vendorId) { mutableStateOf(false) }
+    var dishSort by remember(vendorId) { mutableStateOf(DishSort.RECOMMENDED) }
+    val favHotels by rememberShopPrefs().favHotels.collectAsState()
+    val menuRating by produceState(0.0, vendorId) { value = repository.getVendorAverageRating(vendorId).getOrNull() ?: 0.0 }
     var timeTick by remember { mutableStateOf(0L) }
     var isLoadingCategories by remember { mutableStateOf(categories.isEmpty()) }
     var isLoadingProducts by remember { mutableStateOf(false) }
@@ -373,7 +378,9 @@ fun HotelMenuScreen(
                                 Text(
                                     text = " · $openCloseLabel",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -388,6 +395,14 @@ fun HotelMenuScreen(
                     }
                 },
                 actions = {
+                    val fav = vendorId in favHotels
+                    IconButton(onClick = { ShopPrefs.toggleHotel(vendorId) }, modifier = Modifier.testTag("hotel_menu_fav")) {
+                        Icon(
+                            if (fav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (fav) "Remove from favourites" else "Add to favourites",
+                            tint = if (fav) Sk.Rose else LocalContentColor.current
+                        )
+                    }
                     IconButton(
                         onClick = {
                             val url = "https://sndmart.in/hotel/$vendorId?name=${java.net.URLEncoder.encode(vendorName, "UTF-8")}"
@@ -483,9 +498,11 @@ fun HotelMenuScreen(
                 // Filters the already-loaded category's items for THIS hotel only — no server
                 // round trip, the category's menu is small enough to filter on every keystroke.
                 val trimmedQuery = dishQuery.trim()
-                val displayedProducts = remember(categoryProducts, trimmedQuery) {
-                    if (trimmedQuery.isBlank()) categoryProducts
+                val vegKind = remember(allProducts) { menuVegKind(allProducts) }
+                val displayedProducts = remember(categoryProducts, trimmedQuery, vegOnly, dishSort, isHotelOpen, effectiveSlots, timeTick) {
+                    val found = if (trimmedQuery.isBlank()) categoryProducts
                     else categoryProducts.filter { it.name.contains(trimmedQuery, ignoreCase = true) }
+                    applyDishControls(found, vegOnly && vegKind == MenuVegKind.MIXED, dishSort) { isHotelOpen && it.isHotelItemAvailable(effectiveSlots) }
                 }
 
                 // Same add / remove / view behaviour for the dish grid and the Featured row.
@@ -520,9 +537,12 @@ fun HotelMenuScreen(
 
                 // "Featured": this hotel's featured items that can be ordered right now (max 10), from
                 // the already loaded menu (same rule as the website's featuredNow).
-                val featuredNow = remember(allProducts, isHotelOpen, effectiveSlots, timeTick) {
+                val featuredNow = remember(allProducts, isHotelOpen, effectiveSlots, timeTick, vegOnly, vegKind) {
                     if (!isHotelOpen) emptyList()
-                    else allProducts.filter { it.isFeatured && it.isHotelItemAvailable(effectiveSlots) }.take(10)
+                    else allProducts.filter {
+                        it.isFeatured && it.isHotelItemAvailable(effectiveSlots) &&
+                            !(vegOnly && vegKind == MenuVegKind.MIXED && it.isVeg != true)
+                    }.take(10)
                 }
 
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -602,6 +622,10 @@ fun HotelMenuScreen(
                             ),
                             singleLine = true
                         )
+                        MenuControlsRow(
+                            vegKind = vegKind, vegOnly = vegOnly, onVeg = { vegOnly = it }, sort = dishSort, onSort = { dishSort = it },
+                            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)
+                        )
                     }
 
                     // 1 & 4: Horizontal category row (fixed at top, does not scroll away)
@@ -638,6 +662,7 @@ fun HotelMenuScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = if (categories.isEmpty()) "No menu items currently listed for this hotel."
+                                    else if (vegOnly && vegKind == MenuVegKind.MIXED) "No veg dishes in this category. Turn off \"Veg only\" to see all."
                                     else "No items found in this category.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextMuted
@@ -679,6 +704,15 @@ fun HotelMenuScreen(
                                         }
                                     }
                                 }
+                            }
+
+                            item(key = "hotel_menu_info") {
+                                HotelMenuInfoCard(
+                                    rating = menuRating, isOpen = isHotelOpen,
+                                    closeIn = if (isHotelOpen) minutesUntilClose(effectiveSlots) else null,
+                                    opensLabel = if (isHotelOpen || !isHotelActive) null else nextOpenLabel(effectiveSlots),
+                                    hours = hoursLine(effectiveSlots), dishCount = allProducts.size, vegKind = vegKind
+                                )
                             }
 
                             item(key = "hotel_menu_offer_banner") {
@@ -989,15 +1023,21 @@ fun MenuGridCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = product.name,
-                fontSize = 13.5.sp,
-                lineHeight = 17.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isAvailable) TextPrimary else TextMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.Top) {
+                product.isVeg?.let { veg ->
+                    SkVegMark(veg, modifier = Modifier.padding(top = 2.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text(
+                    text = product.name,
+                    fontSize = 13.5.sp,
+                    lineHeight = 17.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isAvailable) TextPrimary else TextMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
             if (!product.baseProduct.availableFrom.isNullOrBlank() && !product.baseProduct.availableUntil.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))

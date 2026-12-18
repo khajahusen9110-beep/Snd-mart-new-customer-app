@@ -35,21 +35,20 @@ import com.example.data.model.StoreRatingSummary
 import com.example.ui.theme.*
 
 private val Brand = Color(0xFF6D3AD9)
-private val Green = Color(0xFF1A9A49)
 
 /** Wide photo of the shop with the open / closed chip on it (a soft purple block when the shop has no photo). */
 @Composable
 fun StoreHero(m: StoreMenu) {
-    Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).background(NaturalPrimaryContainer).testTag("store_hero")) {
-        if (m.bannerUrl != null) AsyncImage(m.bannerUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else Icon(Icons.Filled.Storefront, null, tint = NaturalPrimary, modifier = Modifier.align(Alignment.Center).size(64.dp))
-        Box(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
-        Text(
-            if (m.isOpen) "● Open now" else "Closed now", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-            color = if (m.isOpen) Color(0xFF166534) else Color(0xFF991B1B),
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(999.dp))
-                .background(if (m.isOpen) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)).padding(horizontal = 10.dp, vertical = 4.dp)
-        )
+    Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(Sk.BrandSoft, Sk.BrandLine))).testTag("store_hero")) {
+        if (m.bannerUrl != null) {
+            AsyncImage(m.bannerUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxWidth().height(70.dp).background(Brush.verticalGradient(listOf(Color(0x59000000), Color.Transparent))))
+            Box(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+        } else Icon(Icons.Filled.Storefront, null, tint = Sk.Brand, modifier = Modifier.align(Alignment.Center).size(64.dp))
+        Row(Modifier.align(Alignment.TopStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            SkStatusPill(if (m.isOpen) "Open now" else "Closed now", open = m.isOpen)
+            if (m.prepMinutes != null && m.isOpen) SkStatusPill("Packs in ~${m.prepMinutes} min", open = false)
+        }
     }
 }
 
@@ -68,14 +67,13 @@ fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
                 }
                 Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(6.dp))
-                Icon(Icons.Filled.Verified, "Verified shop", tint = Green, modifier = Modifier.size(22.dp))
+                Icon(Icons.Filled.Verified, "Verified shop", tint = Brand, modifier = Modifier.size(22.dp))
             }
             if (m.categoryName != null) Text(m.categoryName, fontSize = 14.sp, color = TextSecondary)
             val stars = rating?.takeIf { it.count >= MIN_REVIEWS_FOR_STARS && it.avg != null }
             if (stars != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Star, null, tint = Color(0xFF7BC043), modifier = Modifier.size(17.dp))
-                Text(" %.1f".format(stars.avg), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                Text(" (${stars.count} ratings)", fontSize = 13.sp, color = TextSecondary)
+                SkRating(stars.avg!!)
+                Text("  ${stars.count} ratings", fontSize = 13.sp, color = TextSecondary)
             } else if (rating != null) Text("✨ New on SND Mart", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5B21B6))
             if (m.address != null) Row(verticalAlignment = Alignment.Top) {
                 Icon(Icons.Filled.LocationOn, null, tint = Brand, modifier = Modifier.size(16.dp).padding(top = 2.dp))
@@ -132,17 +130,23 @@ fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> U
     }
 }
 
-/** Sticky bottom bar: Checkout, once the cart has this shop's items. (No Call button: customers do not call shops; the shop number is not shown.) */
+/**
+ * Sticky bottom bar: Checkout, once the cart has this shop's items, with what the customer saves against MRP.
+ * (No Call button: customers do not call shops; the shop number is not shown.)
+ */
 @Composable
-fun StoreBottomBar(phone: String?, cartCount: Int, cartTotal: Double, onCheckout: () -> Unit) {
-    val ctx = LocalContext.current
+fun StoreBottomBar(phone: String?, cartCount: Int, cartTotal: Double, savings: Double = 0.0, onCheckout: () -> Unit) {
     if (cartCount == 0) return
-    Surface(shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 10.dp, modifier = Modifier.fillMaxWidth().padding(10.dp)) {
-        Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (cartCount > 0) Surface(shape = RoundedCornerShape(16.dp), color = Brand, modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onCheckout).testTag("store_checkout_bar")) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$cartCount item${if (cartCount > 1) "s" else ""} • ${rupee(cartTotal)}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text("Checkout", color = Color.White, fontWeight = FontWeight.ExtraBold)
+    Surface(shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 12.dp, modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SavingsNote(savings)
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Sk.cta).clickable(onClick = onCheckout).testTag("store_checkout_bar")) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("$cartCount item${if (cartCount > 1) "s" else ""}", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, maxLines = 1)
+                        Text(rupee(cartTotal), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
+                    }
+                    Text("Checkout", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     Icon(Icons.Filled.ChevronRight, null, tint = Color.White)
                 }
             }
