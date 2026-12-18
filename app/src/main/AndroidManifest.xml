@@ -97,14 +97,14 @@
                 <data android:scheme="sndmart" android:host="market" />
             </intent-filter>
             <!-- Marketplace links shared on WhatsApp: https://sndmart.in/market/<listing id>. They open the app straight away
-                 once https://sndmart.in/.well-known/assetlinks.json lists this app's signing key (Play Console: App integrity). -->
+                 because https://sndmart.in/.well-known/assetlinks.json (website repo) lists this app's signing keys.
+                 Only add a host here that serves that file too: on Android 11 and older one failing host stops all of them. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="sndmart.in" />
-                <data android:host="www.sndmart.in" />
                 <data android:path="/market" />
                 <data android:pathPrefix="/market/" />
             </intent-filter>
