@@ -346,7 +346,7 @@ fun MarketPostScreen(
                 OutlinedTextField(title, { if (it.length <= 120) title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(desc, { if (it.length <= 2000) desc = it }, label = { Text("Details") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
-                    price, { price = it.filter(Char::isDigit).take(9) }, label = { Text(if (isRent) "Rent (₹)" else "Price / salary (₹)") },
+                    price, { price = it.filter(Char::isDigit).take(9) }, label = { Text(if (isSale) "Price (₹)" else if (isRent) "Rent (₹)" else if (isJob) "Salary (₹)" else "Price (₹)") },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
                 if (!isSale && (cat?.kind == "rent" || cat?.kind == "job")) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
