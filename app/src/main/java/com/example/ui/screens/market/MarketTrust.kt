@@ -33,7 +33,7 @@ internal fun trustTemperature(l: MarketListing): TrustTemp {
     if (l.needsConfirmation) add(-0.8, "Seller has not confirmed it is still available")
     val v = (t * 10).toLong() / 10.0
     val (label, tone) = when {
-        v >= 39.0 -> "Trusted" to Tone.Brand
+        v >= 39.0 -> "Trusted" to Tone.Success
         v >= 37.5 -> "Warm" to Tone.Gold
         v >= 36.5 -> "New" to Tone.Info
         else -> "Cold" to Tone.Neutral

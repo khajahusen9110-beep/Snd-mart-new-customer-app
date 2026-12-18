@@ -141,7 +141,7 @@ private fun MediaTile(icon: ImageVector, title: String, sub: String, done: Boole
 private fun statusTagFor(s: String): Pair<String, Tone> = when (s) {
     "draft" -> "Not posted yet" to Tone.Neutral
     "pending_review" -> "Being checked by Sndmart" to Tone.Warn
-    "live" -> "Live" to Tone.Brand
+    "live" -> "Live" to Tone.Success
     "sold" -> "Sold" to Tone.Neutral
     "expired" -> "Expired" to Tone.Neutral
     "hidden" -> "Hidden" to Tone.Danger
@@ -825,7 +825,7 @@ private fun ReviewRow(title: String, ok: Boolean, sub: String, onEdit: () -> Uni
         Modifier.fillMaxWidth().clip(MkShape.Md).clickable(role = Role.Button, onClickLabel = "Edit $title", onClick = onEdit).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Outlined.ErrorOutline, null, tint = if (ok) Mk.Brand else Mk.Warn, modifier = Modifier.size(22.dp))
+        Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Outlined.ErrorOutline, null, tint = if (ok) Mk.Success else Mk.Warn, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MkType.Label, color = Mk.Ink)
@@ -845,10 +845,10 @@ private fun PostedView(status: String, modifier: Modifier, onDone: () -> Unit) {
     val live = status == "live"
     Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(88.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape).background(if (live) Mk.BrandSoft else Mk.InfoSoft),
+            Modifier.size(88.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape).background(if (live) Mk.SuccessSoft else Mk.InfoSoft),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (live) Icons.Rounded.CheckCircle else Icons.Outlined.HourglassTop, null, tint = if (live) Mk.Brand else Mk.Info, modifier = Modifier.size(44.dp))
+            Icon(if (live) Icons.Rounded.CheckCircle else Icons.Outlined.HourglassTop, null, tint = if (live) Mk.Success else Mk.Info, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(20.dp))
         Text(if (live) "Your listing is live!" else "Sent for checking", style = MkType.H1, color = Mk.Ink, textAlign = TextAlign.Center)

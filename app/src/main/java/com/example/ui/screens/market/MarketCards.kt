@@ -101,7 +101,7 @@ internal fun CompactListingCard(l: MarketListing, modifier: Modifier = Modifier,
                 ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName), Modifier.matchParentSize())
                 Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
-                    if (l.sellerVerified) MkTag("Verified", Tone.Brand, icon = Icons.Rounded.CheckCircle)
+                    if (l.sellerVerified) MkTag("Verified", Tone.Success, icon = Icons.Rounded.CheckCircle)
                 }
             }
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

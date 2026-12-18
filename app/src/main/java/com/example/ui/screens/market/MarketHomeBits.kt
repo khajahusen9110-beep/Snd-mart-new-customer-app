@@ -21,18 +21,29 @@ import androidx.compose.ui.unit.sp
 /** Top of the Marketplace home. The City Admin can change the two lines in Settings. */
 @Composable
 internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Place, null, tint = Mk.Brand, modifier = Modifier.size(16.dp))
+    // a Sndmart-purple banner, like the logo and the banners on the app home
+    Column(
+        modifier.fillMaxWidth().clip(MkShape.Lg)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Mk.Brand, Mk.BrandDeep)))
+            .padding(20.dp),
+    ) {
+        Row(
+            Modifier.clip(MkShape.Pill).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Place, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
-            Text(listOfNotNull(city, "Karnataka".takeIf { city != null }).joinToString(", ").ifBlank { "Your city" }, style = MkType.Caption, color = Mk.Ink2)
+            Text(
+                listOfNotNull(city, "Karnataka".takeIf { city != null }).joinToString(", ").ifBlank { "Your city" },
+                style = MkType.Caption, color = androidx.compose.ui.graphics.Color.White,
+            )
         }
-        Spacer(Modifier.height(8.dp))
-        Text(title?.takeIf { it.isNotBlank() } ?: "Rent a house. Find a job.\nSafe and local.", style = MkType.Display, color = Mk.Ink)
+        Spacer(Modifier.height(12.dp))
+        Text(title?.takeIf { it.isNotBlank() } ?: "Rent a house. Find a job.\nSafe and local.", style = MkType.Display, color = androidx.compose.ui.graphics.Color.White)
         Spacer(Modifier.height(6.dp))
         Text(
             subtitle?.takeIf { it.isNotBlank() } ?: "Verified sellers${city?.let { " in $it" } ?: " near you"}. See the real place before you pay anything.",
-            style = MkType.BodySm, color = Mk.Ink2,
+            style = MkType.BodySm, color = Mk.BrandSoft,
         )
     }
 }

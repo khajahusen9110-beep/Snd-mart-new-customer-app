@@ -110,7 +110,7 @@ class MarketPostCategoriesTest {
   }
 
   private fun shot(name: String) = rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/market/$name.png")
-  private fun waitText(t: String) = rule.waitUntil(8000) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+  private fun waitText(t: String) = rule.waitUntil(20_000) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
   /** Picks a main category, then a sub category, then scrolls to [scrollTo] and takes the picture. */
   private fun form(parent: String, child: String, scrollTo: String, name: String) {

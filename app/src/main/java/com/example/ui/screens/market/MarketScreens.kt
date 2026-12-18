@@ -468,9 +468,9 @@ fun MarketDetailScreen(
                         PriceText(d.listing.price, d.listing.period, style = MkType.PriceLg)
                         if (d.deposit != null && d.deposit > 0) Text("Deposit ${rupees(d.deposit)}", style = MkType.BodySm, color = Mk.Ink2)
                         if (!d.listing.needsConfirmation && shortDate(d.lastConfirmedAt).isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.EventAvailable, null, tint = Mk.Brand, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.EventAvailable, null, tint = Mk.Success, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Seller confirmed it is available on ${shortDate(d.lastConfirmedAt)}", style = MkType.Caption, color = Mk.Brand)
+                            Text("Seller confirmed it is available on ${shortDate(d.lastConfirmedAt)}", style = MkType.Caption, color = Mk.Success)
                         }
                         MkTextButton(
                             if (busy && translated == null) "Translating..." else if (showTranslated) "Show original" else if (kn) "Translate to English" else "ಕನ್ನಡದಲ್ಲಿ ನೋಡಿ (Kannada)",
@@ -534,7 +534,7 @@ fun MarketDetailScreen(
                         d.history.forEachIndexed { i, h -> TimelineRow(h, first = i == 0, last = i == d.history.lastIndex) }
                     }
 
-                    info?.let { MkNotice(it, Tone.Brand) }
+                    info?.let { MkNotice(it, Tone.Success) }
                     error?.let { MkNotice(it, Tone.Danger) }
                     if (mine) MkNotice("This is your post. Offers from buyers show in My offers.", Tone.Info, action = "My offers", onAction = onOffers)
                 }
@@ -635,7 +635,7 @@ private fun Gallery(photos: List<String>, l: MarketListing, onOpen: (Int) -> Uni
         }
         Row(Modifier.align(Alignment.BottomStart).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
-            if (l.sellerVerified) MkTag("Verified seller", Tone.Brand, icon = Icons.Rounded.CheckCircle)
+            if (l.sellerVerified) MkTag("Verified seller", Tone.Success, icon = Icons.Rounded.CheckCircle)
         }
     }
 }
@@ -735,7 +735,7 @@ private fun SellerCard(d: MarketDetail, temp: TrustTemp) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(l.sellerName ?: "Seller", style = MkType.Title, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (l.sellerVerified) "Verified by Sndmart" else "Not verified yet", style = MkType.Caption, color = if (l.sellerVerified) Mk.Brand else Mk.Ink3)
+                Text(if (l.sellerVerified) "Verified by Sndmart" else "Not verified yet", style = MkType.Caption, color = if (l.sellerVerified) Mk.Success else Mk.Ink3)
                 Text(
                     ratingText(d.sellerRating, d.sellerRatingCount)?.let { "$it from buyers" } ?: "No ratings yet",
                     style = MkType.Caption, color = if (d.sellerRatingCount > 0) Mk.Star else Mk.Ink3,
@@ -749,7 +749,7 @@ private fun SellerCard(d: MarketDetail, temp: TrustTemp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 badges.forEach { b ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CheckCircle, null, tint = Mk.Brand, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.CheckCircle, null, tint = Mk.Success, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(b, style = MkType.BodySm, color = Mk.Ink)
                     }
@@ -892,7 +892,7 @@ internal fun ReasonDialog(title: String, reasons: List<Pair<String, String>>, bu
 
 private fun offerTag(o: MarketOffer): Pair<String, Tone> = when (o.status) {
     "pending" -> if (o.isMine) "Waiting for reply" to Tone.Neutral else "Waiting for you" to Tone.Warn
-    "accepted" -> "Accepted" to Tone.Brand
+    "accepted" -> "Accepted" to Tone.Success
     "countered" -> "Countered" to Tone.Info
     "rejected" -> "Declined" to Tone.Neutral
     "expired" -> "Expired" to Tone.Neutral
@@ -1004,7 +1004,7 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
         val selling = offers.filter { it.sellerSide }
         val buying = offers.filter { !it.sellerSide }
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            message?.let { item("msg") { MkNotice(it, Tone.Brand) } }
+            message?.let { item("msg") { MkNotice(it, Tone.Success) } }
             error?.let { item("err") { MkNotice(it, Tone.Danger) } }
             if (loading) items(2, key = { "sk$it" }) { Box(Modifier.fillMaxWidth().height(140.dp).skeleton(MkShape.Lg)) }
             else if (offers.isEmpty()) item("empty") {

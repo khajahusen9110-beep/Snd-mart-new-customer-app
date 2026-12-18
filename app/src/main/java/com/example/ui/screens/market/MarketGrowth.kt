@@ -296,7 +296,7 @@ fun MarketMapScreen(
 // ------------------------------------------------------------------------------------------------ seller dashboard + boost
 
 private fun statusTag(s: String): Pair<String, Tone> = when (s) {
-    "live" -> "Live" to Tone.Brand
+    "live" -> "Live" to Tone.Success
     "pending_review" -> "Being checked" to Tone.Warn
     "sold" -> "Sold" to Tone.Neutral
     "hidden" -> "Hidden" to Tone.Danger
@@ -372,7 +372,7 @@ fun MarketDashboardScreen(sessionManager: UserSessionManager, onBack: () -> Unit
 
     Scaffold(topBar = { MkTopBar("My dashboard", onBack, subtitle = "How your posts are doing") }, containerColor = Mk.Canvas) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            message?.let { item("msg") { MkNotice(it, Tone.Brand) } }
+            message?.let { item("msg") { MkNotice(it, Tone.Success) } }
             error?.let { item("err") { MkNotice(it, Tone.Danger) } }
             if (!loading && stats.isNotEmpty()) item("summary") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

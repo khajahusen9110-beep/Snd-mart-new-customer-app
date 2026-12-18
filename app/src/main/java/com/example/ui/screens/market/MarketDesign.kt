@@ -59,34 +59,39 @@ import coil.request.ImageRequest
 // =====================================================================================================================
 
 internal object Mk {
+    // Same colours as the rest of the Sndmart app (ui/theme/Color.kt) and the purple logo.
+
     // text
-    val Ink = Color(0xFF15171A)
-    val Ink2 = Color(0xFF4A505B)
-    val Ink3 = Color(0xFF6A707C) // smallest text still reads at 4.6:1 on white
+    val Ink = Color(0xFF17161C)  // TextPrimary
+    val Ink2 = Color(0xFF4A4853) // TextSecondary
+    val Ink3 = Color(0xFF6B6976) // a little darker than TextMuted so small text stays readable (5:1 on white)
 
     // surfaces
-    val Canvas = Color(0xFFF6F5F1)
-    val Surface = Color(0xFFFFFFFF)
-    val Sunken = Color(0xFFEFEDE7)
-    val Line = Color(0xFFE4E1DA)
-    val LineStrong = Color(0xFFCFCBC2)
+    val Canvas = Color(0xFFF5F5F8)     // BackgroundLight
+    val Surface = Color(0xFFFFFFFF)    // SurfaceLight
+    val Sunken = Color(0xFFF1F0F6)     // SurfaceVariantLight
+    val Line = Color(0xFFEBEAF0)       // OutlineSoft
+    val LineStrong = Color(0xFFD9D8E1) // OutlineBorder
 
-    // brand
-    val Brand = Color(0xFF1E6A48)
-    val BrandDeep = Color(0xFF134A32)
-    val BrandSoft = Color(0xFFE5EFE8)
+    // brand: Sndmart purple
+    val Brand = Color(0xFF6236D9)     // NaturalPrimary
+    val BrandDeep = Color(0xFF4520B0) // text and icons on the light purple
+    val BrandSoft = Color(0xFFEFE9FF) // NaturalPrimaryContainer
 
     // meaning
-    val Gold = Color(0xFF8A5D0B)
-    val GoldSoft = Color(0xFFFBF1DC)
+    val Success = Color(0xFF16793A)   // SuccessGreen, a shade darker for small text
+    val SuccessSoft = Color(0xFFE6F4EA)
+    val Gold = Color(0xFF8F5A00)      // text in the AmberAccent family
+    val GoldSoft = Color(0xFFFFF3DC)
+    val Amber = Color(0xFFE8A020)     // AmberAccent (icons, stars)
     val Warn = Color(0xFF8A5300)
     val WarnSoft = Color(0xFFFFF4DB)
-    val Danger = Color(0xFFB42318)
-    val DangerSoft = Color(0xFFFDEDEB)
-    val Info = Color(0xFF1D4F91)
-    val InfoSoft = Color(0xFFE8F0FB)
-    val Heart = Color(0xFFE0245E)
-    val Star = Color(0xFFB7791F)
+    val Danger = Color(0xFFB3261E)    // ErrorRed
+    val DangerSoft = Color(0xFFFDECEA)
+    val Info = Color(0xFF00639B)      // NaturalOceanBlue
+    val InfoSoft = Color(0xFFE3F2FC)
+    val Heart = Color(0xFFE11D48)     // OfferRed
+    val Star = Color(0xFFE8A020)
     val Scrim = Color(0x8C000000)
 }
 
@@ -296,16 +301,16 @@ internal fun MkTopBar(
 
 // ------------------------------------------------------------------------------------------------ chips + tags
 
-/** A choice the person can tap. Selected = ink, the calm way to say "this one". */
+/** A choice the person can tap. Selected = Sndmart purple, the same as the category chips on the app home. */
 @Composable
 internal fun MkPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     val motion = rememberMotionOn()
-    val bg by animateColorAsState(if (selected) Mk.Ink else Mk.Surface, mkTween(motion, 160), label = "pill")
+    val bg by animateColorAsState(if (selected) Mk.Brand else Mk.Surface, mkTween(motion, 160), label = "pill")
     val fg by animateColorAsState(if (selected) Color.White else Mk.Ink, mkTween(motion, 160), label = "pillText")
     val src = remember { MutableInteractionSource() }
     Row(
         modifier.heightIn(min = 40.dp).pressScale(src, 0.95f).clip(MkShape.Pill).background(bg)
-            .border(1.dp, if (selected) Mk.Ink else Mk.LineStrong, MkShape.Pill)
+            .border(1.dp, if (selected) Mk.Brand else Mk.LineStrong, MkShape.Pill)
             .clickable(interactionSource = src, indication = LocalIndication.current, role = Role.Checkbox, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -316,7 +321,7 @@ internal fun MkPill(text: String, selected: Boolean, onClick: () -> Unit, modifi
 }
 
 internal enum class Tone(val fg: Color, val bg: Color) {
-    Neutral(Mk.Ink2, Mk.Sunken), Brand(Mk.BrandDeep, Mk.BrandSoft), Gold(Mk.Gold, Mk.GoldSoft),
+    Neutral(Mk.Ink2, Mk.Sunken), Brand(Mk.BrandDeep, Mk.BrandSoft), Success(Mk.Success, Mk.SuccessSoft), Gold(Mk.Gold, Mk.GoldSoft),
     Warn(Mk.Warn, Mk.WarnSoft), Danger(Mk.Danger, Mk.DangerSoft), Info(Mk.Info, Mk.InfoSoft),
     Dark(Color.White, Color(0xB3000000)),
 }
@@ -343,7 +348,7 @@ internal fun MkNotice(text: String, tone: Tone = Tone.Danger, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            icon ?: when (tone) { Tone.Danger -> Icons.Outlined.ErrorOutline; Tone.Warn -> Icons.Outlined.WarningAmber; Tone.Brand -> Icons.Outlined.CheckCircle; else -> Icons.Outlined.Info },
+            icon ?: when (tone) { Tone.Danger -> Icons.Outlined.ErrorOutline; Tone.Warn -> Icons.Outlined.WarningAmber; Tone.Brand, Tone.Success -> Icons.Outlined.CheckCircle; else -> Icons.Outlined.Info },
             null, tint = tone.fg, modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -354,7 +359,7 @@ internal fun MkNotice(text: String, tone: Tone = Tone.Danger, modifier: Modifier
 
 /** Old name kept so every screen keeps working: error = red, otherwise a calm green note. */
 @Composable
-internal fun Notice(text: String, error: Boolean = true) = MkNotice(text, if (error) Tone.Danger else Tone.Brand)
+internal fun Notice(text: String, error: Boolean = true) = MkNotice(text, if (error) Tone.Danger else Tone.Success)
 
 @Composable
 internal fun MkEmptyState(icon: ImageVector, title: String, body: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
@@ -479,7 +484,7 @@ internal fun MkAvatar(name: String?, size: Dp = 44.dp) {
 internal fun SellerLine(name: String?, verified: Boolean, rating: Double?, ratingCount: Int, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(name ?: "Seller", style = MkType.Caption, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (verified) { Spacer(Modifier.width(3.dp)); Icon(Icons.Rounded.Verified, "Verified seller", tint = Mk.Brand, modifier = Modifier.size(14.dp)) }
+        if (verified) { Spacer(Modifier.width(3.dp)); Icon(Icons.Rounded.Verified, "Verified seller", tint = Mk.Success, modifier = Modifier.size(14.dp)) }
         ratingText(rating, ratingCount)?.let {
             Text("  ·  ", style = MkType.Caption, color = Mk.Ink3)
             Text(it, style = MkType.Caption, color = Mk.Star, maxLines = 1)
