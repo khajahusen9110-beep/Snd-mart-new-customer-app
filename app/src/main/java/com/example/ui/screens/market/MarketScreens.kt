@@ -5,6 +5,7 @@ import android.widget.VideoView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.*
 import android.app.Activity
@@ -85,7 +87,10 @@ internal fun Notice(text: String, error: Boolean = true) {
 internal data class Fix(val lat: Double, val lng: Double, val mock: Boolean)
 
 @Composable
-private fun ListingCard(l: MarketListing, onClick: () -> Unit) {
+private fun ListingCard(
+    l: MarketListing, fav: Boolean = false, compared: Boolean? = null,
+    onFav: (() -> Unit)? = null, onCompare: (() -> Unit)? = null, onClick: () -> Unit,
+) {
     val temp = remember(l) { trustTemperature(l) }
     Card(
         onClick = onClick, shape = RoundedCornerShape(20.dp),
@@ -95,7 +100,13 @@ private fun ListingCard(l: MarketListing, onClick: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(170.dp).background(Brush.linearGradient(listOf(Color(0xFFE9E5FF), Color(0xFFF4F1FF))))) {
             if (l.coverUrl != null) AsyncImage(l.coverUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color(0x99000000)))))
-            if (l.sellerVerified) RadarVerifiedTag(Modifier.align(Alignment.TopStart).padding(10.dp))
+            Column(Modifier.align(Alignment.TopStart).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (l.sellerVerified) RadarVerifiedTag()
+                if (l.featured) Surface(color = FxGold, shape = RoundedCornerShape(50)) {
+                    Text("⭐ Featured", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color(0xFF3B2300), modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+            }
+            if (onFav != null) HeartButton(fav, onFav, Modifier.align(Alignment.BottomEnd), light = true)
             l.distanceKm?.let {
                 Surface(color = Color(0xE6FFFFFF), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)) {
                     Text("📍 $it km", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827), modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
@@ -118,9 +129,11 @@ private fun ListingCard(l: MarketListing, onClick: () -> Unit) {
                     (l.sellerName ?: "Seller") + if (l.sellerVerified) " ✓" else "",
                     fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF374151), maxLines = 1, modifier = Modifier.weight(1f),
                 )
+                ratingText(l.rating, l.ratingCount)?.let { Text(it + "  ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309)) }
                 TrustTempChip(temp)
             }
             BadgeRow(l.badges)
+            if (onCompare != null && compared != null) FilterChip(selected = compared, onClick = onCompare, label = { Text(if (compared) "Added to compare" else "Compare") })
             GoldKeyUnlock(Modifier.fillMaxWidth(), onClick)
         }
     }
@@ -142,8 +155,18 @@ fun MarketScreen(
     onOpenListing: (String) -> Unit,
     onSell: () -> Unit,
     onOffers: () -> Unit,
+    onSaved: () -> Unit = {},
+    onMap: () -> Unit = {},
+    onDashboard: () -> Unit = {},
+    /** Opens the compare screen with "id~distance" entries (2 or 3 posts). */
+    onCompare: (List<String>) -> Unit = {},
+    onRequireLogin: () -> Unit = {},
 ) {
     val city by sessionManager.selectedCity.collectAsState()
+    val userIdNow by sessionManager.userId.collectAsState()
+    val favs = rememberFavorites(userIdNow != null)
+    var compareIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    var savedNote by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var settings by remember { mutableStateOf<MarketSettings?>(null) }
@@ -261,6 +284,29 @@ fun MarketScreen(
                 }
             }
             val filtering = catId != null || searchText.isNotBlank()
+            item {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(onClick = { if (userIdNow == null) onRequireLogin() else onSaved() }, label = { Text("♥ Saved") })
+                    AssistChip(onClick = onMap, label = { Text("📍 City map") })
+                    AssistChip(onClick = { if (userIdNow == null) onRequireLogin() else onDashboard() }, label = { Text("📊 My dashboard") })
+                    if (filtering) AssistChip(
+                        onClick = {
+                            if (userIdNow == null) onRequireLogin() else scope.launch {
+                                val cid = city?.id ?: return@launch
+                                MarketRepository.saveSearch(cid, catId, searchText, null, listOfNotNull(cats.firstOrNull { it.id == catId }?.name, searchText.takeIf { it.isNotBlank() }).joinToString(" · "))
+                                    .onSuccess { savedNote = "Done. We will notify you when a new post matches." }
+                                    .onFailure { savedNote = if (it.message?.contains("SAVED_LIMIT") == true) "You can keep 10 alerts. Remove one in Saved." else it.message }
+                            }
+                        },
+                        label = { Text("🔔 Alert me") },
+                    )
+                    if (compareIds.size >= 2) AssistChip(
+                        onClick = { onCompare(compareIds.map { id -> id + "~" + (items.firstOrNull { it.id == id }?.distanceKm ?: "") }) },
+                        label = { Text("⚖ Compare (${compareIds.size})", fontWeight = FontWeight.Bold) },
+                    )
+                }
+            }
+            savedNote?.let { n -> item { Box(Modifier.padding(horizontal = 12.dp)) { Notice(n, error = false) } } }
             val top = items.sortedWith(compareByDescending<MarketListing> { trustTemperature(it).value }.thenBy { it.distanceKm ?: 1e9 }).take(8)
             val showTop = !filtering && !showAll && items.isNotEmpty() && !loading
             if (showTop) {
@@ -296,7 +342,15 @@ fun MarketScreen(
             when {
                 loading -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
                 items.isEmpty() -> item { Text("Nothing here yet. Be the first to post!", color = Color(0xFF6B7280), modifier = Modifier.padding(24.dp)) }
-                else -> items(rest, key = { it.id }) { l -> Box(Modifier.padding(horizontal = 12.dp)) { ListingCard(l) { onOpenListing(l.id) } } }
+                else -> items(rest, key = { it.id }) { l ->
+                    Box(Modifier.padding(horizontal = 12.dp)) {
+                        ListingCard(
+                            l, fav = favs.has(l.id), compared = l.id in compareIds,
+                            onFav = { if (userIdNow == null) onRequireLogin() else favs.toggle(l.id) },
+                            onCompare = { compareIds = if (l.id in compareIds) compareIds - l.id else if (compareIds.size < 3) compareIds + l.id else compareIds },
+                        ) { onOpenListing(l.id) }
+                    }
+                }
             }
         }
     }
@@ -368,9 +422,15 @@ fun MarketDetailScreen(
     var showReport by remember { mutableStateOf(false) }
     var showVideo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    val favs = rememberFavorites(userId != null)
+    var showSellerReport by remember { mutableStateOf(false) }
+    var confirmBlock by remember { mutableStateOf(false) }
+    var translated by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    var showTranslated by remember { mutableStateOf(false) }
 
     LaunchedEffect(listingId) {
         MarketRepository.detail(listingId).onSuccess { detail = it }.onFailure { error = it.message }
+        MarketRepository.trackView(listingId, deviceHash(context))
     }
     val d = detail
     val mine = d != null && d.sellerId == userId
@@ -380,6 +440,12 @@ fun MarketDetailScreen(
             TopAppBar(
                 title = { Text("Listing", fontWeight = FontWeight.ExtraBold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = {
+                    if (d != null) {
+                        IconButton(onClick = { shareListing(context, d.listing.id, d.listing.title, d.listing.price, d.listing.period) }) { Icon(Icons.Default.Share, "Share", tint = Color.White) }
+                        if (!mine) HeartButton(favs.has(d.listing.id), { if (userId == null) onRequireLogin() else favs.toggle(d.listing.id) { error = it } }, light = true)
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = FxNight, titleContentColor = Color.White, navigationIconContentColor = Color.White),
             )
         },
@@ -422,7 +488,10 @@ fun MarketDetailScreen(
                     }
                 }
             }
-            Text(d.listing.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            if (d.listing.featured) Surface(color = FxGold, shape = RoundedCornerShape(50)) {
+                Text("⭐ Featured", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color(0xFF3B2300), modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
+            }
+            Text(if (showTranslated) translated?.first ?: d.listing.title else d.listing.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             Text(rupees(d.listing.price, d.listing.period), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = MarketGreen)
             if (d.deposit != null && d.deposit > 0) Text("Deposit: ${rupees(d.deposit)}", fontSize = 14.sp)
             Text(listOfNotNull(d.listing.categoryName, d.listing.locality, d.listing.condition?.replace('_', ' ')).joinToString(" · "), color = Color(0xFF6B7280), fontSize = 13.sp)
@@ -430,7 +499,20 @@ fun MarketDetailScreen(
             BadgeRow(d.badges)
             if (!mine && d.listing.status == "live") GoldKeyUnlock(Modifier.fillMaxWidth()) { if (userId == null) onRequireLogin() else showSafety = true }
             if (d.listing.needsConfirmation) Notice("The seller has not confirmed lately that this is still available. Ask before you go.", error = false)
-            d.description?.let { Text(it, fontSize = 15.sp) }
+            d.description?.let { Text(if (showTranslated) translated?.second ?: it else it, fontSize = 15.sp) }
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    if (translated != null) { showTranslated = !showTranslated; return@TextButton }
+                    busy = true
+                    scope.launch {
+                        MarketRepository.translate(d.listing.title, d.description, if (isKannada(d.listing.title + d.description.orEmpty())) "en" else "kn")
+                            .onSuccess { translated = it; showTranslated = true; error = null }
+                            .onFailure { error = it.message }
+                        busy = false
+                    }
+                },
+            ) { Text(if (showTranslated) "Show original" else if (isKannada(d.listing.title + d.description.orEmpty())) "🌐 Translate to English" else "🌐 ಕನ್ನಡದಲ್ಲಿ ನೋಡಿ (Kannada)") }
             if (d.attributes.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     d.attributes.forEach { (k, v) ->
@@ -459,6 +541,7 @@ fun MarketDetailScreen(
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Seller", fontWeight = FontWeight.Bold)
                     Text((d.listing.sellerName ?: "Seller") + if (d.listing.sellerVerified) "  ✓ Verified by Sndmart" else "")
+                    Text(ratingText(d.sellerRating, d.sellerRatingCount)?.let { "$it from buyers" } ?: "No ratings yet", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFB45309))
                     Text("🔒 The seller's WhatsApp number is hidden. It opens only after the seller accepts your offer.", fontSize = 12.sp, color = Color(0xFF6B7280))
                     Text("Never pay any advance before you see the place and meet the seller. Sndmart never asks for OTP or UPI PIN.", fontSize = 12.sp, color = Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
                 }
@@ -474,7 +557,11 @@ fun MarketDetailScreen(
             if (mine) {
                 Text("This is your listing.", color = Color(0xFF6B7280))
             } else if (userId != null) {
-                TextButton(onClick = { showReport = true }) { Text("Report this listing", color = Color(0xFFB3261E)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { showReport = true }) { Text("Report listing", color = Color(0xFFB3261E)) }
+                    TextButton(onClick = { showSellerReport = true }) { Text("Report seller", color = Color(0xFFB3261E)) }
+                    TextButton(onClick = { confirmBlock = true }) { Text("Block seller", color = Color(0xFF6B7280)) }
+                }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -494,6 +581,29 @@ fun MarketDetailScreen(
             busy = false
         }
     }
+    if (showSellerReport && d != null) SellerReportDialog(busy, onDismiss = { showSellerReport = false }) { reason, note ->
+        busy = true
+        scope.launch {
+            MarketRepository.reportSeller(d.sellerId, reason, note)
+                .onSuccess { info = "Thank you. We will look at this seller."; error = null }
+                .onFailure { error = it.message }
+            showSellerReport = false; busy = false
+        }
+    }
+    if (confirmBlock && d != null) AlertDialog(
+        onDismissRequest = { confirmBlock = false },
+        title = { Text("Block this seller?") },
+        text = { Text("You will not see this seller's posts any more, and they cannot send you offers. You can undo this later.") },
+        confirmButton = {
+            Button(onClick = {
+                confirmBlock = false
+                scope.launch {
+                    MarketRepository.blockSeller(d.sellerId).onSuccess { info = "Seller blocked."; error = null; onBack() }.onFailure { error = it.message }
+                }
+            }) { Text("Block") }
+        },
+        dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text("Cancel") } },
+    )
     if (showReport && d != null) ReportDialog(busy, onDismiss = { showReport = false }) { reason, note ->
         busy = true
         scope.launch {
@@ -570,6 +680,7 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
     // the offer that waits for the buyer to read the safety words (and the fee, if the City Admin switched it on)
     var safetyFor by remember { mutableStateOf<Pair<MarketOffer, MarketUnlock>?>(null) }
     var payBusy by remember { mutableStateOf(false) }
+    var rateFor by remember { mutableStateOf<MarketOffer?>(null) }
     // the offer being paid in Razorpay right now (offer id, Razorpay order id)
     var paying by remember { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -683,6 +794,7 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
                                 colors = ButtonDefaults.buttonColors(containerColor = MarketGreen),
                             ) { Text(if (payBusy) "Please wait..." else if (o.sellerSide) "💬 WhatsApp the buyer" else "💬 WhatsApp the seller", fontWeight = FontWeight.Bold) }
                             if (shown != null) Text("Number: $shown", fontWeight = FontWeight.Bold)
+                            if (!o.sellerSide) TextButton(onClick = { rateFor = o }) { Text("★ Rate this seller") }
                         }
                     }
                 }
@@ -698,6 +810,14 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
             onAgree = { safetyFor = null; if (fee != null) startPay(o) else reveal(o) },
             onDismiss = { safetyFor = null },
         )
+    }
+    rateFor?.let { o ->
+        RateDialog(payBusy, onDismiss = { rateFor = null }) { stars, note ->
+            rateFor = null
+            scope.launch {
+                MarketRepository.rateSeller(o.id, stars, note).onSuccess { message = "Thank you for rating."; error = null }.onFailure { error = it.message }
+            }
+        }
     }
     counterFor?.let { o ->
         var amt by remember { mutableStateOf("") }

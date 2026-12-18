@@ -110,6 +110,12 @@ sealed class Screen(val route: String, val title: String) {
     object MarketSell : Screen("market_sell", "Sell")
     object MarketPost : Screen("market_post", "New listing")
     object MarketOffers : Screen("market_offers", "My offers")
+    object MarketSaved : Screen("market_saved", "Saved")
+    object MarketDashboard : Screen("market_dashboard", "My dashboard")
+    object MarketMap : Screen("market_map", "City map")
+    object MarketCompare : Screen("market_compare/{items}", "Compare") {
+        fun createRoute(items: List<String>) = "market_compare/" + android.net.Uri.encode(items.joinToString(","))
+    }
 }
 
 class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
@@ -580,7 +586,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val name = openScreenName ?: return@LaunchedEffect
                     if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
                     try {
-                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_sell" -> Screen.MarketSell.route; else -> Screen.Helper.route })
+                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_sell" -> Screen.MarketSell.route; "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
@@ -982,7 +988,64 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
                                     onSell = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.route) else navController.navigate(Screen.Auth.route) },
-                                    onOffers = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketOffers.route) else navController.navigate(Screen.Auth.route) }
+                                    onOffers = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketOffers.route) else navController.navigate(Screen.Auth.route) },
+                                    onSaved = { navController.navigate(Screen.MarketSaved.route) },
+                                    onMap = { navController.navigate(Screen.MarketMap.route) },
+                                    onDashboard = { navController.navigate(Screen.MarketDashboard.route) },
+                                    onCompare = { navController.navigate(Screen.MarketCompare.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+                            composable(Screen.MarketSaved.route) {
+                                com.example.ui.screens.market.MarketSavedScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+                            composable(Screen.MarketDashboard.route) {
+                                com.example.ui.screens.market.MarketDashboardScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+                            composable(
+                                Screen.MarketCompare.route,
+                                arguments = listOf(androidx.navigation.navArgument("items") { type = androidx.navigation.NavType.StringType })
+                            ) { entry ->
+                                val parts = entry.arguments?.getString("items").orEmpty().split(",").filter { it.isNotBlank() }.map { it.split("~") }
+                                com.example.ui.screens.market.MarketCompareScreen(
+                                    ids = parts.map { it[0] },
+                                    distances = parts.mapNotNull { p -> p.getOrNull(1)?.toDoubleOrNull()?.let { p[0] to it } }.toMap(),
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) }
+                                )
+                            }
+                            composable(Screen.MarketMap.route) {
+                                com.example.ui.screens.market.MarketMapScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    mapSlot = { pins, cLat, cLng ->
+                                        val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(cLat, cLng), 13f)
+                                        val mapProvider = com.example.data.maps.rememberMapProviderState(repository)
+                                        com.example.ui.components.map.SndmartMap(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            state = mapState,
+                                            mapProviderState = mapProvider,
+                                            markers = pins.map {
+                                                com.example.ui.components.map.SndmartMarker(
+                                                    id = it.id, position = com.example.ui.components.map.GeoLatLng(it.lat, it.lng), title = it.title, snippet = it.snippet,
+                                                    tint = if (it.featured) com.example.ui.components.map.MarkerTint.ORANGE else com.example.ui.components.map.MarkerTint.RED,
+                                                )
+                                            },
+                                            myLocationEnabled = true,
+                                            testTag = "market_city_map",
+                                        )
+                                    }
                                 )
                             }
                             composable(
@@ -1021,7 +1084,23 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 com.example.ui.screens.market.MarketPostScreen(
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
-                                    onPosted = { navController.popBackStack() }
+                                    onPosted = { navController.popBackStack() },
+                                    pinSlot = { lat, lng, onPick ->
+                                        val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
+                                        val mapProvider = com.example.data.maps.rememberMapProviderState(repository)
+                                        com.example.ui.components.map.SndmartMap(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            state = mapState,
+                                            mapProviderState = mapProvider,
+                                            markers = listOf(com.example.ui.components.map.SndmartMarker(
+                                                id = "pin", position = com.example.ui.components.map.GeoLatLng(lat, lng), title = "The item is here", draggable = true,
+                                                onDragEnd = { onPick(it.lat, it.lng) },
+                                            )),
+                                            onMapClick = { onPick(it.lat, it.lng) },
+                                            myLocationEnabled = true,
+                                            testTag = "market_pin_map",
+                                        )
+                                    }
                                 )
                             }
                             composable(Screen.MarketOffers.route) {

@@ -54,4 +54,22 @@ class MarketPhotoTest {
     assertEquals(300, back.width)
     assertTrue(out.size < 5_000)
   }
+
+  @Test fun the_fingerprint_survives_shrinking_but_differs_for_another_picture() {
+    val big = photoLike(2000, 1500)
+    val a = fitBitmap(big, 200_000)
+    val shrunk = fitBitmap(big, MARKET_PHOTO_MAX_BYTES)
+    val other = fitBitmap(Bitmap.createBitmap(1500, 1500, Bitmap.Config.ARGB_8888).also { bm ->
+      val c = Canvas(bm); val p = Paint()
+      p.shader = LinearGradient(0f, 1500f, 1500f, 0f, Color.rgb(200, 30, 30), Color.rgb(20, 220, 90), Shader.TileMode.CLAMP)
+      c.drawRect(0f, 0f, 1500f, 1500f, p)
+      p.shader = null; p.color = Color.WHITE; c.drawCircle(300f, 1200f, 250f, p)
+    }, 200_000)
+    val ha = kotlinx.coroutines.runBlocking { com.example.util.perceptualHash(a) }!!
+    val hs = kotlinx.coroutines.runBlocking { com.example.util.perceptualHash(shrunk) }!!
+    val ho = kotlinx.coroutines.runBlocking { com.example.util.perceptualHash(other) }!!
+    println("HAMMING same=${com.example.util.hamming(ha, hs)} different=${com.example.util.hamming(ha, ho)}")
+    assertTrue("same picture, distance ${com.example.util.hamming(ha, hs)}", com.example.util.hamming(ha, hs) <= 6)
+    assertTrue("other picture, distance ${com.example.util.hamming(ha, ho)}", com.example.util.hamming(ha, ho) > 6)
+  }
 }

@@ -153,9 +153,9 @@ class MarketScreenshotTest {
   @Test fun d_report() {
     rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
-    pump("Report this listing")
+    pump("Report listing")
     rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange, androidx.compose.ui.semantics.ScrollAxisRange({ 0f }, { 0f })).let { androidx.compose.ui.test.SemanticsMatcher("vertical scroll") { n -> n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange) } }).performTouchInput { swipeUp() }; rule.mainClock.advanceTimeBy(700)
-    rule.onNodeWithText("Report this listing").performClick(); rule.mainClock.advanceTimeBy(700); shot("5_report")
+    rule.onNodeWithText("Report listing").performClick(); rule.mainClock.advanceTimeBy(700); shot("5_report")
   }
   @Test fun e_offers() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }

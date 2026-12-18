@@ -27,7 +27,19 @@ data class MarketSettings(
     val bannerSubtitle: String? = null,
     /** The buyer pays this fee (UPI) before the seller's WhatsApp opens. Set by the City Admin; 0 / off = free. */
     val unlockFee: Double = 0.0,
+    /** A seller can pay this to show a post at the top for [boostDays] days. */
+    val boostEnabled: Boolean = false,
+    val boostPrice: Double = 0.0,
+    val boostDays: Int = 7,
 )
+
+/** One row of the seller dashboard. */
+data class MarketStat(
+    val listingId: String, val title: String, val status: String, val price: Double, val featured: Boolean,
+    val viewsTotal: Long, val views7d: Long, val favourites: Long, val offers: Long, val offersPending: Long,
+)
+
+data class MarketSaved(val id: String, val label: String, val cityId: String, val categoryId: String?, val query: String?, val maxPrice: Double?)
 
 /** What the server says about the fee for one accepted offer. */
 data class MarketUnlock(val required: Boolean, val amount: Double, val paid: Boolean)
@@ -52,6 +64,11 @@ data class MarketListing(
     val badges: List<String>,
     val needsConfirmation: Boolean,
     val status: String = "live",
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val featured: Boolean = false,
+    val rating: Double? = null,
+    val ratingCount: Int = 0,
 )
 
 data class MarketDetail(
@@ -67,6 +84,8 @@ data class MarketDetail(
     val history: List<String>,
     val badges: List<String>,
     val lastConfirmedAt: String?,
+    val sellerRating: Double? = null,
+    val sellerRatingCount: Int = 0,
 )
 
 data class MarketSeller(val status: String, val displayName: String, val rejectionReason: String?)
@@ -165,8 +184,16 @@ object MarketRepository {
 
     suspend fun settings(cityId: String): Result<MarketSettings> {
         // Works even before the "home & unlock" SQL has been run (then there is no banner text and no fee).
-        val full = get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km,banner_title,banner_subtitle,contact_unlock_enabled,contact_unlock_amount")
+        val full = get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km,banner_title,banner_subtitle,contact_unlock_enabled,contact_unlock_amount,boost_enabled,boost_price,boost_days")
         if (full.isSuccess) return full.map { a ->
+            val o = a.optJSONObject(0)
+            val fee = if (o?.optBoolean("contact_unlock_enabled", false) == true) o.optDouble("contact_unlock_amount", 0.0) else 0.0
+            MarketSettings(o?.optBoolean("marketplace_enabled", false) ?: false, o?.optDouble("post_radius_km", 5.0) ?: 5.0, o?.str("banner_title"), o?.str("banner_subtitle"), if (fee.isNaN()) 0.0 else fee,
+                o?.optBoolean("boost_enabled", false) ?: false, (o?.optDouble("boost_price", 0.0) ?: 0.0).takeIf { !it.isNaN() } ?: 0.0, o?.optInt("boost_days", 7) ?: 7)
+        }
+        // before the "growth" SQL has been run there are no boost columns
+        val mid = get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km,banner_title,banner_subtitle,contact_unlock_enabled,contact_unlock_amount")
+        if (mid.isSuccess) return mid.map { a ->
             val o = a.optJSONObject(0)
             val fee = if (o?.optBoolean("contact_unlock_enabled", false) == true) o.optDouble("contact_unlock_amount", 0.0) else 0.0
             MarketSettings(o?.optBoolean("marketplace_enabled", false) ?: false, o?.optDouble("post_radius_km", 5.0) ?: 5.0, o?.str("banner_title"), o?.str("banner_subtitle"), if (fee.isNaN()) 0.0 else fee)
@@ -235,6 +262,8 @@ object MarketRepository {
                     coverUrl = if (path != null) publicUrl(o.optString("cover_bucket", "mp-listing-media"), path) else null,
                     hasVideo = o.optBoolean("has_video"), badges = parseBadges(o.optJSONArray("badges")),
                     needsConfirmation = o.optBoolean("needs_confirmation"),
+                    lat = o.dbl("lat"), lng = o.dbl("lng"), featured = o.optBoolean("featured"),
+                    rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
                 )
             }
             items to total
@@ -273,12 +302,15 @@ object MarketRepository {
                 categoryName = o.optJSONObject("mp_categories")?.optString("name_en").orEmpty(), sellerName = o.str("seller_name"),
                 sellerVerified = o.optBoolean("seller_verified"), distanceKm = null, coverUrl = photos.firstOrNull(),
                 hasVideo = video != null, badges = badges, needsConfirmation = o.optBoolean("needs_confirmation"),
-                status = o.optString("status", "live"),
+                status = o.optString("status", "live"), lat = o.dbl("lat"), lng = o.dbl("lng"),
+                featured = (o.str("featured_until") ?: "") > java.time.Instant.now().toString(),
+                rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
             )
             MarketDetail(
                 listing = base, description = o.str("description"), deposit = o.dbl("deposit"), sellerId = sellerId,
                 lat = o.optDouble("lat"), lng = o.optDouble("lng"), attributes = attrs, photos = photos, videoUrl = video,
                 history = history, badges = badges, lastConfirmedAt = o.str("last_confirmed_at"),
+                sellerRating = o.dbl("seller_rating"), sellerRatingCount = o.optInt("seller_rating_count"),
             )
         }
 
@@ -312,7 +344,21 @@ object MarketRepository {
         }
 
     private suspend fun pay(body: Map<String, Any?>, fallback: String) =
-        call(fallback, { api.marketUnlockPayment(body) }) { it }
+        call(fallback, { api.marketPayment(body) }) { it }
+
+    suspend fun createBoostOrder(listingId: String): Result<MarketPayOrder> =
+        pay(mapOf("action" to "create", "kind" to "boost", "listing_id" to listingId), "Could not start payment").map {
+            val o = JSONObject(it)
+            MarketPayOrder(o.getString("key_id"), o.getLong("amount"), o.optString("currency", "INR"), o.getString("razorpay_order_id"))
+        }
+
+    suspend fun verifyBoost(listingId: String, orderId: String, paymentId: String, signature: String): Result<Unit> =
+        pay(
+            mapOf("action" to "verify", "kind" to "boost", "listing_id" to listingId, "razorpay_order_id" to orderId, "razorpay_payment_id" to paymentId, "razorpay_signature" to signature),
+            "Could not confirm the payment",
+        ).map { }
+
+    suspend fun syncBoost(listingId: String) { pay(mapOf("action" to "sync", "kind" to "boost", "listing_id" to listingId), "sync") }
 
     suspend fun createUnlockOrder(offerId: String): Result<MarketPayOrder> =
         pay(mapOf("action" to "create", "offer_id" to offerId), "Could not start payment").map {
@@ -376,6 +422,86 @@ object MarketRepository {
             }
         }
 
+    // ----------------------------------------------------------------------------- growth: favourites, saved searches, blocks, rating, stats, AI
+
+    suspend fun favoriteIds(): Set<String> =
+        get("mp_favorites", "select" to "listing_id", "limit" to "500").map { a -> (0 until a.length()).map { a.getJSONObject(it).optString("listing_id") }.toSet() }.getOrDefault(emptySet())
+
+    suspend fun addFavorite(listingId: String) = insert("mp_favorites", mapOf("listing_id" to listingId))
+
+    suspend fun removeFavorite(listingId: String) =
+        call("Could not save", { api.mpDelete("mp_favorites", mapOf("listing_id" to "eq.$listingId")) }) { }
+
+    /** My saved posts, newest saved first. Sold or hidden posts stay in the list so the person sees why they are gone. */
+    suspend fun favorites(): Result<List<MarketListing>> =
+        get(
+            "mp_favorites",
+            "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat,lng,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
+            "order" to "created_at.desc", "limit" to "100",
+        ).map { a ->
+            (0 until a.length()).mapNotNull { a.getJSONObject(it).optJSONObject("mp_listings") }.map { parseOwnRow(it) }
+        }
+
+    suspend fun savedSearches(): Result<List<MarketSaved>> =
+        get("mp_saved_searches", "select" to "id,label,city_id,category_id,query,max_price", "order" to "created_at.desc", "limit" to "20").map { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                MarketSaved(o.getString("id"), o.str("label") ?: o.str("query") ?: "Saved search", o.getString("city_id"), o.str("category_id"), o.str("query"), o.dbl("max_price"))
+            }
+        }
+
+    suspend fun saveSearch(cityId: String, categoryId: String?, query: String?, maxPrice: Double?, label: String?) =
+        insert("mp_saved_searches", mapOf("city_id" to cityId, "category_id" to categoryId, "query" to query?.takeIf { it.isNotBlank() }, "max_price" to maxPrice, "label" to label?.takeIf { it.isNotBlank() }))
+
+    suspend fun deleteSavedSearch(id: String) = call("Could not save", { api.mpDelete("mp_saved_searches", mapOf("id" to "eq.$id")) }) { }
+
+    suspend fun blockSeller(sellerId: String) = insert("mp_user_blocks", mapOf("blocked_id" to sellerId))
+    suspend fun unblockSeller(sellerId: String) = call("Could not save", { api.mpDelete("mp_user_blocks", mapOf("blocked_id" to "eq.$sellerId")) }) { }
+
+    suspend fun reportSeller(sellerId: String, reason: String, note: String?) =
+        insert("mp_seller_reports", mapOf("seller_id" to sellerId, "reason" to reason, "note" to note?.takeIf { it.isNotBlank() }))
+
+    suspend fun rateSeller(offerId: String, stars: Int, comment: String?) =
+        rpc("mp_rate_seller", "p_offer_id" to offerId, "p_stars" to stars, "p_comment" to comment?.takeIf { it.isNotBlank() }).map { }
+
+    /** Counted once per person (or phone) per day by the server. Never fails the screen. */
+    suspend fun trackView(listingId: String, deviceHash: String?) { rpc("mp_track_view", "p_listing_id" to listingId, "p_device" to deviceHash) }
+
+    suspend fun sellerStats(): Result<List<MarketStat>> =
+        rpc("mp_seller_stats").map { raw ->
+            val a = JSONArray(raw)
+            (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                MarketStat(
+                    o.getString("listing_id"), o.optString("title"), o.optString("status"), o.optDouble("price"),
+                    (o.str("featured_until") ?: "") > java.time.Instant.now().toString(),
+                    o.optLong("views_total"), o.optLong("views_7d"), o.optLong("favourites"), o.optLong("offers_total"), o.optLong("offers_pending"),
+                )
+            }
+        }
+
+    /** Kannada <-> English for a post. Returns the translated title and description. */
+    suspend fun translate(title: String, description: String?, target: String): Result<Pair<String, String?>> =
+        call("Could not translate", { api.marketAi(mapOf("action" to "translate", "title" to title, "description" to description, "target" to target)) }) {
+            val o = JSONObject(it)
+            o.optString("title", title) to o.str("description")
+        }
+
+    /** The server asks AI about a freshly posted listing; a risky one moves to the City Admin's review. Never fails the post. */
+    suspend fun scamCheck(listingId: String) { call("check", { api.marketAi(mapOf("action" to "scam_check", "listing_id" to listingId)) }) { } }
+
+    private fun parseOwnRow(o: JSONObject): MarketListing {
+        val m = o.optJSONArray("mp_listing_media") ?: JSONArray()
+        val cover = (0 until m.length()).map { m.getJSONObject(it) }.filter { it.optString("kind") == "photo" }.minByOrNull { it.optInt("sort_order") }
+        return MarketListing(
+            id = o.getString("id"), title = o.optString("title"), price = o.optDouble("price"), period = o.optString("price_period", "once"),
+            condition = null, locality = o.str("locality"), categoryName = o.optJSONObject("mp_categories")?.optString("name_en").orEmpty(),
+            sellerName = o.str("seller_name"), sellerVerified = o.optBoolean("seller_verified"), distanceKm = null,
+            coverUrl = cover?.let { publicUrl(it.optString("storage_bucket"), it.optString("storage_path")) }, hasVideo = false,
+            badges = emptyList(), needsConfirmation = o.optBoolean("needs_confirmation"), status = o.optString("status"),
+            lat = o.dbl("lat"), lng = o.dbl("lng"), featured = (o.str("featured_until") ?: "") > java.time.Instant.now().toString(),
+            rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
+        )
+    }
+
     suspend fun markSold(id: String) = rpc("mp_mark_sold", "p_listing_id" to id).map { }
     suspend fun confirmAvailable(id: String) = rpc("mp_confirm_available", "p_listing_id" to id).map { }
 
@@ -392,10 +518,11 @@ object MarketRepository {
             "p_device_hash" to deviceHash, "p_mock_location" to mockLocation,
         ).map { it.trim().trim('"') }
 
-    suspend fun addMedia(listingId: String, kind: String, bucket: String, path: String, order: Int, sha: String?, size: Long): Result<Unit> =
+    suspend fun addMedia(listingId: String, kind: String, bucket: String, path: String, order: Int, sha: String?, size: Long, phash: Long? = null): Result<Unit> =
         insert(
             "mp_listing_media",
-            mapOf("listing_id" to listingId, "kind" to kind, "storage_bucket" to bucket, "storage_path" to path, "sort_order" to order, "sha256" to sha, "size_bytes" to size),
+            mapOf("listing_id" to listingId, "kind" to kind, "storage_bucket" to bucket, "storage_path" to path, "sort_order" to order, "sha256" to sha, "size_bytes" to size)
+                .let { if (phash != null) it + ("phash" to phash) else it },
         )
 
     /** Returns the final status the server chose: live (checked automatically) or pending_review (the City Admin checks first). */

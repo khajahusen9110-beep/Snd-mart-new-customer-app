@@ -41,6 +41,10 @@ import com.example.util.compressMarketPhoto
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import com.example.util.perceptualHash
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import java.io.File
 import java.util.UUID
 
@@ -73,7 +77,7 @@ private fun newCacheFile(context: Context, ext: String): Pair<File, Uri> {
     return f to FileProvider.getUriForFile(context, "${context.packageName}.marketfiles", f)
 }
 
-private fun deviceHash(context: Context): String {
+internal fun deviceHash(context: Context): String {
     val id = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
     return MarketRepository.sha256("sndmart-mp:$id".toByteArray())
 }
@@ -237,7 +241,11 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onPosted: () -> Unit) {
+fun MarketPostScreen(
+    sessionManager: UserSessionManager, onBack: () -> Unit, onPosted: () -> Unit,
+    /** Draws a map where the seller can tap to move the item's pin (the app passes its normal map; tests pass nothing). */
+    pinSlot: @Composable (lat: Double, lng: Double, onPick: (Double, Double) -> Unit) -> Unit = { _, _, _ -> },
+) {
     val userId by sessionManager.userId.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -263,8 +271,18 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
     var step by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
+    // where the phone is, and where the item really is (the seller can move the pin, but only a few km from the phone)
+    val city by sessionManager.selectedCity.collectAsState()
+    var deviceFix by remember { mutableStateOf<Fix?>(null) }
+    var pin by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var showPinMap by remember { mutableStateOf(false) }
+    var radiusKm by remember { mutableStateOf(5.0) }
 
     LaunchedEffect(Unit) { MarketRepository.categories().onSuccess { cats = it } }
+    LaunchedEffect(city?.id) {
+        city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm } }
+        deviceFix = currentFix(context)
+    }
     LaunchedEffect(catId) {
         values.clear(); fields = emptyList()
         catId?.let { id -> MarketRepository.fields(id).onSuccess { fields = it } }
@@ -275,6 +293,11 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
     val isItem = cat?.kind == "item"
     val isRent = cat?.kind == "property"
     val isJob = cat?.kind == "job"
+    // Plots, land and other things that are sold (not rented): one price, no deposit, no "per month"
+    val isSale = cat != null && listOf("sale", "plot", "land").any { cat.name.contains(it, ignoreCase = true) }
+    val pinAt = pin ?: deviceFix?.let { it.lat to it.lng }
+    val pinKm = if (pinAt != null && deviceFix != null) distanceKm(deviceFix!!.lat, deviceFix!!.lng, pinAt.first, pinAt.second) else null
+    val pinTooFar = pinKm != null && pinKm > radiusKm
     // Property and items: 2 photos and an explain video. Jobs: 1 photo, video optional.
     val minPhotos = if (isJob) 1 else 2
 
@@ -294,7 +317,7 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
     }
 
     val requiredOk = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() }
-    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && selfie != null && (isJob || videoFile != null) && requiredOk
+    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && selfie != null && (isJob || videoFile != null) && requiredOk && !pinTooFar
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("New listing") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
@@ -326,10 +349,10 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
                     price, { price = it.filter(Char::isDigit).take(9) }, label = { Text(if (isRent) "Rent (₹)" else "Price / salary (₹)") },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
-                if (cat?.kind == "rent" || cat?.kind == "job") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!isSale && (cat?.kind == "rent" || cat?.kind == "job")) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("month" to "Per month", "day" to "Per day", "once" to "One time").forEach { (k, v) -> FilterChip(selected = period == k, onClick = { period = k }, label = { Text(v) }) }
                 }
-                if (isRent) OutlinedTextField(
+                if (isRent && !isSale) OutlinedTextField(
                     deposit, { deposit = it.filter(Char::isDigit).take(9) }, label = { Text("Deposit (₹) - optional") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
@@ -340,6 +363,20 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
                     }
                 }
                 OutlinedTextField(locality, { locality = it.take(80) }, label = { Text("Area / street (example: Gandhi Nagar)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("📍 Item location pin", fontWeight = FontWeight.Bold)
+                        Text(
+                            if (pinAt == null) "Waiting for your phone location..." else "The pin is ${if (pinKm != null) "%.1f".format(pinKm) else "?"} km from you. Buyers see this place on the map.",
+                            fontSize = 13.sp, color = if (pinTooFar) Color(0xFFB3261E) else Color(0xFF4B5563),
+                        )
+                        if (pinTooFar) Text("The pin must be within ${radiusKm.toInt()} km of where you are standing. Move it closer.", fontSize = 12.sp, color = Color(0xFFB3261E), fontWeight = FontWeight.SemiBold)
+                        if (pinAt != null) OutlinedButton(onClick = { showPinMap = !showPinMap }, modifier = Modifier.fillMaxWidth()) { Text(if (showPinMap) "Close the map" else "Move the pin on the map") }
+                        if (showPinMap && pinAt != null) Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE5E7EB))) {
+                            pinSlot(pinAt.first, pinAt.second) { la, ln -> pin = la to ln }
+                        }
+                    }
+                }
                 fields.forEach { f ->
                     if (f.type == "select") {
                         Text(f.label + if (f.required) " *" else "", fontWeight = FontWeight.SemiBold)
@@ -383,13 +420,13 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
                             step = "Saving..."
                             val attrs = values.filterValues { it.isNotBlank() }.toMap()
                             val id = MarketRepository.createDraft(
-                                catId!!, title.trim(), desc.trim(), price.toDouble(), period, deposit.toDoubleOrNull(), condition,
-                                fix.lat, fix.lng, locality.trim().ifBlank { null }, attrs, fix.lat, fix.lng, deviceHash(context), fix.mock,
+                                catId!!, title.trim(), desc.trim(), price.toDouble(), if (isSale) "once" else period, if (isSale) null else deposit.toDoubleOrNull(), condition,
+                                pinAt?.first ?: fix.lat, pinAt?.second ?: fix.lng, locality.trim().ifBlank { null }, attrs, fix.lat, fix.lng, deviceHash(context), fix.mock,
                             ).getOrElse { return@launch fail(it.message) }
                             photos.forEachIndexed { i, b ->
                                 step = "Uploading photo ${i + 1} of ${photos.size}..."
                                 val p = MarketRepository.upload(uid, "mp-listing-media", b, "image/jpeg", "jpg").getOrElse { return@launch fail(it.message) }
-                                MarketRepository.addMedia(id, "photo", "mp-listing-media", p, i, MarketRepository.sha256(b), b.size.toLong()).getOrElse { return@launch fail(it.message) }
+                                MarketRepository.addMedia(id, "photo", "mp-listing-media", p, i, MarketRepository.sha256(b), b.size.toLong(), perceptualHash(b)).getOrElse { return@launch fail(it.message) }
                             }
                             step = "Uploading selfie..."
                             selfie!!.let { b ->
@@ -402,7 +439,17 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
                                 MarketRepository.addMedia(id, "video", "mp-listing-media", p, 0, null, f.length()).getOrElse { return@launch fail(it.message) }
                             }
                             step = "Posting..."
-                            MarketRepository.publish(id).onSuccess { result = it; busy = false }.onFailure { fail(it.message) }
+                            MarketRepository.publish(id).onSuccess { st ->
+                                result = st
+                                // the AI looks at the post once more; a risky one waits for the City Admin. This never blocks the post.
+                                if (st == "live") {
+                                    step = "Safety check..."
+                                    withTimeoutOrNull(8000) { MarketRepository.scamCheck(id) }
+                                    val now = MarketRepository.detail(id).getOrNull()?.listing?.status
+                                    if (now != null && now != "live") result = now
+                                }
+                                busy = false
+                            }.onFailure { fail(it.message) }
                         }
                     },
                 ) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp) else Text("Post listing", fontWeight = FontWeight.Bold) }
@@ -410,4 +457,13 @@ fun MarketPostScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onP
             }
         }
     }
+}
+
+
+/** Straight-line distance in km between two points. */
+internal fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+    val r = 6371.0
+    val dLat = Math.toRadians(lat2 - lat1); val dLng = Math.toRadians(lng2 - lng1)
+    val a = Math.sin(dLat / 2).let { it * it } + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.sin(dLng / 2).let { it * it }
+    return 2 * r * Math.asin(Math.sqrt(a))
 }

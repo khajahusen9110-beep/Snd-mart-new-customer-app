@@ -64,3 +64,32 @@ internal fun fitBitmap(src: Bitmap, maxBytes: Int): ByteArray {
     }
     return last
 }
+
+/**
+ * A "fingerprint" of a picture that stays almost the same when the picture is shrunk or re-saved (dHash, 64 bits).
+ * The server compares fingerprints to catch the same photo posted by two different sellers.
+ */
+internal suspend fun perceptualHash(jpeg: ByteArray): Long? = withContext(Dispatchers.Default) {
+    try {
+        val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return@withContext null
+        val small = Bitmap.createScaledBitmap(bmp, 9, 8, true)
+        val gray = IntArray(72) { i ->
+            val c = small.getPixel(i % 9, i / 9)
+            (((c shr 16) and 0xFF) * 299 + ((c shr 8) and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
+        }
+        dHash(gray)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** 9 x 8 grey values -> 64 bits: each bit says if a pixel is brighter than its right neighbour. */
+internal fun dHash(gray: IntArray): Long {
+    var h = 0L
+    for (y in 0 until 8) for (x in 0 until 8) {
+        h = (h shl 1) or (if (gray[y * 9 + x] > gray[y * 9 + x + 1]) 1L else 0L)
+    }
+    return h
+}
+
+internal fun hamming(a: Long, b: Long): Int = java.lang.Long.bitCount(a xor b)

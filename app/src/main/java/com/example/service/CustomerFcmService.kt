@@ -89,6 +89,8 @@ open class CustomerFcmService : FirebaseMessagingService() {
             pushType.startsWith("helper_") -> "helper"
             pushType.startsWith("store_quote") -> "quotes"
             pushType.startsWith("market_offer") -> "market_offers"
+            pushType.startsWith("market_alert") -> "market_saved"
+            pushType.startsWith("market_rating") -> "market_dashboard"
             pushType.startsWith("market_seller") || pushType.startsWith("market_listing") -> "market_sell"
             else -> null
         }
