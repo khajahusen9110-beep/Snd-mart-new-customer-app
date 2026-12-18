@@ -64,7 +64,10 @@ private val OFFERS = """[
 
 private val MINE = """[
  {"id":"m1","title":"Shop for rent, Main Road","price":9500,"price_period":"month","locality":"Main Road","status":"live","seller_name":"Me","seller_verified":true,"needs_confirmation":true,"mp_categories":{"name_en":"Shop for rent"},"mp_listing_media":[]},
- {"id":"m2","title":"Cook needed","price":9000,"price_period":"month","locality":"Gandhi Nagar","status":"pending_review","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Jobs"},"mp_listing_media":[]}]"""
+ {"id":"m2","title":"Cook needed","price":9000,"price_period":"month","locality":"Gandhi Nagar","status":"pending_review","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Jobs"},"mp_listing_media":[]},
+ {"id":"m3","title":"Room for rent near college","price":3000,"price_period":"month","locality":"College Road","status":"hidden","review_reason":"no_confirmation","seller_name":"Me","seller_verified":true,"needs_confirmation":true,"mp_categories":{"name_en":"PG & Rooms"},"mp_listing_media":[]},
+ {"id":"m4","title":"Office space, first floor","price":12000,"price_period":"month","locality":"Main Road","status":"hidden","review_reason":"auto_hidden_reports","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Shop for rent"},"mp_listing_media":[]},
+ {"id":"m5","title":"Delivery boy","price":10000,"price_period":"month","locality":"Gandhi Nagar","status":"rejected","review_reason":"Photo is not clear.","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Jobs"},"mp_listing_media":[]}]"""
 
 private val STATS = """[
  {"listing_id":"m1","title":"Shop for rent, Main Road","status":"live","price":9500,"featured_until":null,"views_total":146,"views_7d":38,"favourites":9,"offers_total":5,"offers_pending":2},
@@ -125,7 +128,16 @@ class MarketScreenshotTest {
   }
 
   private fun shot(name: String) = rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/market/$name.png")
-  private fun waitText(t: String) = rule.waitUntil(20_000) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+  // On every check: run what is waiting on the main thread, then move the test clock one frame. Without this a busy suite
+  // sometimes kept an old frame (loading boxes on screen while the data was already there).
+  private fun waitText(t: String) = try {
+    rule.waitUntil(20_000) {
+      androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+      org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+      rule.mainClock.advanceTimeByFrame()
+      rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
+  } catch (e: Throwable) { throw AssertionError("'$t' did not show. Screen:\n" + rule.onRoot(useUnmergedTree = true).printToString(maxDepth = 40), e) }
 
   @Test fun a_home_tabs() {
     rule.setContent { SndmartTheme { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Shops & Grocery", onGrocery = {}, onFood = {}, marketCityId = CITY, onMarket = {}) } }
@@ -189,6 +201,11 @@ class MarketScreenshotTest {
   @Test fun f_sell_home() {
     rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }
     waitText("Post a new listing"); rule.waitForIdle(); shot("7_sell_my_listings")
+    // the reported and the rejected post say why, and have no "Still available" button (checked on the screenshot)
+    rule.onNode(hasScrollToKeyAction()).performScrollToKey("m5"); rule.waitForIdle()
+    rule.onNodeWithText("Hidden while Sndmart checks reports from buyers. We will tell you.").assertExists()
+    rule.onNodeWithText("Not approved: Photo is not clear. Fix it and post again.").assertExists()
+    shot("7b_sell_hidden_rejected")
   }
   @Test fun g_become_seller() {
     sellerJson = "[]"

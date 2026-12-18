@@ -183,56 +183,60 @@ fun MarketCompareScreen(ids: List<String>, distances: Map<String, Double>, onBac
             Row(Modifier.padding(pad).padding(MkGutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 repeat(2) { Box(Modifier.weight(1f).height(320.dp).skeleton(MkShape.Lg)) }
             }
-            return@Scaffold
-        }
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        } else Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             error?.let { MkNotice(it, Tone.Danger) }
-            if (r.isEmpty()) { MkEmptyState(Icons.Outlined.CompareArrows, "Nothing to compare", "These posts are not available any more."); return@Column }
-            val cheapest = r.minOfOrNull { it.listing.price }
-            val nearest = r.mapNotNull { d -> distances[d.listing.id]?.let { d.listing.id to it } }.minByOrNull { it.second }?.first
-            MkCard(padding = 12.dp) {
-                // header: photo, title, price, best tags
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    r.forEach { d ->
-                        val l = d.listing
-                        Column(Modifier.weight(1f).clip(MkShape.Md).clickable(role = Role.Button, onClickLabel = "Open post") { onOpenListing(l.id) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ListingImage(d.photos.firstOrNull(), null, categoryIcon(l.categoryName), Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MkShape.Md))
-                            Text(l.title, style = MkType.Label, color = Mk.Ink, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(rupees(l.price, l.period), style = MkType.Title, color = if (l.price == cheapest && r.size > 1) Mk.Brand else Mk.Ink)
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.heightIn(min = 46.dp)) {
-                                if (l.price == cheapest && r.size > 1) MkTag("Lowest price", Tone.Brand)
-                                if (l.id == nearest && r.size > 1) MkTag("Nearest", Tone.Info)
-                            }
-                        }
-                    }
-                }
-                val temps = r.map { trustTemperature(it.listing.copy(badges = it.badges, hasVideo = it.videoUrl != null)) }
-                val lines = buildList {
-                    add("Deposit" to r.map { d -> d.deposit?.takeIf { it > 0 }?.let { rupees(it) } ?: "—" })
-                    add("Distance" to r.map { d -> distances[d.listing.id]?.let { "$it km" } ?: "—" })
-                    add("Place" to r.map { it.listing.locality ?: "—" })
-                    if (r.any { it.listing.condition != null }) add("Condition" to r.map { it.listing.condition?.replace('_', ' ') ?: "—" })
-                    add("Seller" to r.map { (it.listing.sellerName ?: "Seller") + if (it.listing.sellerVerified) " ✓" else "" })
-                    add("Rating" to r.map { ratingText(it.sellerRating, it.sellerRatingCount) ?: "New" })
-                    add("Trust" to temps.map { "${it.value}° ${it.label}" })
-                    add("Video" to r.map { if (it.videoUrl != null) "Yes" else "No" })
-                    r.flatMap { it.attributes.keys }.distinct().take(10).forEach { k ->
-                        add(attrLabel(k) to r.map { it.attributes[k] ?: "—" })
-                    }
-                }
-                lines.forEach { (label, values) ->
-                    MkDivider(Modifier.padding(vertical = 10.dp))
-                    Text(label, style = MkType.Caption, color = Mk.Ink3)
-                    Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        values.forEach { v -> Text(v, style = MkType.BodySm, color = Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)) }
-                    }
-                }
-            }
-            Text("Tap a photo to open the post and make an offer.", style = MkType.Caption, color = Mk.Ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            if (r.isEmpty()) MkEmptyState(Icons.Outlined.CompareArrows, "Nothing to compare", "These posts are not available any more.")
+            else CompareTable(r, distances, onOpenListing)
         }
     }
 }
+
+@Composable
+private fun CompareTable(r: List<MarketDetail>, distances: Map<String, Double>, onOpenListing: (String) -> Unit) {
+    val cheapest = r.minOfOrNull { it.listing.price }
+    val nearest = r.mapNotNull { d -> distances[d.listing.id]?.let { d.listing.id to it } }.minByOrNull { it.second }?.first
+    MkCard(padding = 12.dp) {
+        // header: photo, title, price, best tags
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            r.forEach { d ->
+                val l = d.listing
+                Column(Modifier.weight(1f).clip(MkShape.Md).clickable(role = Role.Button, onClickLabel = "Open post") { onOpenListing(l.id) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ListingImage(d.photos.firstOrNull(), null, categoryIcon(l.categoryName), Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MkShape.Md))
+                    Text(l.title, style = MkType.Label, color = Mk.Ink, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(rupees(l.price, l.period), style = MkType.Title, color = if (l.price == cheapest && r.size > 1) Mk.Brand else Mk.Ink)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.heightIn(min = 46.dp)) {
+                        if (l.price == cheapest && r.size > 1) MkTag("Lowest price", Tone.Brand)
+                        if (l.id == nearest && r.size > 1) MkTag("Nearest", Tone.Info)
+                    }
+                }
+            }
+        }
+        val temps = r.map { trustTemperature(it.listing.copy(badges = it.badges, hasVideo = it.videoUrl != null)) }
+        val lines = buildList {
+            add("Deposit" to r.map { d -> d.deposit?.takeIf { it > 0 }?.let { rupees(it) } ?: "—" })
+            add("Distance" to r.map { d -> distances[d.listing.id]?.let { "$it km" } ?: "—" })
+            add("Place" to r.map { it.listing.locality ?: "—" })
+            if (r.any { it.listing.condition != null }) add("Condition" to r.map { it.listing.condition?.replace('_', ' ') ?: "—" })
+            add("Seller" to r.map { (it.listing.sellerName ?: "Seller") + if (it.listing.sellerVerified) " ✓" else "" })
+            add("Rating" to r.map { ratingText(it.sellerRating, it.sellerRatingCount) ?: "New" })
+            add("Trust" to temps.map { "${it.value}° ${it.label}" })
+            add("Video" to r.map { if (it.videoUrl != null) "Yes" else "No" })
+            r.flatMap { it.attributes.keys }.distinct().take(10).forEach { k ->
+                add(attrLabel(k) to r.map { it.attributes[k] ?: "—" })
+            }
+        }
+        lines.forEach { (label, values) ->
+            MkDivider(Modifier.padding(vertical = 10.dp))
+            Text(label, style = MkType.Caption, color = Mk.Ink3)
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                values.forEach { v -> Text(v, style = MkType.BodySm, color = Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+    Text("Tap a photo to open the post and make an offer.", style = MkType.Caption, color = Mk.Ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+}
+
 
 // ------------------------------------------------------------------------------------------------ live city map
 

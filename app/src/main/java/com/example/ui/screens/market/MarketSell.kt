@@ -138,6 +138,25 @@ private fun MediaTile(icon: ImageVector, title: String, sub: String, done: Boole
     }
 }
 
+/** One plain line under a post in My listings: why it is hidden, why it was not approved, or what to do next. */
+private fun statusNoteFor(l: MarketListing): String? {
+    val reason = l.reviewReason?.trim()?.trimEnd('.')?.takeIf { it.isNotEmpty() }
+    return when (l.status) {
+        "live" -> if (l.needsConfirmation) "Is it still available? Tap 'Still available', or it will be hidden soon." else null
+        "pending_review" -> if (reason == "edited_by_seller") "Hidden for a short time while Sndmart checks your change." else "Sndmart is checking this post. It shows to buyers after that."
+        "hidden" -> when (reason) {
+            "no_confirmation" -> "Hidden because you did not confirm it. Tap 'Still available' to show it again."
+            "auto_hidden_reports" -> "Hidden while Sndmart checks reports from buyers. We will tell you."
+            "seller_blocked" -> "Hidden because your seller account is blocked."
+            null -> "Hidden by Sndmart. Contact support if you have a question."
+            else -> "Hidden by Sndmart: $reason. Contact support if you have a question."
+        }
+        "rejected" -> (if (reason != null) "Not approved: $reason. " else "Not approved. ") + "Fix it and post again."
+        "expired" -> "This post expired. Post it again to get offers."
+        else -> null
+    }
+}
+
 private fun statusTagFor(s: String): Pair<String, Tone> = when (s) {
     "draft" -> "Not posted yet" to Tone.Neutral
     "pending_review" -> "Being checked by Sndmart" to Tone.Warn
@@ -204,9 +223,10 @@ fun MarketSellScreen(
                                     MkTag(tag, tone)
                                 }
                             }
-                            if (l.status == "hidden") Text("Hidden. Tap 'Still available' to show it again.", style = MkType.Caption, color = Mk.Ink2, modifier = Modifier.padding(top = 8.dp))
-                            val canConfirm = l.needsConfirmation || l.status == "hidden"
-                            val canSell = l.status == "live" || l.status == "pending_review"
+                            statusNoteFor(l)?.let { Text(it, style = MkType.Caption, color = Mk.Ink2, modifier = Modifier.padding(top = 8.dp)) }
+                            // the server only takes "still available" for a live post, or one hidden because nobody confirmed it
+                            val canConfirm = (l.status == "live" && l.needsConfirmation) || (l.status == "hidden" && l.reviewReason == "no_confirmation")
+                            val canSell = l.status in setOf("live", "pending_review", "hidden")
                             if (canConfirm || canSell) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (canConfirm) MkSecondaryButton("Still available", {
                                     scope.launch { MarketRepository.confirmAvailable(l.id).onSuccess { reload++ }.onFailure { error = it.message } }

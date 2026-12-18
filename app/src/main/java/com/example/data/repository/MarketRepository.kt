@@ -69,6 +69,8 @@ data class MarketListing(
     val featured: Boolean = false,
     val rating: Double? = null,
     val ratingCount: Int = 0,
+    /** Why Sndmart hid or rejected it (only filled for the seller's own posts). */
+    val reviewReason: String? = null,
 )
 
 data class MarketDetail(
@@ -137,11 +139,28 @@ object MarketRepository {
         "PHOTOS_REQUIRED" to "Add at least 2 photos of the item (1 photo for a job).",
         "VIDEO_REQUIRED" to "Record a short video that explains the item.",
         "UNLOCK_PAYMENT_REQUIRED" to "Pay the small unlock fee to see the seller's number.",
+        "UNLOCK_NOT_REQUIRED" to "No fee is needed. Open the phone number from My offers.",
+        "OWN_LISTING" to "This is your own post.",
+        "ALREADY_ACCEPTED" to "Your offer is already accepted. Open My offers to see the number.",
+        "TOO_MANY_OFFERS" to "You already made 5 offers on this post. Wait for the seller to reply.",
+        "MAX_COUNTERS" to "No more counter offers. Accept or decline this offer.",
+        "OFFER_CLOSED" to "This offer is already closed.",
+        "OFFER_NOT_FOUND" to "This offer is not there any more.",
+        "LISTING_NOT_AVAILABLE" to "This post is not available any more.",
+        "LISTING_NOT_ACTIVE" to "This post is not live, so you cannot do this now.",
+        "LISTING_NOT_FOUND" to "This post is not there any more.",
+        "BLOCKED" to "You cannot send an offer on this post.",
+        "BOOST_NOT_AVAILABLE" to "Boost is not open in your city right now.",
+        "BAD_STARS" to "Pick 1 to 5 stars.",
+        "BAD_PATH" to "Upload did not finish. Please record it again.",
+        "CITY_NOT_FOUND" to "Pick your city first.",
+        "ORDER_MISMATCH" to "Payment did not match. If money was taken, contact Sndmart support.",
     )
 
     private fun friendly(raw: String, fallback: String, code: Int): String {
         val msg = runCatching { JSONObject(raw).optString("message") }.getOrNull().orEmpty()
-        ERRORS.entries.firstOrNull { msg.contains(it.key) }?.let { return it.value }
+        // whole code only: BLOCKED must not catch SELLER_BLOCKED or DEVICE_BLOCKED
+        ERRORS.entries.firstOrNull { Regex("""(?<![A-Z_])${it.key}(?![A-Z_])""").containsMatchIn(msg) }?.let { return it.value }
         if (msg.contains("duplicate key") || msg.contains("23505")) return "You already did this."
         return msg.takeIf { it.isNotBlank() && it.length < 140 && !msg.contains("violates") } ?: "$fallback (HTTP $code)"
     }
@@ -406,7 +425,7 @@ object MarketRepository {
 
     suspend fun myListings(userId: String): Result<List<MarketListing>> =
         get(
-            "mp_listings", "seller_id" to "eq.$userId", "select" to "id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order)",
+            "mp_listings", "seller_id" to "eq.$userId", "select" to "id,title,price,price_period,locality,status,review_reason,seller_name,seller_verified,needs_confirmation,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order)",
             "order" to "created_at.desc", "limit" to "60",
         ).map { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
@@ -418,6 +437,7 @@ object MarketRepository {
                     sellerName = o.str("seller_name"), sellerVerified = o.optBoolean("seller_verified"), distanceKm = null,
                     coverUrl = cover?.let { publicUrl(it.optString("storage_bucket"), it.optString("storage_path")) }, hasVideo = false,
                     badges = emptyList(), needsConfirmation = o.optBoolean("needs_confirmation"), status = o.optString("status"),
+                    reviewReason = o.str("review_reason"),
                 )
             }
         }
