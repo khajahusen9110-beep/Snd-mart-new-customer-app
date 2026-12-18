@@ -13,6 +13,9 @@ import com.example.ui.screens.market.*
 import com.example.ui.theme.SndmartTheme
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToIndex
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
@@ -124,19 +127,24 @@ class MarketScreenshotTest {
     rule.onNodeWithText("Property").performClick(); pump("1 BHK"); shot("2b_market_home_property_selected")
   }
   @Test fun c_detail() {
+    rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
-    waitText("Listing history"); rule.waitForIdle(); shot("3_listing_detail")
+    pump("Listing history"); shot("3_listing_detail")
+    rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange, androidx.compose.ui.semantics.ScrollAxisRange({ 0f }, { 0f })).let { androidx.compose.ui.test.SemanticsMatcher("vertical scroll") { n -> n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange) } }).performTouchInput { swipeUp() }; rule.mainClock.advanceTimeBy(700); shot("3b_listing_detail_bottom")
   }
   @Test fun c2_offer_dialog() {
-    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
-    waitText("Listing history"); rule.waitForIdle()
     rule.mainClock.autoAdvance = false
-    rule.onNodeWithText("Make an offer").performClick()
+    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
+    pump("Listing history")
+    rule.onAllNodesWithText("Make an offer", substring = true).onFirst().performClick()
     rule.mainClock.advanceTimeBy(600); shot("4_make_offer")
   }
   @Test fun d_report() {
+    rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
-    waitText("Report this listing"); rule.onNodeWithText("Report this listing").performClick(); rule.waitForIdle(); shot("5_report")
+    pump("Report this listing")
+    rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange, androidx.compose.ui.semantics.ScrollAxisRange({ 0f }, { 0f })).let { androidx.compose.ui.test.SemanticsMatcher("vertical scroll") { n -> n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange) } }).performTouchInput { swipeUp() }; rule.mainClock.advanceTimeBy(700)
+    rule.onNodeWithText("Report this listing").performClick(); rule.mainClock.advanceTimeBy(700); shot("5_report")
   }
   @Test fun e_offers() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }

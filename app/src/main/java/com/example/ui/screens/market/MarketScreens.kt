@@ -54,13 +54,15 @@ internal val BADGE_TEXT = mapOf(
     "sndmart_checked" to "Sndmart checked",
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BadgeRow(badges: List<String>) {
     if (badges.isEmpty()) return
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+    // FlowRow: if three badges do not fit on one line, the last one moves down instead of breaking its words.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
         badges.mapNotNull { BADGE_TEXT[it] }.take(3).forEach {
             Surface(shape = RoundedCornerShape(6.dp), color = MarketGreenBg) {
-                Text(it, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MarketGreen, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Text(it, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MarketGreen, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
     }
@@ -308,14 +310,20 @@ fun MarketDetailScreen(
     val mine = d != null && d.sellerId == userId
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Listing") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Listing", fontWeight = FontWeight.ExtraBold) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = FxNight, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+            )
+        },
         bottomBar = {
-            if (d != null && !mine && d.listing.status == "live") Surface(shadowElevation = 8.dp) {
+            if (d != null && !mine && d.listing.status == "live") Surface(color = FxNight, shadowElevation = 8.dp) {
                 Button(
                     onClick = { if (userId == null) onRequireLogin() else showOffer = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = MarketGreen),
-                    modifier = Modifier.fillMaxWidth().padding(12.dp).height(48.dp),
-                ) { Text("Make an offer", fontWeight = FontWeight.Bold) }
+                    colors = ButtonDefaults.buttonColors(containerColor = FxGold, contentColor = Color(0xFF3B2300)),
+                    modifier = Modifier.fillMaxWidth().padding(12.dp).height(50.dp).navigationBarsPadding(),
+                ) { Text("🔑  Make an offer", fontWeight = FontWeight.Black, fontSize = 16.sp) }
             }
         },
         containerColor = Color(0xFFF5F5F8),
@@ -327,20 +335,37 @@ fun MarketDetailScreen(
             return@Scaffold
         }
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (d.photos.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(d.photos) { u -> AsyncImage(u, null, contentScale = ContentScale.Crop, modifier = Modifier.height(220.dp).width(300.dp).clip(RoundedCornerShape(12.dp))) }
+            val temp = remember(d) { trustTemperature(d.listing.copy(badges = d.badges, hasVideo = d.videoUrl != null)) }
+            Box {
+                if (d.photos.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(d.photos) { u -> AsyncImage(u, null, contentScale = ContentScale.Crop, modifier = Modifier.height(240.dp).width(320.dp).clip(RoundedCornerShape(18.dp))) }
+                } else Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFFE9E5FF)))
+                if (d.listing.sellerVerified) RadarVerifiedTag(Modifier.align(Alignment.TopStart).padding(10.dp))
             }
             if (d.videoUrl != null) {
-                if (showVideo) VideoBox(d.videoUrl) else OutlinedButton(onClick = { showVideo = true }, modifier = Modifier.fillMaxWidth()) { Text("Play the seller's video") }
+                if (showVideo) VideoBox(d.videoUrl) else Surface(
+                    onClick = { showVideo = true }, shape = RoundedCornerShape(14.dp), color = FxNight, modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VideoPlayBadge()
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("Watch the seller's video", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                            Text("See the real place before you go", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                        }
+                    }
+                }
             }
             Text(d.listing.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             Text(rupees(d.listing.price, d.listing.period), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = MarketGreen)
             if (d.deposit != null && d.deposit > 0) Text("Deposit: ${rupees(d.deposit)}", fontSize = 14.sp)
             Text(listOfNotNull(d.listing.categoryName, d.listing.locality, d.listing.condition?.replace('_', ' ')).joinToString(" · "), color = Color(0xFF6B7280), fontSize = 13.sp)
+            TrustTempChip(temp)
             BadgeRow(d.badges)
+            if (!mine && d.listing.status == "live") GoldKeyUnlock(Modifier.fillMaxWidth()) { if (userId == null) onRequireLogin() else showOffer = true }
             if (d.listing.needsConfirmation) Notice("The seller has not confirmed lately that this is still available. Ask before you go.", error = false)
             d.description?.let { Text(it, fontSize = 15.sp) }
-            if (d.attributes.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            if (d.attributes.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     d.attributes.forEach { (k, v) ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -355,9 +380,10 @@ fun MarketDetailScreen(
                     Text("Seller", fontWeight = FontWeight.Bold)
                     Text((d.listing.sellerName ?: "Seller") + if (d.listing.sellerVerified) "  ✓ Verified by Sndmart" else "")
                     Text("The phone number is shared only after the seller accepts your offer.", fontSize = 12.sp, color = Color(0xFF6B7280))
+                    Text("Never pay any advance before you see the place and meet the seller. Sndmart never asks for OTP or UPI PIN.", fontSize = 12.sp, color = Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
                 }
             }
-            if (d.history.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            if (d.history.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Listing history", fontWeight = FontWeight.Bold)
                     d.history.forEach { Text(it, fontSize = 13.sp, color = Color(0xFF4B5563)) }
