@@ -1,0 +1,152 @@
+package com.example.market
+
+import android.content.Context
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.model.City
+import com.example.data.remote.SupabaseApi
+import com.example.data.remote.SupabaseClient
+import com.example.data.session.UserSessionManager
+import com.example.ui.screens.HomeModeTabs
+import com.example.ui.screens.market.*
+import com.example.ui.theme.SndmartTheme
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.captureRoboImage
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
+
+private const val CITY = "a5cd2248-f0f9-41b4-ad54-a31293a8257f"
+private const val ME = "11111111-1111-4111-8111-111111111111"
+private const val OTHER = "22222222-2222-4222-8222-222222222222"
+
+private fun nearby() = """[
+ {"id":"l1","title":"2 BHK house for rent, Gandhi Nagar","price":6500,"price_period":"month","condition":null,"locality":"Gandhi Nagar","category_id":"c1","category_name":"House for rent","seller_name":"Basavaraj K","seller_verified":true,"distance_km":0.8,"cover_bucket":"mp-listing-media","cover_path":"x/1.jpg","has_video":true,"badges":["phone_verified","selfie_verified","sndmart_checked"],"needs_confirmation":false,"total_count":3},
+ {"id":"l2","title":"Accountant needed - Shree Hotel","price":12000,"price_period":"month","condition":null,"locality":"Main Road","category_id":"j1","category_name":"Jobs","seller_name":"Shree Hotel","seller_verified":true,"distance_km":1.6,"cover_bucket":"mp-listing-media","cover_path":"x/2.jpg","has_video":false,"badges":["phone_verified","selfie_verified"],"needs_confirmation":false,"total_count":3},
+ {"id":"l3","title":"1 BHK near bus stand","price":4500,"price_period":"month","condition":null,"locality":"Bus Stand Road","category_id":"c1","category_name":"House for rent","seller_name":"Ramesh P","seller_verified":false,"distance_km":2.4,"cover_bucket":"mp-listing-media","cover_path":"x/3.jpg","has_video":false,"badges":[],"needs_confirmation":true,"total_count":3}]"""
+
+private val CATS = """[
+ {"id":"p","parent_id":null,"name_en":"Property","listing_kind":"rent","min_price":0,"sort_order":1},
+ {"id":"c1","parent_id":"p","name_en":"House for rent","listing_kind":"rent","min_price":0,"sort_order":2},
+ {"id":"c2","parent_id":"p","name_en":"Shop for rent","listing_kind":"rent","min_price":0,"sort_order":3},
+ {"id":"j","parent_id":null,"name_en":"Jobs","listing_kind":"job","min_price":0,"sort_order":4},
+ {"id":"j1","parent_id":"j","name_en":"Shop / Hotel jobs","listing_kind":"job","min_price":0,"sort_order":5}]"""
+
+private val FIELDS = """[
+ {"key":"bhk","label_en":"BHK / Type","field_type":"select","options":["1 BHK","2 BHK","3 BHK","Independent house"],"is_required":true},
+ {"key":"furnishing","label_en":"Furnishing","field_type":"select","options":["Unfurnished","Semi-furnished","Fully furnished"],"is_required":false},
+ {"key":"area_sqft","label_en":"Area (sq ft)","field_type":"number","options":null,"is_required":false}]"""
+
+private val DETAIL = """[{"id":"l1","seller_id":"$OTHER","title":"2 BHK house for rent, Gandhi Nagar","description":"Ground floor, 2 rooms, kitchen, 24 hour water. Near Gandhi Circle. Bachelors not allowed.","price":6500,"price_period":"month","deposit":20000,"condition":null,"locality":"Gandhi Nagar","attributes":{"bhk":"2 BHK","furnishing":"Semi-furnished","poster_type":"Owner"},"status":"live","seller_name":"Basavaraj K","seller_verified":true,"needs_confirmation":false,"last_confirmed_at":"2026-12-16T10:00:00Z","lat":15.77,"lng":76.76,
+ "mp_categories":{"name_en":"House for rent"},"mp_listing_media":[{"kind":"photo","storage_bucket":"mp-listing-media","storage_path":"x/1.jpg","sort_order":0},{"kind":"video","storage_bucket":"mp-listing-media","storage_path":"x/v.mp4","sort_order":0}],
+ "mp_listing_events":[{"event_type":"posted","old_value":null,"new_value":{"price":7000},"created_at":"2026-12-10T09:00:00Z"},{"event_type":"price_changed","old_value":{"price":7000},"new_value":{"price":6500},"created_at":"2026-12-14T09:00:00Z"},{"event_type":"confirmed_available","old_value":null,"new_value":null,"created_at":"2026-12-16T10:00:00Z"}]}]"""
+
+private val OFFERS = """[
+ {"id":"o1","listing_id":"l1","amount":6000,"message":"Can you do 6000? I can move next week.","made_by":"buyer","status":"countered","buyer_id":"$ME","created_at":"2026-12-16T10:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
+ {"id":"o2","listing_id":"l1","amount":6300,"message":null,"made_by":"seller","status":"pending","buyer_id":"$ME","created_at":"2026-12-16T11:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
+ {"id":"o3","listing_id":"l9","amount":9000,"message":"Interested","made_by":"buyer","status":"pending","buyer_id":"$OTHER","created_at":"2026-12-16T12:00:00Z","mp_listings":{"title":"Shop for rent, Main Road","seller_id":"$ME"}}]"""
+
+private val MINE = """[
+ {"id":"m1","title":"Shop for rent, Main Road","price":9500,"price_period":"month","locality":"Main Road","status":"live","seller_name":"Me","seller_verified":true,"needs_confirmation":true,"mp_categories":{"name_en":"Shop for rent"},"mp_listing_media":[]},
+ {"id":"m2","title":"Cook needed","price":9000,"price_period":"month","locality":"Gandhi Nagar","status":"pending_review","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Jobs"},"mp_listing_media":[]}]"""
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [36])
+class MarketScreenshotTest {
+  @get:Rule val rule = createComposeRule()
+  private lateinit var session: UserSessionManager
+  @Volatile private var sellerJson = """[{"status":"verified","display_name":"Me","rejection_reason":null}]"""
+
+  @Before fun setup() {
+    val fake = OkHttpClient.Builder().addInterceptor { chain ->
+      val u = chain.request().url; val p = u.encodedPath; val sel = u.queryParameter("select").orEmpty()
+      val body = when {
+        p.endsWith("mp_nearby_listings") -> nearby()
+        p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5}]"""
+        p.endsWith("/mp_categories") -> CATS
+        p.endsWith("/mp_category_fields") -> FIELDS
+        p.endsWith("/mp_badges") -> """[{"badge":"phone_verified"},{"badge":"selfie_verified"},{"badge":"sndmart_checked"}]"""
+        p.endsWith("/mp_listings") && sel.contains("mp_listing_events") -> DETAIL
+        p.endsWith("/mp_listings") -> MINE
+        p.endsWith("/mp_offers") -> OFFERS
+        p.endsWith("/mp_seller_profiles") -> sellerJson
+        else -> "[]"
+      }
+      Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+        .body(body.toResponseBody("application/json".toMediaType())).build()
+    }.build()
+    val api = Retrofit.Builder().baseUrl("https://fake.example/").client(fake)
+      .addConverterFactory(MoshiConverterFactory.create(SupabaseClient.moshi)).build().create(SupabaseApi::class.java)
+    val f = SupabaseClient::class.java.getDeclaredField("api\$delegate"); f.isAccessible = true
+    val lz = f.get(SupabaseClient)!!
+    lz.javaClass.getDeclaredField("_value").apply { isAccessible = true; set(lz, api) }
+    lz.javaClass.getDeclaredField("initializer").apply { isAccessible = true; set(lz, null) }
+    val ctx = ApplicationProvider.getApplicationContext<Context>()
+    session = UserSessionManager(ctx)
+    session.saveSession("tok", "ref", ME, "me@example.com", "Me", "9876543210")
+    session.setSelectedCity(City(id = CITY, name = "Sindhanur", state = "Karnataka"))
+  }
+
+  private fun shot(name: String) = rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/market/$name.png")
+  private fun waitText(t: String) = rule.waitUntil(8000) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+  @Test fun a_home_tabs() {
+    rule.setContent { SndmartTheme { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Shops & Grocery", onGrocery = {}, onFood = {}, marketCityId = CITY, onMarket = {}) } }
+    waitText("Market"); rule.waitForIdle(); shot("1_home_tabs_stores_food_market")
+  }
+  @Test fun b_market_home() {
+    rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}) } }
+    waitText("2 BHK house"); rule.waitForIdle(); shot("2_market_home")
+    rule.onNodeWithText("Rent a house").performClick(); waitText("1 BHK"); rule.waitForIdle(); shot("2b_market_home_rent_selected")
+  }
+  @Test fun c_detail() {
+    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
+    waitText("Listing history"); rule.waitForIdle(); shot("3_listing_detail")
+  }
+  @Test fun c2_offer_dialog() {
+    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
+    waitText("Listing history"); rule.waitForIdle()
+    rule.mainClock.autoAdvance = false
+    rule.onNodeWithText("Make an offer").performClick()
+    rule.mainClock.advanceTimeBy(600); shot("4_make_offer")
+  }
+  @Test fun d_report() {
+    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
+    waitText("Report this listing"); rule.onNodeWithText("Report this listing").performClick(); rule.waitForIdle(); shot("5_report")
+  }
+  @Test fun e_offers() {
+    rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }
+    waitText("Buyer offered"); rule.waitForIdle(); shot("6_my_offers")
+  }
+  @Test fun f_sell_home() {
+    rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }
+    waitText("Post a new listing"); rule.waitForIdle(); shot("7_sell_my_listings")
+  }
+  @Test fun g_become_seller() {
+    sellerJson = "[]"
+    rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }
+    waitText("Become a trusted seller"); rule.waitForIdle(); shot("8_become_seller")
+  }
+  @Test fun h_pending_seller() {
+    sellerJson = """[{"status":"pending","display_name":"Me","rejection_reason":null}]"""
+    rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }
+    waitText("We are checking you"); rule.waitForIdle(); shot("9_seller_pending")
+  }
+  @Test fun i_post() {
+    rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
+    waitText("What are you posting"); rule.waitForIdle(); shot("10_post_start")
+    rule.onNodeWithText("Property").performClick(); rule.waitForIdle()
+    rule.onNodeWithText("House for rent").performClick(); waitText("BHK / Type"); rule.waitForIdle(); shot("11_post_form")
+  }
+}
