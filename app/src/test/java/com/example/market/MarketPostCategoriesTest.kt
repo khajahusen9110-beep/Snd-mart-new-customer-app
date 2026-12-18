@@ -38,10 +38,99 @@ private val ALL_CATS = """[
  {"id":"job_shop","parent_id":"jobs","name_en":"Shop Helper, Counter Staff & Salesman","listing_kind":"job","min_price":0,"sort_order":6},
  {"id":"vehicles","parent_id":null,"name_en":"Vehicles","listing_kind":"item","min_price":0,"sort_order":7},
  {"id":"veh_two","parent_id":"vehicles","name_en":"Two-Wheelers (Bikes & Scooters)","listing_kind":"item","min_price":0,"sort_order":8},
+ {"id":"veh_car","parent_id":"vehicles","name_en":"Cars","listing_kind":"item","min_price":0,"sort_order":8},
+ {"id":"veh_commercial","parent_id":"vehicles","name_en":"Auto, Tempo, Pickup & Tractors","listing_kind":"item","min_price":0,"sort_order":8},
  {"id":"mobiles","parent_id":null,"name_en":"Mobiles & Tech","listing_kind":"item","min_price":0,"sort_order":9},
  {"id":"mob_phone","parent_id":"mobiles","name_en":"Smartphones & Tablets","listing_kind":"item","min_price":0,"sort_order":10},
+ {"id":"mob_laptop","parent_id":"mobiles","name_en":"Laptops & Desktops","listing_kind":"item","min_price":0,"sort_order":10},
+ {"id":"mob_camera","parent_id":"mobiles","name_en":"Cameras & Audio","listing_kind":"item","min_price":0,"sort_order":10},
  {"id":"appliances","parent_id":null,"name_en":"Home Appliances & Furniture","listing_kind":"item","min_price":0,"sort_order":11},
- {"id":"app_heavy","parent_id":"appliances","name_en":"AC, Fridge, Washing Machine, TV, Inverter","listing_kind":"item","min_price":0,"sort_order":12}]"""
+ {"id":"app_heavy","parent_id":"appliances","name_en":"AC, Fridge, Washing Machine, TV, Inverter","listing_kind":"item","min_price":0,"sort_order":12},
+ {"id":"app_furniture","parent_id":"appliances","name_en":"Furniture","listing_kind":"item","min_price":0,"sort_order":12}]"""
+
+/** Generated from supabase/migrations/20261220000000_marketplace_item_fields.sql (City Admin repo): the item questions as they will be live. */
+private val ITEM_FIELDS = mapOf(
+  "veh_two" to """[
+   {"key":"vehicle_type","label_en":"Type","field_type":"select","options":["Bike","Scooter","Electric scooter","Electric bike","Moped"],"is_required":true,"placeholder_en":null},
+   {"key":"brand","label_en":"Brand","field_type":"select","options":["Hero","Honda","Bajaj","TVS","Royal Enfield","Yamaha","Suzuki","KTM","Ather","Ola","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"model","label_en":"Model","field_type":"text","options":null,"is_required":true,"placeholder_en":"Example: Splendor Plus"},
+   {"key":"year","label_en":"Year","field_type":"number","options":null,"is_required":true,"placeholder_en":"Example: 2019"},
+   {"key":"km_driven","label_en":"KM driven","field_type":"number","options":null,"is_required":true,"placeholder_en":"Example: 25000"},
+   {"key":"owners","label_en":"Owner","field_type":"select","options":["1st owner","2nd owner","3rd owner or more"],"is_required":true,"placeholder_en":null},
+   {"key":"rc_available","label_en":"RC available","field_type":"yesno","options":null,"is_required":true,"placeholder_en":null},
+   {"key":"insurance","label_en":"Insurance","field_type":"select","options":["Valid","Expired","Not sure"],"is_required":false,"placeholder_en":null},
+   {"key":"loan_pending","label_en":"Bank loan pending","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+  "veh_car" to """[
+   {"key":"brand","label_en":"Brand","field_type":"select","options":["Maruti Suzuki","Hyundai","Tata","Mahindra","Toyota","Honda","Kia","Renault","Ford","Volkswagen","Skoda","MG","Nissan","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"model","label_en":"Model","field_type":"text","options":null,"is_required":true,"placeholder_en":"Example: Swift VXI"},
+   {"key":"year","label_en":"Year","field_type":"number","options":null,"is_required":true,"placeholder_en":"Example: 2018"},
+   {"key":"km_driven","label_en":"KM driven","field_type":"number","options":null,"is_required":true,"placeholder_en":"Example: 60000"},
+   {"key":"fuel","label_en":"Fuel","field_type":"select","options":["Petrol","Diesel","CNG","Petrol + CNG","Electric"],"is_required":true,"placeholder_en":null},
+   {"key":"gear","label_en":"Gear","field_type":"select","options":["Manual","Automatic"],"is_required":false,"placeholder_en":null},
+   {"key":"owners","label_en":"Owner","field_type":"select","options":["1st owner","2nd owner","3rd owner or more"],"is_required":true,"placeholder_en":null},
+   {"key":"rc_available","label_en":"RC available","field_type":"yesno","options":null,"is_required":true,"placeholder_en":null},
+   {"key":"insurance","label_en":"Insurance","field_type":"select","options":["Comprehensive","Third party only","Expired","Not sure"],"is_required":false,"placeholder_en":null},
+   {"key":"loan_pending","label_en":"Bank loan pending","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+  "veh_commercial" to """[
+   {"key":"vehicle_type","label_en":"Type","field_type":"select","options":["Passenger auto","Goods auto","Tempo / Mini truck","Pickup","Tractor","Trailer / Trolley","Harvester","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"brand","label_en":"Brand","field_type":"select","options":["Mahindra","Bajaj","Piaggio (Ape)","Tata","Ashok Leyland","Eicher","Swaraj","Sonalika","John Deere","New Holland","Massey Ferguson","Kubota","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"model","label_en":"Model","field_type":"text","options":null,"is_required":false,"placeholder_en":"Example: Arjun 605"},
+   {"key":"year","label_en":"Year","field_type":"number","options":null,"is_required":true,"placeholder_en":"Example: 2017"},
+   {"key":"km_driven","label_en":"KM driven","field_type":"number","options":null,"is_required":false,"placeholder_en":"Example: 40000"},
+   {"key":"hours_used","label_en":"Hours used (tractor)","field_type":"number","options":null,"is_required":false,"placeholder_en":"Example: 1500"},
+   {"key":"fuel","label_en":"Fuel","field_type":"select","options":["Diesel","Petrol","CNG","Electric"],"is_required":true,"placeholder_en":null},
+   {"key":"owners","label_en":"Owner","field_type":"select","options":["1st owner","2nd owner","3rd owner or more"],"is_required":true,"placeholder_en":null},
+   {"key":"rc_available","label_en":"RC available","field_type":"yesno","options":null,"is_required":true,"placeholder_en":null},
+   {"key":"permit","label_en":"Permit","field_type":"select","options":["Goods permit","Passenger permit","No permit","Not needed"],"is_required":false,"placeholder_en":null},
+   {"key":"insurance","label_en":"Insurance","field_type":"select","options":["Valid","Expired","Not sure"],"is_required":false,"placeholder_en":null},
+   {"key":"loan_pending","label_en":"Bank loan pending","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+  "mob_phone" to """[
+   {"key":"device_type","label_en":"Type","field_type":"select","options":["Phone","Tablet"],"is_required":true,"placeholder_en":null},
+   {"key":"brand","label_en":"Brand","field_type":"select","options":["Samsung","Apple (iPhone / iPad)","Vivo","Oppo","Realme","Redmi / Xiaomi","OnePlus","Motorola","iQOO","Nothing","Google Pixel","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"model","label_en":"Model","field_type":"text","options":null,"is_required":true,"placeholder_en":"Example: Galaxy A35"},
+   {"key":"storage","label_en":"Storage","field_type":"select","options":["32 GB or less","64 GB","128 GB","256 GB","512 GB or more"],"is_required":false,"placeholder_en":null},
+   {"key":"ram","label_en":"RAM","field_type":"select","options":["2 GB","3 GB","4 GB","6 GB","8 GB","12 GB or more"],"is_required":false,"placeholder_en":null},
+   {"key":"age","label_en":"How old","field_type":"select","options":["Less than 6 months","6-12 months","1-2 years","2-5 years","5+ years"],"is_required":false,"placeholder_en":null},
+   {"key":"screen","label_en":"Screen","field_type":"select","options":["No scratches","Small scratches","Cracked"],"is_required":false,"placeholder_en":null},
+   {"key":"bill_available","label_en":"Bill available","field_type":"yesno","options":null,"is_required":true,"placeholder_en":null},
+   {"key":"box_available","label_en":"Box available","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null},
+   {"key":"under_warranty","label_en":"Under warranty","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+  "mob_laptop" to """[
+   {"key":"device_type","label_en":"Type","field_type":"select","options":["Laptop","Desktop / PC","All-in-one","Monitor"],"is_required":true,"placeholder_en":null},
+   {"key":"brand","label_en":"Brand","field_type":"select","options":["HP","Dell","Lenovo","Asus","Acer","Apple (MacBook / iMac)","MSI","Samsung","Assembled PC","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"model","label_en":"Model","field_type":"text","options":null,"is_required":false,"placeholder_en":"Example: IdeaPad Slim 3"},
+   {"key":"processor","label_en":"Processor","field_type":"select","options":["Intel i3","Intel i5","Intel i7 / i9","AMD Ryzen 3","AMD Ryzen 5","AMD Ryzen 7 / 9","Apple M series","Celeron / Pentium","Other"],"is_required":false,"placeholder_en":null},
+   {"key":"ram","label_en":"RAM","field_type":"select","options":["4 GB","8 GB","16 GB","32 GB or more"],"is_required":false,"placeholder_en":null},
+   {"key":"storage","label_en":"Storage","field_type":"select","options":["128 GB SSD","256 GB SSD","512 GB SSD","1 TB SSD or more","Hard disk (HDD) only"],"is_required":false,"placeholder_en":null},
+   {"key":"age","label_en":"How old","field_type":"select","options":["Less than 6 months","6-12 months","1-2 years","2-5 years","5+ years"],"is_required":false,"placeholder_en":null},
+   {"key":"bill_available","label_en":"Bill available","field_type":"yesno","options":null,"is_required":true,"placeholder_en":null},
+   {"key":"charger_included","label_en":"Charger included","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null},
+   {"key":"under_warranty","label_en":"Under warranty","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+  "mob_camera" to """[
+   {"key":"item_type","label_en":"Type","field_type":"select","options":["DSLR / Mirrorless camera","Camera lens","Action camera","Drone","Speaker / Home theatre","DJ / Sound system","Headphones / Earbuds","CCTV camera","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"brand","label_en":"Brand","field_type":"text","options":null,"is_required":true,"placeholder_en":"Example: Canon, JBL, Sony"},
+   {"key":"model","label_en":"Model","field_type":"text","options":null,"is_required":false,"placeholder_en":"Example: EOS 1500D"},
+   {"key":"age","label_en":"How old","field_type":"select","options":["Less than 6 months","6-12 months","1-2 years","2-5 years","5+ years"],"is_required":false,"placeholder_en":null},
+   {"key":"comes_with","label_en":"Comes with","field_type":"text","options":null,"is_required":false,"placeholder_en":"Example: charger, bag, 2 batteries"},
+   {"key":"bill_available","label_en":"Bill available","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null},
+   {"key":"under_warranty","label_en":"Under warranty","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+  "app_heavy" to """[
+   {"key":"appliance_type","label_en":"Type","field_type":"select","options":["AC","Fridge","Washing machine","TV","Inverter / Battery","Air cooler","Water purifier","Microwave / Oven","Geyser","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"brand","label_en":"Brand","field_type":"text","options":null,"is_required":true,"placeholder_en":"Example: LG, Samsung, Voltas"},
+   {"key":"capacity","label_en":"Size / capacity","field_type":"text","options":null,"is_required":false,"placeholder_en":"Example: 1.5 ton, 190 L, 43 inch, 7 kg"},
+   {"key":"age","label_en":"How old","field_type":"select","options":["Less than 6 months","6-12 months","1-2 years","2-5 years","5+ years"],"is_required":false,"placeholder_en":null},
+   {"key":"working","label_en":"Working condition","field_type":"select","options":["Working perfectly","Needs small repair","Not working (for parts)"],"is_required":true,"placeholder_en":null},
+   {"key":"star_rating","label_en":"Star rating","field_type":"select","options":["1 star","2 star","3 star","4 star","5 star","No rating"],"is_required":false,"placeholder_en":null},
+   {"key":"under_warranty","label_en":"Under warranty","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null},
+   {"key":"bill_available","label_en":"Bill available","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null},
+   {"key":"can_deliver","label_en":"Seller can deliver","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+  "app_furniture" to """[
+   {"key":"furniture_type","label_en":"Type","field_type":"select","options":["Sofa","Bed / Cot","Mattress","Dining table","Wardrobe / Almirah","Table / Desk","Chairs","Shelf / Rack","Office furniture","Other"],"is_required":true,"placeholder_en":null},
+   {"key":"material","label_en":"Material","field_type":"select","options":["Wood","Engineered wood","Steel / Metal","Plastic","Cane / Bamboo","Glass","Other"],"is_required":false,"placeholder_en":null},
+   {"key":"size","label_en":"Size","field_type":"text","options":null,"is_required":false,"placeholder_en":"Example: 3 seater, 6 x 4 ft"},
+   {"key":"age","label_en":"How old","field_type":"select","options":["Less than 6 months","6-12 months","1-2 years","2-5 years","5+ years"],"is_required":false,"placeholder_en":null},
+   {"key":"can_deliver","label_en":"Seller can deliver","field_type":"yesno","options":null,"is_required":false,"placeholder_en":null}]""",
+)
 
 private fun fieldsFor(cat: String) = when (cat) {
   "plots_land" -> """[
@@ -63,19 +152,7 @@ private fun fieldsFor(cat: String) = when (cat) {
    {"key":"shift","label_en":"Shift","field_type":"select","options":["Day","Night","Part time"],"is_required":true},
    {"key":"experience","label_en":"Experience","field_type":"select","options":["Fresher","1-2 years","3+ years"],"is_required":false},
    {"key":"vacancies","label_en":"Vacancies","field_type":"number","options":null,"is_required":false}]"""
-  "veh_two" -> """[
-   {"key":"brand_model","label_en":"Brand and model","field_type":"text","options":null,"is_required":true},
-   {"key":"year","label_en":"Year","field_type":"number","options":null,"is_required":true},
-   {"key":"km_driven","label_en":"Km driven","field_type":"number","options":null,"is_required":true},
-   {"key":"rc_available","label_en":"RC available","field_type":"yesno","options":null,"is_required":true}]"""
-  "mob_phone" -> """[
-   {"key":"brand_model","label_en":"Brand and model","field_type":"text","options":null,"is_required":true},
-   {"key":"storage","label_en":"Storage","field_type":"select","options":["32 GB","64 GB","128 GB","256 GB"],"is_required":false},
-   {"key":"bill_available","label_en":"Bill available","field_type":"yesno","options":null,"is_required":true},
-   {"key":"box_available","label_en":"Box available","field_type":"yesno","options":null,"is_required":false}]"""
-  "app_heavy" -> """[
-   {"key":"brand","label_en":"Brand","field_type":"text","options":null,"is_required":true},
-   {"key":"age_years","label_en":"Age (years)","field_type":"number","options":null,"is_required":false}]"""
+  in ITEM_FIELDS -> ITEM_FIELDS.getValue(cat)
   else -> "[]"
 }
 
@@ -85,10 +162,16 @@ private fun fieldsFor(cat: String) = when (cat) {
 class MarketPostCategoriesTest {
   @get:Rule val rule = createComposeRule()
   private lateinit var session: UserSessionManager
+  /** true = the database before the "item fields" SQL: it has no placeholder_en column, so asking for it fails. */
+  @Volatile private var oldDb = false
 
   @Before fun setup() {
     val fake = OkHttpClient.Builder().addInterceptor { chain ->
       val u = chain.request().url; val p = u.encodedPath
+      if (oldDb && u.queryParameter("select").orEmpty().contains("placeholder_en")) {
+        return@addInterceptor Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(400).message("Bad Request")
+          .body("""{"code":"42703","message":"column mp_category_fields.placeholder_en does not exist"}""".toResponseBody("application/json".toMediaType())).build()
+      }
       val body = when {
         p.endsWith("/mp_categories") -> ALL_CATS
         p.endsWith("/mp_category_fields") -> fieldsFor(u.queryParameter("category_id").orEmpty().removePrefix("eq."))
@@ -124,8 +207,39 @@ class MarketPostCategoriesTest {
   @Test fun plots_land() = form("Property", "Plots & Land", "Khata", "17_post_plots_land")
   @Test fun pg_room() = form("Property", "PG, Hostels & Single Rooms", "Sharing", "18_post_pg_room")
   @Test fun job_shop() = form("Jobs", "Shop Helper, Counter Staff & Salesman", "Shift", "19_post_job")
-  @Test fun bike() = form("Vehicles", "Two-Wheelers (Bikes & Scooters)", "Km driven", "20_post_bike")
-  @Test fun phone() = form("Mobiles & Tech", "Smartphones & Tablets", "Storage", "21_post_mobile")
+  @Test fun bike() = form("Vehicles", "Two-Wheelers (Bikes & Scooters)", "Owner", "20_post_bike")
+  @Test fun car() = form("Vehicles", "Cars", "Fuel", "20b_post_car")
+  @Test fun tractor_auto() = form("Vehicles", "Auto, Tempo, Pickup & Tractors", "Hours used", "20c_post_tractor_auto")
+  @Test fun phone() = form("Mobiles & Tech", "Smartphones & Tablets", "Screen", "21_post_mobile")
+  @Test fun laptop() = form("Mobiles & Tech", "Laptops & Desktops", "Processor", "21b_post_laptop")
+  @Test fun camera_audio() = form("Mobiles & Tech", "Cameras & Audio", "Comes with", "21c_post_camera_audio")
+  @Test fun furniture() = form("Home Appliances & Furniture", "Furniture", "Material", "22b_post_furniture")
+
+  /** The model year must be a real one; the example text helps the seller. */
+  @Test fun bike_year_must_be_real() {
+    rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
+    waitText("What are you posting"); rule.waitForIdle()
+    rule.onNodeWithText("Vehicles").performClick(); rule.waitForIdle()
+    rule.onNodeWithText("Two-Wheelers (Bikes & Scooters)").performClick(); waitText("KM driven"); rule.waitForIdle()
+    rule.onAllNodesWithText("Example: Splendor Plus").assertCountEquals(1)
+    val max = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 1
+    val yearBox = hasSetTextAction() and hasText("Example: 2019")
+    rule.onNode(yearBox).performScrollTo().performTextInput("2099"); rule.waitForIdle()
+    rule.onNodeWithText("Enter a year from 1950 to $max").assertExists()
+    shot("20d_post_bike_wrong_year")
+    rule.onNode(hasSetTextAction() and hasText("2099")).performTextReplacement("2019"); rule.waitForIdle()
+    rule.onAllNodesWithText("Enter a year from 1950 to $max").assertCountEquals(0)
+  }
+
+  /** Before the SQL runs there is no example text column: the questions must still show. */
+  @Test fun old_database_still_shows_the_questions() {
+    oldDb = true
+    rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
+    waitText("What are you posting"); rule.waitForIdle()
+    rule.onNodeWithText("Vehicles").performClick(); rule.waitForIdle()
+    rule.onNodeWithText("Cars").performClick(); waitText("Fuel"); rule.waitForIdle()
+    rule.onNodeWithText("RC available *").assertExists()
+  }
   /** "Salesman" has the word "sale" inside it, but it is a job: it must ask for a salary per month, not a one-time price. */
   @Test fun salesman_job_asks_salary_per_month() {
     rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }

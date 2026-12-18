@@ -486,6 +486,7 @@ fun MarketPostScreen(
         if (title.trim().length < 3) add("a title")
         if (price.toDoubleOrNull() == null) add("the $priceWord")
         fields.filter { it.required && values[it.key].isNullOrBlank() }.forEach { add(it.label) }
+        fields.filter { yearProblem(it.key, values[it.key]) != null }.forEach { add("a correct ${it.label.lowercase()}") }
         if (pinTooFar) add("a pin closer to you")
     }
     val missingMedia = buildList {
@@ -493,7 +494,7 @@ fun MarketPostScreen(
         if (selfie == null) add("a selfie")
         if (!isJob && videoFile == null) add("a short video")
     }
-    val requiredOk = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() }
+    val requiredOk = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() } && fields.none { yearProblem(it.key, values[it.key]) != null }
     val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && selfie != null && (isJob || videoFile != null) && requiredOk && !pinTooFar
 
     BackHandler(enabled = step > 0 && result == null && !busy) { step-- }
@@ -709,9 +710,12 @@ fun MarketPostScreen(
                                             MkPill(o, values[f.key] == o, { values[f.key] = o })
                                         }
                                     }
+                                    // the year shows its problem once 4 digits are typed, not while typing "20"
                                     else -> MkField(
-                                        values[f.key].orEmpty(), { values[f.key] = if (f.type == "number") it.filter(Char::isDigit).take(9) else it.take(100) },
-                                        f.label + if (f.required) " *" else "", number = f.type == "number",
+                                        values[f.key].orEmpty(),
+                                        { values[f.key] = if (f.type == "number") it.filter(Char::isDigit).take(if (f.key == "year") 4 else 9) else it.take(100) },
+                                        f.label + if (f.required) " *" else "", number = f.type == "number", placeholder = f.placeholder,
+                                        error = values[f.key]?.takeIf { f.key != "year" || it.length == 4 }?.let { yearProblem(f.key, it) },
                                     )
                                 }
                             }

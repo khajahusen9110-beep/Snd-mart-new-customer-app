@@ -221,8 +221,8 @@ private fun CompareTable(r: List<MarketDetail>, distances: Map<String, Double>, 
             add("Rating" to r.map { ratingText(it.sellerRating, it.sellerRatingCount) ?: "New" })
             add("Trust" to temps.map { "${it.value}° ${it.label}" })
             add("Video" to r.map { if (it.videoUrl != null) "Yes" else "No" })
-            r.flatMap { it.attributes.keys }.distinct().take(10).forEach { k ->
-                add(attrLabel(k) to r.map { it.attributes[k] ?: "—" })
+            r.flatMap { it.attributes.keys }.distinct().take(12).forEach { k ->
+                add((r.firstNotNullOfOrNull { it.attrLabels[k] } ?: attrLabel(k)) to r.map { d -> d.attributes[k]?.let { attrValue(k, it) } ?: "—" })
             }
         }
         lines.forEach { (label, values) ->

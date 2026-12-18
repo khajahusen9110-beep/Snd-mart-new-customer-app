@@ -5,6 +5,8 @@ import com.example.data.remote.SupabaseConfig
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 import retrofit2.Response
@@ -80,6 +82,7 @@ data class MarketDetail(
     val sellerId: String,
     val lat: Double,
     val lng: Double,
+    /** Details in the order of the category's questions. */
     val attributes: Map<String, String>,
     val photos: List<String>,
     val videoUrl: String?,
@@ -88,6 +91,8 @@ data class MarketDetail(
     val lastConfirmedAt: String?,
     val sellerRating: Double? = null,
     val sellerRatingCount: Int = 0,
+    /** key -> question label from the category ("km_driven" -> "KM driven"). Missing keys use attrLabel(). */
+    val attrLabels: Map<String, String> = emptyMap(),
 )
 
 data class MarketSeller(val status: String, val displayName: String, val rejectionReason: String?)
@@ -245,15 +250,26 @@ object MarketRepository {
         }
     }
 
-    data class MarketField(val key: String, val label: String, val type: String, val options: List<String>, val required: Boolean)
+    data class MarketField(
+        val key: String, val label: String, val type: String, val options: List<String>, val required: Boolean,
+        /** Example text inside the box, like "Example: Splendor Plus". */
+        val placeholder: String? = null,
+    )
 
-    suspend fun fields(categoryId: String): Result<List<MarketField>> =
-        get("mp_category_fields", "category_id" to "eq.$categoryId", "select" to "key,label_en,field_type,options,is_required", "order" to "sort_order.asc").map { a ->
+    /** The questions of a category, in their order. Works before the "item fields" SQL has run (then there is no example text). */
+    suspend fun fields(categoryId: String): Result<List<MarketField>> {
+        suspend fun load(select: String) = get("mp_category_fields", "category_id" to "eq.$categoryId", "select" to select, "order" to "sort_order.asc")
+        val withExample = load("key,label_en,field_type,options,is_required,placeholder_en")
+        val rows = if (withExample.isSuccess) withExample else load("key,label_en,field_type,options,is_required")
+        return rows.map { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
-                val opts = o.optJSONArray("options")
-                MarketField(o.optString("key"), o.optString("label_en"), o.optString("field_type"), parseBadges(opts), o.optBoolean("is_required"))
+                MarketField(
+                    o.optString("key"), o.optString("label_en"), o.optString("field_type"), parseBadges(o.optJSONArray("options")),
+                    o.optBoolean("is_required"), o.str("placeholder_en"),
+                )
             }
         }
+    }
 
     // ----------------------------------------------------------------------------- browse
 
@@ -311,9 +327,19 @@ object MarketRepository {
                     else -> null
                 }
             }
-            val attrs = o.optJSONObject("attributes")?.let { j -> j.keys().asSequence().associateWith { j.optString(it) } } ?: emptyMap()
+            val raw = o.optJSONObject("attributes")?.let { j -> j.keys().asSequence().associateWith { j.optString(it) } } ?: emptyMap()
             val sellerId = o.getString("seller_id")
-            val badgeRows = get("mp_badges", "or" to "(listing_id.eq.$listingId,seller_id.eq.$sellerId)", "select" to "badge").getOrNull()
+            // badges and the category's questions at the same time; neither may break the page
+            val (badgeRows, questions) = coroutineScope {
+                val b = async { get("mp_badges", "or" to "(listing_id.eq.$listingId,seller_id.eq.$sellerId)", "select" to "badge").getOrNull() }
+                val q = async { o.str("category_id")?.let { fields(it).getOrNull() }.orEmpty() }
+                b.await() to q.await()
+            }
+            val order = questions.withIndex().associate { (i, f) -> f.key to i }
+            val attrs = LinkedHashMap<String, String>().apply {
+                raw.entries.filter { it.value.isNotBlank() }.sortedBy { order[it.key] ?: Int.MAX_VALUE }.forEach { put(it.key, it.value) }
+            }
+            val attrLabels = questions.associate { it.key to it.label }.filterKeys { it in attrs }
             val badges = badgeRows?.let { r -> (0 until r.length()).map { r.getJSONObject(it).optString("badge") }.distinct() } ?: emptyList()
             val base = MarketListing(
                 id = o.getString("id"), title = o.optString("title"), price = o.optDouble("price", 0.0),
@@ -329,7 +355,7 @@ object MarketRepository {
                 listing = base, description = o.str("description"), deposit = o.dbl("deposit"), sellerId = sellerId,
                 lat = o.optDouble("lat"), lng = o.optDouble("lng"), attributes = attrs, photos = photos, videoUrl = video,
                 history = history, badges = badges, lastConfirmedAt = o.str("last_confirmed_at"),
-                sellerRating = o.dbl("seller_rating"), sellerRatingCount = o.optInt("seller_rating_count"),
+                sellerRating = o.dbl("seller_rating"), sellerRatingCount = o.optInt("seller_rating_count"), attrLabels = attrLabels,
             )
         }
 

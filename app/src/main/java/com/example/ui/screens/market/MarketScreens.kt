@@ -705,7 +705,7 @@ private fun ZoomableImage(url: String, label: String, onZoom: (Boolean) -> Unit)
 private fun FactsGrid(d: MarketDetail) {
     val facts = buildList {
         d.listing.condition?.let { add("Condition" to it.replace('_', ' ').replaceFirstChar { c -> c.uppercase() }) }
-        d.attributes.forEach { (k, v) -> add(attrLabel(k) to v) }
+        d.attributes.forEach { (k, v) -> add((d.attrLabels[k] ?: attrLabel(k)) to attrValue(k, v)) }
     }
     if (facts.isEmpty()) return
     MkCard(padding = 0.dp) {

@@ -555,7 +555,22 @@ internal fun shortDate(iso: String?): String {
 internal fun attrLabel(key: String): String {
     val known = mapOf("poster_type" to "Posted by", "area_sqft" to "Area (sq ft)", "age_years" to "Age (years)")
     known[key]?.let { return it }
-    val short = setOf("bhk", "rc", "ac", "tv", "id", "pg", "gb", "led")
+    val short = setOf("bhk", "rc", "ac", "tv", "id", "pg", "gb", "led", "km", "ram", "ssd", "hdd", "cctv", "dslr", "emi")
     return key.split('_').filter { it.isNotBlank() }.joinToString(" ") { w -> if (w in short) w.uppercase() else w }
         .replaceFirstChar { it.uppercase() }
+}
+
+/** A detail value for people: 25000 km -> "25,000". A year (2019) and small numbers stay as they are. */
+internal fun attrValue(key: String, value: String): String {
+    val v = value.trim()
+    if ("year" in key || v.length < 4 || !v.all(Char::isDigit)) return v
+    return v.toLongOrNull()?.let { "%,d".format(java.util.Locale("en", "IN"), it) } ?: v
+}
+
+/** The model year a seller types must be a real one: 1950 to next year. null when it is fine or still empty. */
+internal fun yearProblem(key: String, value: String?): String? {
+    if (key != "year" || value.isNullOrBlank()) return null
+    val y = value.toIntOrNull()
+    val max = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 1
+    return if (y == null || y < 1950 || y > max) "Enter a year from 1950 to $max" else null
 }

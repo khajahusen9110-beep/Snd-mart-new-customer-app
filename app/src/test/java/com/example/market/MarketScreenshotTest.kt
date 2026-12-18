@@ -52,6 +52,23 @@ private val FIELDS = """[
  {"key":"furnishing","label_en":"Furnishing","field_type":"select","options":["Unfurnished","Semi-furnished","Fully furnished"],"is_required":false},
  {"key":"area_sqft","label_en":"Area (sq ft)","field_type":"number","options":null,"is_required":false}]"""
 
+// a bike post: the details come from the database in jsonb order (shortest key first); the page must show them in the
+// order of the category's questions, with their labels
+private val BIKE_FIELDS = """[
+ {"key":"vehicle_type","label_en":"Type","field_type":"select","options":["Bike","Scooter"],"is_required":true,"placeholder_en":null},
+ {"key":"brand","label_en":"Brand","field_type":"select","options":["Hero","Honda","Other"],"is_required":true,"placeholder_en":null},
+ {"key":"model","label_en":"Model","field_type":"text","options":null,"is_required":true,"placeholder_en":"Example: Splendor Plus"},
+ {"key":"year","label_en":"Year","field_type":"number","options":null,"is_required":true,"placeholder_en":"Example: 2019"},
+ {"key":"km_driven","label_en":"KM driven","field_type":"number","options":null,"is_required":true,"placeholder_en":"Example: 25000"},
+ {"key":"owners","label_en":"Owner","field_type":"select","options":["1st owner","2nd owner"],"is_required":true,"placeholder_en":null},
+ {"key":"rc_available","label_en":"RC available","field_type":"yesno","options":null,"is_required":true,"placeholder_en":null},
+ {"key":"insurance","label_en":"Insurance","field_type":"select","options":["Valid","Expired"],"is_required":false,"placeholder_en":null}]"""
+
+private val BIKE_DETAIL = """[{"id":"l7","seller_id":"$OTHER","category_id":"veh_two","title":"Hero Splendor Plus 2019, single owner","description":"Good mileage, new tyres, all papers clear.","price":42000,"price_period":"once","deposit":null,"condition":"good","locality":"Station Road",
+ "attributes":{"year":"2019","brand":"Hero","model":"Splendor Plus","owners":"1st owner","insurance":"Valid","km_driven":"25000","rc_available":"Yes","vehicle_type":"Bike"},
+ "status":"live","seller_name":"Imran","seller_verified":true,"needs_confirmation":false,"last_confirmed_at":"2026-12-16T10:00:00Z","lat":15.77,"lng":76.76,
+ "mp_categories":{"name_en":"Two-Wheelers (Bikes & Scooters)"},"mp_listing_media":[],"mp_listing_events":[]}]"""
+
 private val DETAIL = """[{"id":"l1","seller_id":"$OTHER","title":"2 BHK house for rent, Gandhi Nagar","description":"Ground floor, 2 rooms, kitchen, 24 hour water. Near Gandhi Circle. Bachelors not allowed.","price":6500,"price_period":"month","deposit":20000,"condition":null,"locality":"Gandhi Nagar","attributes":{"bhk":"2 BHK","furnishing":"Semi-furnished","poster_type":"Owner"},"status":"live","seller_name":"Basavaraj K","seller_verified":true,"needs_confirmation":false,"last_confirmed_at":"2026-12-16T10:00:00Z","lat":15.77,"lng":76.76,
  "mp_categories":{"name_en":"House for rent"},"mp_listing_media":[{"kind":"photo","storage_bucket":"mp-listing-media","storage_path":"x/1.jpg","sort_order":0},{"kind":"video","storage_bucket":"mp-listing-media","storage_path":"x/v.mp4","sort_order":0}],
  "mp_listing_events":[{"event_type":"posted","old_value":null,"new_value":{"price":7000},"created_at":"2026-12-10T09:00:00Z"},{"event_type":"price_changed","old_value":{"price":7000},"new_value":{"price":6500},"created_at":"2026-12-14T09:00:00Z"},{"event_type":"confirmed_available","old_value":null,"new_value":null,"created_at":"2026-12-16T10:00:00Z"}]}]"""
@@ -103,8 +120,9 @@ class MarketScreenshotTest {
         p.endsWith("/mp_favorites") -> if (sel.contains("mp_listings")) FAVS else """[{"listing_id":"l1"}]"""
         p.endsWith("/mp_saved_searches") -> SAVED
         p.endsWith("/mp_categories") -> CATS
-        p.endsWith("/mp_category_fields") -> FIELDS
+        p.endsWith("/mp_category_fields") -> if (u.queryParameter("category_id") == "eq.veh_two") BIKE_FIELDS else FIELDS
         p.endsWith("/mp_badges") -> """[{"badge":"phone_verified"},{"badge":"selfie_verified"},{"badge":"sndmart_checked"}]"""
+        p.endsWith("/mp_listings") && sel.contains("mp_listing_events") && u.queryParameter("id") == "eq.l7" -> BIKE_DETAIL
         p.endsWith("/mp_listings") && sel.contains("mp_listing_events") && u.queryParameter("id") == "eq.l2" -> DETAIL.replace("\"id\":\"l1\"", "\"id\":\"l2\"").replace("2 BHK house for rent, Gandhi Nagar", "1 BHK near bus stand").replace("6500", "4500").replace("Basavaraj K", "Ramesh P").replace("\"deposit\":20000", "\"deposit\":10000").replace("Semi-furnished", "Unfurnished")
         p.endsWith("/mp_listings") && sel.contains("mp_listing_events") -> DETAIL
         p.endsWith("/mp_listings") -> MINE
@@ -235,8 +253,25 @@ class MarketScreenshotTest {
     waitText("Bikes up to"); waitText("Hero Splendor"); rule.waitForIdle(); shot("12_saved_posts_and_alerts")
   }
   @Test fun k_compare() {
+    // the test moves the clock itself (like the home and detail tests): with the loading shimmer, letting the rule move it
+    // sometimes left the old frame on screen in a busy suite
+    rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketCompareScreen(listOf("l1", "l2"), mapOf("l1" to 0.8, "l2" to 2.4), {}, {}) } }
-    waitText("Lowest price"); rule.waitForIdle(); shot("13_compare_posts_side_by_side")
+    pump("Lowest price"); rule.onAllNodesWithText("Lowest price").assertCountEquals(1); shot("13_compare_posts_side_by_side")
+  }
+  /** Item details: real labels, in the order of the questions, big numbers with commas. */
+  @Test fun o_item_detail_bike() {
+    rule.mainClock.autoAdvance = false
+    rule.setContent { SndmartTheme { MarketDetailScreen("l7", session, {}, {}, {}) } }
+    pump("KM driven")
+    rule.onNodeWithText("KM driven").performScrollTo(); rule.mainClock.advanceTimeBy(700)
+    rule.onNodeWithText("25,000").assertExists()
+    rule.onNodeWithText("Owner").assertExists()
+    rule.onAllNodesWithText("Km driven").assertCountEquals(0)
+    // Type comes before Brand, Brand before Year (the database order would be year, brand, model, ...)
+    val top = { s: String -> rule.onNodeWithText(s).fetchSemanticsNode().boundsInRoot.let { it.top * 10000 + it.left } }
+    org.junit.Assert.assertTrue("details are not in question order", top("Type") < top("Brand") && top("Brand") < top("Year") && top("Year") < top("Insurance"))
+    shot("23_item_detail_bike")
   }
   @Test fun l_dashboard_boost() {
     rule.setContent { SndmartTheme { MarketDashboardScreen(session, {}, {}, {}) } }
