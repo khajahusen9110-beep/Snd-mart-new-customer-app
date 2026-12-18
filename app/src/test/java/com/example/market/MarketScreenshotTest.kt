@@ -14,6 +14,7 @@ import com.example.ui.theme.SndmartTheme
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToIndex
@@ -35,9 +36,9 @@ private const val ME = "11111111-1111-4111-8111-111111111111"
 private const val OTHER = "22222222-2222-4222-8222-222222222222"
 
 private fun nearby() = """[
- {"id":"l1","title":"2 BHK house for rent, Gandhi Nagar","price":6500,"price_period":"month","condition":null,"locality":"Gandhi Nagar","category_id":"c1","category_name":"House for rent","seller_name":"Basavaraj K","seller_verified":true,"distance_km":0.8,"cover_bucket":"mp-listing-media","cover_path":"x/1.jpg","has_video":true,"badges":["phone_verified","selfie_verified","sndmart_checked"],"needs_confirmation":false,"total_count":3},
- {"id":"l2","title":"Accountant needed - Shree Hotel","price":12000,"price_period":"month","condition":null,"locality":"Main Road","category_id":"j1","category_name":"Jobs","seller_name":"Shree Hotel","seller_verified":true,"distance_km":1.6,"cover_bucket":"mp-listing-media","cover_path":"x/2.jpg","has_video":false,"badges":["phone_verified","selfie_verified"],"needs_confirmation":false,"total_count":3},
- {"id":"l3","title":"1 BHK near bus stand","price":4500,"price_period":"month","condition":null,"locality":"Bus Stand Road","category_id":"c1","category_name":"House for rent","seller_name":"Ramesh P","seller_verified":false,"distance_km":2.4,"cover_bucket":"mp-listing-media","cover_path":"x/3.jpg","has_video":false,"badges":[],"needs_confirmation":true,"total_count":3}]"""
+ {"id":"l1","title":"2 BHK house for rent, Gandhi Nagar","price":6500,"price_period":"month","condition":null,"locality":"Gandhi Nagar","category_id":"c1","category_name":"House for rent","seller_name":"Basavaraj K","seller_verified":true,"distance_km":0.8,"cover_bucket":"mp-listing-media","cover_path":"x/1.jpg","has_video":true,"badges":["phone_verified","selfie_verified","sndmart_checked"],"needs_confirmation":false,"total_count":3,"lat":15.77,"lng":76.76,"featured":true,"seller_rating":4.6,"seller_rating_count":12},
+ {"id":"l2","title":"Accountant needed - Shree Hotel","price":12000,"price_period":"month","condition":null,"locality":"Main Road","category_id":"j1","category_name":"Jobs","seller_name":"Shree Hotel","seller_verified":true,"distance_km":1.6,"cover_bucket":"mp-listing-media","cover_path":"x/2.jpg","has_video":false,"badges":["phone_verified","selfie_verified"],"needs_confirmation":false,"total_count":3,"lat":15.78,"lng":76.77,"featured":false,"seller_rating":4.1,"seller_rating_count":5},
+ {"id":"l3","title":"1 BHK near bus stand","price":4500,"price_period":"month","condition":null,"locality":"Bus Stand Road","category_id":"c1","category_name":"House for rent","seller_name":"Ramesh P","seller_verified":false,"distance_km":2.4,"cover_bucket":"mp-listing-media","cover_path":"x/3.jpg","has_video":false,"badges":[],"needs_confirmation":true,"total_count":3,"lat":15.76,"lng":76.75,"featured":false,"seller_rating":null,"seller_rating_count":0}]"""
 
 private val CATS = """[
  {"id":"p","parent_id":null,"name_en":"Property","listing_kind":"property","min_price":0,"sort_order":1},
@@ -65,6 +66,19 @@ private val MINE = """[
  {"id":"m1","title":"Shop for rent, Main Road","price":9500,"price_period":"month","locality":"Main Road","status":"live","seller_name":"Me","seller_verified":true,"needs_confirmation":true,"mp_categories":{"name_en":"Shop for rent"},"mp_listing_media":[]},
  {"id":"m2","title":"Cook needed","price":9000,"price_period":"month","locality":"Gandhi Nagar","status":"pending_review","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Jobs"},"mp_listing_media":[]}]"""
 
+private val STATS = """[
+ {"listing_id":"m1","title":"Shop for rent, Main Road","status":"live","price":9500,"featured_until":null,"views_total":146,"views_7d":38,"favourites":9,"offers_total":5,"offers_pending":2},
+ {"listing_id":"m3","title":"2 BHK house, Gandhi Nagar","status":"live","price":6500,"featured_until":"2999-01-01T00:00:00Z","views_total":410,"views_7d":120,"favourites":22,"offers_total":11,"offers_pending":0},
+ {"listing_id":"m2","title":"Cook needed","status":"pending_review","price":9000,"featured_until":null,"views_total":0,"views_7d":0,"favourites":0,"offers_total":0,"offers_pending":0}]"""
+
+private val FAVS = """[
+ {"created_at":"2026-12-17T09:00:00Z","mp_listings":{"id":"l1","title":"2 BHK house for rent, Gandhi Nagar","price":6500,"price_period":"month","locality":"Gandhi Nagar","status":"live","seller_name":"Basavaraj K","seller_verified":true,"needs_confirmation":false,"featured_until":null,"seller_rating":4.6,"seller_rating_count":12,"lat":15.77,"lng":76.76,"mp_categories":{"name_en":"House for rent"},"mp_listing_media":[]}},
+ {"created_at":"2026-12-16T09:00:00Z","mp_listings":{"id":"l5","title":"Hero Splendor bike 2019","price":42000,"price_period":"once","locality":"Station Road","status":"sold","seller_name":"Imran","seller_verified":true,"needs_confirmation":false,"featured_until":null,"seller_rating":null,"seller_rating_count":0,"lat":15.77,"lng":76.76,"mp_categories":{"name_en":"Bikes"},"mp_listing_media":[]}}]"""
+
+private val SAVED = """[
+ {"id":"s1","label":"House for rent · 2 BHK","city_id":"a5cd2248-f0f9-41b4-ad54-a31293a8257f","category_id":"c1","query":"2 BHK","max_price":null},
+ {"id":"s2","label":"Bikes up to ₹40,000","city_id":"a5cd2248-f0f9-41b4-ad54-a31293a8257f","category_id":null,"query":"bike","max_price":40000}]"""
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [36])
@@ -78,13 +92,17 @@ class MarketScreenshotTest {
       val u = chain.request().url; val p = u.encodedPath; val sel = u.queryParameter("select").orEmpty()
       val body = when {
         p.endsWith("mp_nearby_listings") -> nearby()
-        p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":true,"contact_unlock_amount":9}]"""
+        p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":true,"contact_unlock_amount":9,"boost_enabled":true,"boost_price":49,"boost_days":7}]"""
         // Jobs has no live post, so it must not be shown on the home
         p.endsWith("mp_category_counts") -> """[{"category_id":"p","n":3},{"category_id":"c1","n":3},{"category_id":"j","n":0},{"category_id":"j1","n":0}]"""
         p.endsWith("mp_unlock_info") -> """[{"required":true,"amount":9,"paid":false}]"""
+        p.endsWith("mp_seller_stats") -> STATS
+        p.endsWith("/mp_favorites") -> if (sel.contains("mp_listings")) FAVS else """[{"listing_id":"l1"}]"""
+        p.endsWith("/mp_saved_searches") -> SAVED
         p.endsWith("/mp_categories") -> CATS
         p.endsWith("/mp_category_fields") -> FIELDS
         p.endsWith("/mp_badges") -> """[{"badge":"phone_verified"},{"badge":"selfie_verified"},{"badge":"sndmart_checked"}]"""
+        p.endsWith("/mp_listings") && sel.contains("mp_listing_events") && u.queryParameter("id") == "eq.l2" -> DETAIL.replace("\"id\":\"l1\"", "\"id\":\"l2\"").replace("2 BHK house for rent, Gandhi Nagar", "1 BHK near bus stand").replace("6500", "4500").replace("Basavaraj K", "Ramesh P").replace("\"deposit\":20000", "\"deposit\":10000").replace("Semi-furnished", "Unfurnished")
         p.endsWith("/mp_listings") && sel.contains("mp_listing_events") -> DETAIL
         p.endsWith("/mp_listings") -> MINE
         p.endsWith("/mp_offers") -> OFFERS
@@ -186,5 +204,38 @@ class MarketScreenshotTest {
     waitText("What are you posting"); rule.waitForIdle(); shot("10_post_start")
     rule.onNodeWithText("Property").performClick(); rule.waitForIdle()
     rule.onNodeWithText("House for rent").performClick(); waitText("BHK / Type"); rule.waitForIdle(); shot("11_post_form")
+  }
+  @Test fun j_saved() {
+    rule.setContent { SndmartTheme { MarketSavedScreen(session, {}, {}, {}) } }
+    waitText("Bikes up to"); waitText("Hero Splendor"); rule.waitForIdle(); shot("12_saved_posts_and_alerts")
+  }
+  @Test fun k_compare() {
+    rule.setContent { SndmartTheme { MarketCompareScreen(listOf("l1", "l2"), mapOf("l1" to 0.8, "l2" to 2.4), {}, {}) } }
+    waitText("Lowest price"); rule.waitForIdle(); shot("13_compare_posts_side_by_side")
+  }
+  @Test fun l_dashboard_boost() {
+    rule.setContent { SndmartTheme { MarketDashboardScreen(session, {}, {}, {}) } }
+    waitText("Boost this post"); rule.waitForIdle(); shot("14_seller_dashboard")
+    rule.onAllNodesWithText("Boost this post", substring = true).onFirst().performClick(); rule.waitForIdle()
+    waitText("Fee:"); rule.waitForIdle(); shot("14b_boost_dialog")
+  }
+  @Test fun m_city_map() {
+    rule.setContent {
+      SndmartTheme {
+        MarketMapScreen(session, {}, {}, mapSlot = { pins, _, _ ->
+          androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.material3.Text("Map tiles load on a real phone\n${pins.size} pins: ${pins.joinToString { it.snippet }}")
+          }
+        })
+      }
+    }
+    waitText("posts on the map"); rule.waitForIdle(); shot("15_city_map")
+  }
+  @Test fun n_post_pin() {
+    rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
+    waitText("What are you posting"); rule.waitForIdle()
+    rule.onNodeWithText("Property").performClick(); rule.waitForIdle()
+    rule.onNodeWithText("House for rent").performClick(); waitText("BHK / Type"); rule.waitForIdle()
+    rule.onNodeWithText("Item location pin", substring = true).performScrollTo(); rule.waitForIdle(); shot("16_post_item_pin")
   }
 }
