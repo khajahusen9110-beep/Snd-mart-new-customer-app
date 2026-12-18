@@ -88,6 +88,7 @@ open class CustomerFcmService : FirebaseMessagingService() {
         val openScreen = when {
             pushType.startsWith("helper_") -> "helper"
             pushType.startsWith("store_quote") -> "quotes"
+            pushType.startsWith("market_offer") -> "market_offers"
             else -> null
         }
         val intent = if (openScreen != null) Intent(this, com.example.MainActivity::class.java).apply {

@@ -580,7 +580,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val name = openScreenName ?: return@LaunchedEffect
                     if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
                     try {
-                        navController.navigate(if (name == "quotes") Screen.Quotes.route else Screen.Helper.route)
+                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; else -> Screen.Helper.route })
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
