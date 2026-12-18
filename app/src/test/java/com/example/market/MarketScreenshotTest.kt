@@ -108,7 +108,19 @@ class MarketScreenshotTest {
   @Volatile private var sellerJson = """[{"status":"verified","display_name":"Me","rejection_reason":null}]"""
 
   @Before fun setup() {
-    val fake = OkHttpClient.Builder().addInterceptor { chain ->
+    // The fake server answers on the test's own thread (OkHttp normally uses its own threads). With a background thread
+    // the answer sometimes never reached the screen in a full test run: a different screen stayed on its loading
+    // spinner in each CI run, for the whole 20 seconds.
+    val sameThread = object : java.util.concurrent.AbstractExecutorService() {
+      @Volatile private var down = false
+      override fun execute(command: Runnable) = command.run()
+      override fun shutdown() { down = true }
+      override fun shutdownNow(): MutableList<Runnable> { down = true; return mutableListOf() }
+      override fun isShutdown() = down
+      override fun isTerminated() = down
+      override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
+    }
+    val fake = OkHttpClient.Builder().dispatcher(Dispatcher(sameThread)).addInterceptor { chain ->
       val u = chain.request().url; val p = u.encodedPath; val sel = u.queryParameter("select").orEmpty()
       val body = when {
         p.endsWith("mp_nearby_listings") -> nearby()
@@ -146,16 +158,18 @@ class MarketScreenshotTest {
   }
 
   private fun shot(name: String) = rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/market/$name.png")
-  // On every check: run what is waiting on the main thread, then move the test clock one frame. Without this a busy suite
-  // sometimes kept an old frame (loading boxes on screen while the data was already there).
-  private fun waitText(t: String) = try {
-    rule.waitUntil(20_000) {
+  // Waits up to about 20 seconds of real time. Each round runs what is waiting on the main thread and moves the test clock
+  // one frame; the short sleep keeps the wait in real seconds, whatever the test clock does.
+  private fun waitText(t: String) {
+    repeat(800) {
       androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
       org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
       rule.mainClock.advanceTimeByFrame()
-      rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty()
+      if (rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty()) return
+      Thread.sleep(25)
     }
-  } catch (e: Throwable) { throw AssertionError("'$t' did not show. Screen:\n" + rule.onRoot(useUnmergedTree = true).printToString(maxDepth = 40), e) }
+    throw AssertionError("'$t' did not show. Screen:\n" + rule.onRoot(useUnmergedTree = true).printToString(maxDepth = 40))
+  }
 
   @Test fun a_home_tabs() {
     rule.setContent { SndmartTheme { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Shops & Grocery", onGrocery = {}, onFood = {}, marketCityId = CITY, onMarket = {}) } }
