@@ -101,14 +101,15 @@ private val QUICK_PROPERTY = listOf("1 BHK", "2 BHK", "3 BHK", "Shop")
 private val QUICK_JOBS = listOf("Hotel", "Shop", "Driver", "Delivery")
 
 @Composable
-private fun BigTile(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun BigTile(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, tint: Color, modifier: Modifier, imageUrl: String? = null, onClick: () -> Unit) {
     Surface(
         onClick = onClick, shape = RoundedCornerShape(18.dp), modifier = modifier,
         color = if (selected) tint else Color.White, contentColor = if (selected) Color.White else Color(0xFF111827),
         shadowElevation = if (selected) 4.dp else 1.dp,
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, null, modifier = Modifier.size(30.dp), tint = if (selected) Color.White else tint)
+            if (imageUrl != null) AsyncImage(imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
+            else Icon(icon, null, modifier = Modifier.size(30.dp), tint = if (selected) Color.White else tint)
             Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
             Text(sub, fontSize = 12.sp, color = if (selected) Color.White.copy(alpha = 0.9f) else Color(0xFF6B7280))
         }
@@ -202,17 +203,31 @@ fun MarketScreen(
             }
             if (property != null || jobs != null) item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (property != null) BigTile("Rent a house", "Flats, houses, shops", Icons.Default.Home, catId == property.id, Color(0xFF15803D), Modifier.weight(1f)) {
+                    if (property != null) BigTile("Rent a house", "Flats, houses, shops", Icons.Default.Home, catId == property.id, Color(0xFF15803D), Modifier.weight(1f), property.imageUrl) {
                         catId = if (catId == property.id) null else property.id; quick = null
                     }
-                    if (jobs != null) BigTile("Jobs", "Work near you", Icons.Default.Work, catId == jobs.id, Color(0xFF6236D9), Modifier.weight(1f)) {
+                    if (jobs != null) BigTile("Jobs", "Work near you", Icons.Default.Work, catId == jobs.id, Color(0xFF6236D9), Modifier.weight(1f), jobs.imageUrl) {
                         catId = if (catId == jobs.id) null else jobs.id; quick = null
                     }
                 }
             }
             if (others.isNotEmpty()) item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(others) { c -> FilterChip(selected = catId == c.id, onClick = { catId = if (catId == c.id) null else c.id; quick = null }, label = { Text(c.name) }) }
+                    items(others) { c ->
+                        val on = catId == c.id
+                        Surface(
+                            onClick = { catId = if (on) null else c.id; quick = null }, shape = RoundedCornerShape(14.dp),
+                            color = if (on) MarketGreen else Color.White, contentColor = if (on) Color.White else Color(0xFF111827), shadowElevation = 1.dp,
+                        ) {
+                            Column(Modifier.width(84.dp).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF1F0F6)), contentAlignment = Alignment.Center) {
+                                    if (c.imageUrl != null) AsyncImage(c.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                    else Text(c.name.take(1).uppercase(), fontWeight = FontWeight.ExtraBold, color = Color(0xFF6B7280))
+                                }
+                                Text(c.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
                 }
             }
             item {

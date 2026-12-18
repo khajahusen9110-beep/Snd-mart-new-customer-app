@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 
 data class MarketSettings(val enabled: Boolean, val postRadiusKm: Double)
 
-data class MarketCategory(val id: String, val parentId: String?, val name: String, val kind: String, val minPrice: Double)
+data class MarketCategory(val id: String, val parentId: String?, val name: String, val kind: String, val minPrice: Double, val imageUrl: String? = null)
 
 data class MarketListing(
     val id: String,
@@ -154,12 +154,20 @@ object MarketRepository {
             MarketSettings(o?.optBoolean("marketplace_enabled", false) ?: false, o?.optDouble("post_radius_km", 5.0) ?: 5.0)
         }
 
-    suspend fun categories(): Result<List<MarketCategory>> =
-        get("mp_categories", "select" to "id,parent_id,name_en,listing_kind,min_price,sort_order", "order" to "sort_order.asc").map { a ->
+    suspend fun categories(): Result<List<MarketCategory>> {
+        // Works even before the "category pictures" SQL has been run (then there are no pictures).
+        val withImg = get("mp_categories", "select" to "id,parent_id,name_en,listing_kind,min_price,sort_order,image_path", "order" to "sort_order.asc")
+        val res = if (withImg.isSuccess) withImg
+        else get("mp_categories", "select" to "id,parent_id,name_en,listing_kind,min_price,sort_order", "order" to "sort_order.asc")
+        return res.map { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map {
-                MarketCategory(it.getString("id"), it.str("parent_id"), it.optString("name_en"), it.optString("listing_kind"), it.optDouble("min_price", 0.0))
+                MarketCategory(
+                    it.getString("id"), it.str("parent_id"), it.optString("name_en"), it.optString("listing_kind"), it.optDouble("min_price", 0.0),
+                    it.str("image_path")?.let { p -> SupabaseConfig.getStoragePublicUrl("mp-listing-media", p) },
+                )
             }
         }
+    }
 
     data class MarketField(val key: String, val label: String, val type: String, val options: List<String>, val required: Boolean)
 
