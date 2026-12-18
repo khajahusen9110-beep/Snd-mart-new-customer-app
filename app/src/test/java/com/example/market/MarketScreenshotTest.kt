@@ -13,6 +13,7 @@ import com.example.ui.screens.market.*
 import com.example.ui.theme.SndmartTheme
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.performScrollToIndex
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -105,10 +106,22 @@ class MarketScreenshotTest {
     rule.setContent { SndmartTheme { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Shops & Grocery", onGrocery = {}, onFood = {}, marketCityId = CITY, onMarket = {}) } }
     waitText("Market"); rule.waitForIdle(); shot("1_home_tabs_stores_food_market")
   }
+  /** The home has looping animations, so the clock is driven by hand instead of waiting for idle. */
+  private fun pump(t: String) {
+    val end = System.currentTimeMillis() + 10000
+    while (System.currentTimeMillis() < end) {
+      rule.mainClock.advanceTimeBy(100); Thread.sleep(30)
+      if (rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty()) break
+    }
+    rule.mainClock.advanceTimeBy(700)
+  }
   @Test fun b_market_home() {
+    rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}) } }
-    waitText("2 BHK house"); rule.waitForIdle(); shot("2_market_home")
-    rule.onNodeWithText("Rent a house").performClick(); waitText("1 BHK"); rule.waitForIdle(); shot("2b_market_home_rent_selected")
+    pump("2 BHK house"); shot("2_market_home")
+    rule.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(4); pump("Accountant"); shot("2c_market_cards")
+    rule.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(0); pump("Property")
+    rule.onNodeWithText("Property").performClick(); pump("1 BHK"); shot("2b_market_home_property_selected")
   }
   @Test fun c_detail() {
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }

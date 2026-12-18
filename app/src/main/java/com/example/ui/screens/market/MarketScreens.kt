@@ -15,6 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.*
@@ -22,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -74,49 +78,54 @@ internal data class Fix(val lat: Double, val lng: Double, val mock: Boolean)
 
 @Composable
 private fun ListingCard(l: MarketListing, onClick: () -> Unit) {
-    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(92.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1F0F6))) {
-                if (l.coverUrl != null) AsyncImage(l.coverUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                if (l.hasVideo) Surface(color = Color(0xAA000000), shape = RoundedCornerShape(6.dp), modifier = Modifier.align(Alignment.BottomStart).padding(4.dp)) {
-                    Text("Video", color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp))
+    val temp = remember(l) { trustTemperature(l) }
+    Card(
+        onClick = onClick, shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(3.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Box(Modifier.fillMaxWidth().height(170.dp).background(Brush.linearGradient(listOf(Color(0xFFE9E5FF), Color(0xFFF4F1FF))))) {
+            if (l.coverUrl != null) AsyncImage(l.coverUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color(0x99000000)))))
+            if (l.sellerVerified) RadarVerifiedTag(Modifier.align(Alignment.TopStart).padding(10.dp))
+            l.distanceKm?.let {
+                Surface(color = Color(0xE6FFFFFF), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)) {
+                    Text("📍 $it km", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827), modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(l.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2)
-                Text(rupees(l.price, l.period), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = MarketGreen)
+            if (l.hasVideo) VideoPlayBadge(Modifier.align(Alignment.Center))
+            Text(
+                rupees(l.price, l.period), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp,
+                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
+            )
+        }
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(l.title, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 2, color = Color(0xFF111827))
+            Text(
+                listOfNotNull(l.locality, l.categoryName.takeIf { it.isNotBlank() }).joinToString(" · "),
+                fontSize = 12.sp, color = Color(0xFF6B7280), maxLines = 1,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    listOfNotNull(l.locality, l.distanceKm?.let { "$it km" }).joinToString(" · ").ifBlank { l.categoryName },
-                    fontSize = 12.sp, color = Color(0xFF6B7280), maxLines = 1,
+                    (l.sellerName ?: "Seller") + if (l.sellerVerified) " ✓" else "",
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF374151), maxLines = 1, modifier = Modifier.weight(1f),
                 )
-                if (l.sellerName != null) Text(l.sellerName + if (l.sellerVerified) " ✓" else "", fontSize = 12.sp, color = Color(0xFF6B7280), maxLines = 1)
-                BadgeRow(l.badges)
+                TrustTempChip(temp)
             }
+            BadgeRow(l.badges)
+            GoldKeyUnlock(Modifier.fillMaxWidth(), onClick)
         }
     }
 }
+
+private data class MarketTile(val cat: MarketCategory, val title: String, val sub: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val glow: Color)
+private val TILE_GLOWS = listOf(Color(0xFF38BDF8), Color(0xFFF97316), Color(0xFFEC4899), Color(0xFFFACC15))
 
 /** Quick words under the two big tiles. They search the listing title, so they are easy to understand. */
 private val QUICK_PROPERTY = listOf("1 BHK", "2 BHK", "3 BHK", "Shop")
 private val QUICK_JOBS = listOf("Hotel", "Shop", "Driver", "Delivery")
 
-@Composable
-private fun BigTile(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, tint: Color, modifier: Modifier, imageUrl: String? = null, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick, shape = RoundedCornerShape(18.dp), modifier = modifier,
-        color = if (selected) tint else Color.White, contentColor = if (selected) Color.White else Color(0xFF111827),
-        shadowElevation = if (selected) 4.dp else 1.dp,
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (imageUrl != null) AsyncImage(imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
-            else Icon(icon, null, modifier = Modifier.size(30.dp), tint = if (selected) Color.White else tint)
-            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-            Text(sub, fontSize = 12.sp, color = if (selected) Color.White.copy(alpha = 0.9f) else Color(0xFF6B7280))
-        }
-    }
-}
-
-/** Marketplace home. Easy on purpose: search, two big choices (rent a house, jobs), what is near you, and one Post button. */
+/** Marketplace home: safety ticker, glass category tiles, listings with trust temperature, and the golden SELL orb. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MarketScreen(
@@ -161,7 +170,18 @@ fun MarketScreen(
 
     val property = cats.firstOrNull { it.name.contains("propert", ignoreCase = true) }
     val jobs = cats.firstOrNull { it.name.contains("job", ignoreCase = true) }
-    val others = cats.filter { it != property && it != jobs }
+    val tiles = cats.mapIndexed { i, c ->
+        when (c) {
+            property -> MarketTile(c, "Property", "Houses & shops for rent", Icons.Default.Home, Color(0xFF22C55E))
+            jobs -> MarketTile(c, "Jobs", "Work near you", Icons.Default.Work, Color(0xFFA855F7))
+            else -> MarketTile(
+                c, c.name, if (c.kind == "item") "Buy & sell" else "Near you",
+                if (c.name.contains("bike", true) || c.name.contains("vehicle", true)) Icons.Default.TwoWheeler
+                else if (c.name.contains("mobile", true)) Icons.Default.PhoneAndroid else Icons.Default.ShoppingBag,
+                TILE_GLOWS[i % TILE_GLOWS.size],
+            )
+        }
+    }.sortedBy { if (it.cat == property) 0 else if (it.cat == jobs) 1 else 2 }
     val quickWords = when (catId) { property?.id -> QUICK_PROPERTY; jobs?.id -> QUICK_JOBS; else -> emptyList() }
 
     Scaffold(
@@ -169,16 +189,16 @@ fun MarketScreen(
             TopAppBar(
                 title = { Text("Marketplace", fontWeight = FontWeight.ExtraBold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                actions = { TextButton(onClick = onOffers) { Text("My offers") } },
+                actions = { TextButton(onClick = onOffers) { Text("My offers", color = FxGold, fontWeight = FontWeight.Bold) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = FxNight, titleContentColor = Color.White, navigationIconContentColor = Color.White),
             )
         },
         bottomBar = {
-            if (settings?.enabled == true) Surface(shadowElevation = 8.dp) {
-                Button(
-                    onClick = onSell, colors = ButtonDefaults.buttonColors(containerColor = MarketGreen),
-                    modifier = Modifier.fillMaxWidth().padding(12.dp).height(50.dp),
-                ) { Text("+ Post a house or a job", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            }
+            if (settings?.enabled == true) SellDock(
+                onSell,
+                left = { Text("Rent · Jobs", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                right = { TextButton(onClick = onOffers) { Text("My offers", color = FxGold, fontSize = 12.sp, fontWeight = FontWeight.Bold) } },
+            )
         },
         containerColor = Color(0xFFF5F5F8),
     ) { pad ->
@@ -190,52 +210,35 @@ fun MarketScreen(
             }
             return@Scaffold
         }
-        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { SafetyShieldTicker(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) }
             item {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it }, singleLine = true, shape = RoundedCornerShape(28.dp),
-                    placeholder = { Text("Search a house or a job") }, leadingIcon = { Icon(Icons.Default.Search, null) },
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { reload++ }),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                )
-            }
-            if (property != null || jobs != null) item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (property != null) BigTile("Rent a house", "Flats, houses, shops", Icons.Default.Home, catId == property.id, Color(0xFF15803D), Modifier.weight(1f), property.imageUrl) {
-                        catId = if (catId == property.id) null else property.id; quick = null
-                    }
-                    if (jobs != null) BigTile("Jobs", "Work near you", Icons.Default.Work, catId == jobs.id, Color(0xFF6236D9), Modifier.weight(1f), jobs.imageUrl) {
-                        catId = if (catId == jobs.id) null else jobs.id; quick = null
-                    }
-                }
-            }
-            if (others.isNotEmpty()) item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(others) { c ->
-                        val on = catId == c.id
-                        Surface(
-                            onClick = { catId = if (on) null else c.id; quick = null }, shape = RoundedCornerShape(14.dp),
-                            color = if (on) MarketGreen else Color.White, contentColor = if (on) Color.White else Color(0xFF111827), shadowElevation = 1.dp,
-                        ) {
-                            Column(Modifier.width(84.dp).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF1F0F6)), contentAlignment = Alignment.Center) {
-                                    if (c.imageUrl != null) AsyncImage(c.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                    else Text(c.name.take(1).uppercase(), fontWeight = FontWeight.ExtraBold, color = Color(0xFF6B7280))
-                                }
-                                Text(c.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                GlassStage(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    Text("Buy · Rent · Hire in ${city?.name ?: "your city"}", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true, shape = RoundedCornerShape(28.dp),
+                        placeholder = { Text("Search a house or a job", color = Color.White.copy(alpha = 0.7f)) },
+                        leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.White) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White.copy(alpha = 0.18f), unfocusedContainerColor = Color.White.copy(alpha = 0.12f),
+                            focusedBorderColor = FxNeon, unfocusedBorderColor = Color.White.copy(alpha = 0.35f),
+                            focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = FxNeon,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { reload++ }),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    )
+                    tiles.chunked(2).forEachIndexed { row, pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            pair.forEachIndexed { i, t ->
+                                GlassTile(
+                                    t.title, t.sub, t.icon, t.glow, catId == t.cat.id, t.cat.imageUrl, phase = (row * 2 + i) * 0.27f,
+                                    modifier = Modifier.weight(1f),
+                                ) { catId = if (catId == t.cat.id) null else t.cat.id; quick = null }
                             }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
-                }
-            }
-            item {
-                Surface(shape = RoundedCornerShape(12.dp), color = MarketGreenBg, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                    Text(
-                        "Verified sellers  ·  Watch the video  ·  Phone number is shown only after the seller accepts your offer",
-                        fontSize = 12.sp, color = MarketGreen, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(10.dp),
-                    )
                 }
             }
             if (quickWords.isNotEmpty()) item {
