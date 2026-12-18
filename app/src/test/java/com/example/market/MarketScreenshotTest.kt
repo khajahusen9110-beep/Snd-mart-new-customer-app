@@ -162,7 +162,7 @@ class MarketScreenshotTest {
     rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
     pump("Listing history")
-    rule.onAllNodesWithText("Make an offer", substring = true).onFirst().performClick()
+    rule.onAllNodes(hasText("Make an offer") and hasClickAction()).onFirst().performClick() // the button in the bottom bar
     rule.mainClock.advanceTimeBy(600); shot("4a_safety_kannada_english")
     rule.onNodeWithText("I have read this and I agree.", substring = true).performClick(); rule.mainClock.advanceTimeBy(300)
     rule.onNodeWithText("I agree, make an offer").performClick()
@@ -173,6 +173,7 @@ class MarketScreenshotTest {
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
     pump("Report listing")
     rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange, androidx.compose.ui.semantics.ScrollAxisRange({ 0f }, { 0f })).let { androidx.compose.ui.test.SemanticsMatcher("vertical scroll") { n -> n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange) } }).performTouchInput { swipeUp() }; rule.mainClock.advanceTimeBy(700)
+    rule.onNodeWithText("Report listing").performScrollTo(); rule.mainClock.advanceTimeBy(300)
     rule.onNodeWithText("Report listing").performClick(); rule.mainClock.advanceTimeBy(700); shot("5_report")
   }
   @Test fun e_offers() {
@@ -202,8 +203,15 @@ class MarketScreenshotTest {
   @Test fun i_post() {
     rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
     waitText("What are you posting"); rule.waitForIdle(); shot("10_post_start")
-    rule.onNodeWithText("Property").performClick(); rule.waitForIdle()
+    rule.onNodeWithText("Property").performClick(); rule.waitForIdle(); shot("10b_post_choose_type")
     rule.onNodeWithText("House for rent").performClick(); waitText("BHK / Type"); rule.waitForIdle(); shot("11_post_form")
+    // fill the must-have details, then go to step 3 (photos and video)
+    val boxes = rule.onAllNodes(hasSetTextAction())
+    boxes[0].performTextInput("2 BHK house near bus stand"); boxes[2].performTextInput("6500")
+    rule.onNodeWithText("2 BHK").performScrollTo().performClick(); rule.waitForIdle()
+    rule.onNodeWithText("Next").assertIsEnabled().performClick()
+    waitText("Selfie at the place"); rule.waitForIdle(); shot("11b_post_photos_video")
+    rule.onNodeWithText("Next").assertIsNotEnabled() // photos, selfie and video are still missing
   }
   @Test fun j_saved() {
     rule.setContent { SndmartTheme { MarketSavedScreen(session, {}, {}, {}) } }
@@ -236,6 +244,7 @@ class MarketScreenshotTest {
     waitText("What are you posting"); rule.waitForIdle()
     rule.onNodeWithText("Property").performClick(); rule.waitForIdle()
     rule.onNodeWithText("House for rent").performClick(); waitText("BHK / Type"); rule.waitForIdle()
-    rule.onNodeWithText("Item location pin", substring = true).performScrollTo(); rule.waitForIdle(); shot("16_post_item_pin")
+    waitText("Item location pin")
+    rule.onNodeWithText("Waiting for your phone location", substring = true).performScrollTo(); rule.waitForIdle(); shot("16_post_item_pin")
   }
 }

@@ -3,60 +3,104 @@ package com.example.ui.screens.market
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The big banner on top of the Marketplace home. The City Admin can change its words. */
+/** Top of the Marketplace home. The City Admin can change the two lines in Settings. */
 @Composable
-internal fun MarketBanner(title: String?, subtitle: String?, city: String?, modifier: Modifier = Modifier) {
-    Box(
-        modifier.fillMaxWidth().clip20().background(Brush.linearGradient(listOf(FxIndigo, FxPurple, Color(0xFFB4308A)))).padding(18.dp),
+internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Place, null, tint = Mk.Brand, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(listOfNotNull(city, "Karnataka".takeIf { city != null }).joinToString(", ").ifBlank { "Your city" }, style = MkType.Caption, color = Mk.Ink2)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(title?.takeIf { it.isNotBlank() } ?: "Rent a house. Find a job.\nSafe and local.", style = MkType.Display, color = Mk.Ink)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            subtitle?.takeIf { it.isNotBlank() } ?: "Verified sellers${city?.let { " in $it" } ?: " near you"}. See the real place before you pay anything.",
+            style = MkType.BodySm, color = Mk.Ink2,
+        )
+    }
+}
+
+internal val SAFETY_LINES = listOf(
+    Icons.Outlined.VerifiedUser to "Every seller is checked: phone number and a selfie video.",
+    Icons.Outlined.Lock to "The seller's number opens only after they accept your offer.",
+    Icons.Outlined.MoneyOff to "Never pay any advance before you see the house or meet the employer.",
+    Icons.Outlined.Password to "Sndmart never asks for your OTP, UPI PIN or a QR scan.",
+    Icons.Outlined.Flag to "See something wrong? Tap Report. We check every report.",
+)
+
+/** One calm line about safety. "Safety tips" opens all of them. */
+@Composable
+internal fun SafetyStrip(onTips: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().clip(MkShape.Md).background(Mk.BrandSoft)
+            .clickable(role = Role.Button, onClickLabel = "Open safety tips", onClick = onTips)
+            .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f)) {
-                Text("🛡️  Sndmart Marketplace", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+        Icon(Icons.Outlined.Shield, null, tint = Mk.BrandDeep, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Safe by design", style = MkType.Label, color = Mk.BrandDeep)
+            Text("Number opens only after the seller accepts your offer.", style = MkType.Caption, color = Mk.BrandDeep)
+        }
+        Text("Safety tips", style = MkType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Mk.Brand)
+        Icon(Icons.Outlined.ChevronRight, null, tint = Mk.Brand, modifier = Modifier.size(18.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SafetySheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Mk.Surface, shape = MkShape.Sheet) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("How we keep you safe", style = MkType.H1, color = Mk.Ink)
+            SAFETY_LINES.forEach { (icon, line) ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(Mk.BrandSoft), contentAlignment = Alignment.Center) {
+                        Icon(icon, null, tint = Mk.BrandDeep, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(line, style = MkType.Body, color = Mk.Ink, modifier = Modifier.padding(top = 6.dp))
+                }
             }
-            Text(
-                title?.takeIf { it.isNotBlank() } ?: "Rent a house. Find a job. Safe and local.",
-                color = Color.White, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 28.sp,
-            )
-            Text(
-                subtitle?.takeIf { it.isNotBlank() } ?: "Verified sellers${city?.let { " in $it" } ?: " near you"}. You see the real place before you pay anything.",
-                color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 17.sp,
-            )
+            MkPrimaryButton("Got it", onDismiss, Modifier.fillMaxWidth())
         }
     }
 }
 
-private fun Modifier.clip20() = this.then(Modifier.clip(RoundedCornerShape(22.dp)))
-
-/** Small strip between the top posts and "Near you": invites people to post. */
+/** Invites people to post. Sits between the top posts and the full list. */
 @Composable
-internal fun SellSplashStrip(onSell: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFFFFF3CC), Color(0xFFFFE08A))))
-            .clickable(onClick = onSell).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("🔑", fontSize = 22.sp)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Have a house to rent or a job to give?", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color(0xFF3B2300))
-            Text("Post it free in 2 minutes", fontSize = 12.sp, color = Color(0xFF6B4A00))
+internal fun PostInviteCard(onSell: () -> Unit, modifier: Modifier = Modifier) {
+    MkCard(modifier, onClick = onSell) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(MkShape.Md).background(Mk.GoldSoft), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.AddHomeWork, null, tint = Mk.Gold, modifier = Modifier.size(24.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Have a house to rent or a job to give?", style = MkType.Title, color = Mk.Ink)
+                Text("Post it free in 2 minutes. We check every post.", style = MkType.BodySm, color = Mk.Ink2)
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, "Post", tint = Mk.Ink)
         }
-        Text("SELL ›", fontWeight = FontWeight.Black, color = Color(0xFF3B2300))
     }
 }
 
@@ -81,26 +125,46 @@ private val EN_POINTS = listOf(
 internal fun SafetyDialog(intro: String, confirmLabel: String, fee: Double?, onAgree: () -> Unit, onDismiss: () -> Unit) {
     var agreed by remember { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("⚠️  ಸುರಕ್ಷತೆ ಸೂಚನೆ / Safety first", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) },
+        onDismissRequest = onDismiss, shape = MkShape.Sheet, containerColor = Mk.Surface,
+        icon = {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Mk.WarnSoft), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Shield, null, tint = Mk.Warn, modifier = Modifier.size(26.dp))
+            }
+        },
+        title = { Text("ಸುರಕ್ಷತೆ ಸೂಚನೆ / Safety first", style = MkType.H2, color = Mk.Ink) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(intro, fontSize = 13.sp, color = Color(0xFF374151))
-                Text("ಕನ್ನಡ", fontWeight = FontWeight.Black, color = MarketGreen)
-                KN_POINTS.forEachIndexed { i, t -> Text("${i + 1}. $t", fontSize = 14.sp, lineHeight = 20.sp) }
-                HorizontalDivider()
-                Text("English", fontWeight = FontWeight.Black, color = MarketGreen)
-                EN_POINTS.forEachIndexed { i, t -> Text("${i + 1}. $t", fontSize = 13.sp, lineHeight = 18.sp, color = Color(0xFF374151)) }
-                if (fee != null && fee > 0) Notice("Unlock fee: ${rupees(fee)}. You pay it once to see this seller's number. It is not refunded.", error = false)
-                Row(Modifier.fillMaxWidth().clickable { agreed = !agreed }, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(intro, style = MkType.BodySm, color = Mk.Ink2)
+                SafetyBlock("ಕನ್ನಡ", KN_POINTS)
+                SafetyBlock("English", EN_POINTS)
+                if (fee != null && fee > 0) MkNotice(
+                    "Unlock fee: ${rupees(fee)}. You pay it once to see this seller's number. It is not refunded.",
+                    Tone.Gold, icon = Icons.Outlined.Payments,
+                )
+                Row(
+                    Modifier.fillMaxWidth().clip(MkShape.Md).background(if (agreed) Mk.BrandSoft else Mk.Sunken)
+                        .clickable(role = Role.Checkbox) { agreed = !agreed }.padding(end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Checkbox(checked = agreed, onCheckedChange = { agreed = it })
-                    Text("ನಾನು ಓದಿದ್ದೇನೆ ಮತ್ತು ಒಪ್ಪುತ್ತೇನೆ.\nI have read this and I agree.", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("ನಾನು ಓದಿದ್ದೇನೆ ಮತ್ತು ಒಪ್ಪುತ್ತೇನೆ.\nI have read this and I agree.", style = MkType.Label, color = Mk.Ink)
                 }
             }
         },
-        confirmButton = {
-            Button(enabled = agreed, onClick = onAgree, colors = ButtonDefaults.buttonColors(containerColor = MarketGreen)) { Text(confirmLabel, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { MkPrimaryButton(confirmLabel, onAgree, enabled = agreed) },
+        dismissButton = { MkTextButton("Cancel", onDismiss, color = Mk.Ink2) },
     )
+}
+
+@Composable
+private fun SafetyBlock(heading: String, points: List<String>) {
+    Column(Modifier.fillMaxWidth().clip(MkShape.Md).background(Mk.Canvas).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(heading, style = MkType.Micro, color = Mk.Brand)
+        points.forEachIndexed { i, t ->
+            Row {
+                Text("${i + 1}.", style = MkType.BodySm, color = Mk.Ink2, modifier = Modifier.width(20.dp))
+                Text(t, style = MkType.BodySm.copy(lineHeight = 19.sp), color = Mk.Ink)
+            }
+        }
+    }
 }

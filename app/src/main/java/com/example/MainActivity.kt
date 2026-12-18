@@ -1058,6 +1058,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onBack = { navController.popBackStack() },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) },
                                     onOffers = { navController.navigate(Screen.MarketOffers.route) },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
                                     mapSlot = { lat, lng ->
                                         val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
                                         val mapProvider = com.example.data.maps.rememberMapProviderState(repository)

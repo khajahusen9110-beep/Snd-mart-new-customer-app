@@ -126,5 +126,22 @@ class MarketPostCategoriesTest {
   @Test fun job_shop() = form("Jobs", "Shop Helper, Counter Staff & Salesman", "Shift", "19_post_job")
   @Test fun bike() = form("Vehicles", "Two-Wheelers (Bikes & Scooters)", "Km driven", "20_post_bike")
   @Test fun phone() = form("Mobiles & Tech", "Smartphones & Tablets", "Storage", "21_post_mobile")
+  /** "Salesman" has the word "sale" inside it, but it is a job: it must ask for a salary per month, not a one-time price. */
+  @Test fun salesman_job_asks_salary_per_month() {
+    rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
+    waitText("What are you posting"); rule.waitForIdle()
+    rule.onNodeWithText("Jobs").performClick(); rule.waitForIdle()
+    rule.onNodeWithText("Shop Helper, Counter Staff & Salesman").performClick(); waitText("Salary"); rule.waitForIdle()
+    rule.onNodeWithText("Per month").assertExists()
+  }
+  /** Plots are sold once: one price, no "per month", no deposit. */
+  @Test fun plots_are_one_price() {
+    rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
+    waitText("What are you posting"); rule.waitForIdle()
+    rule.onNodeWithText("Property").performClick(); rule.waitForIdle()
+    rule.onNodeWithText("Plots & Land").performClick(); waitText("Khata"); rule.waitForIdle()
+    rule.onAllNodesWithText("Per month").assertCountEquals(0)
+    rule.onAllNodesWithText("Deposit", substring = true).assertCountEquals(0)
+  }
   @Test fun appliance() = form("Home Appliances & Furniture", "AC, Fridge, Washing Machine, TV, Inverter", "Brand", "22_post_appliance")
 }
