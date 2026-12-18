@@ -14,7 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -94,8 +96,27 @@ private fun ListingCard(l: MarketListing, onClick: () -> Unit) {
     }
 }
 
-/** Marketplace home: Property and Jobs first, near the customer. Nothing shows until the City Admin turns Marketplace on. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Quick words under the two big tiles. They search the listing title, so they are easy to understand. */
+private val QUICK_PROPERTY = listOf("1 BHK", "2 BHK", "3 BHK", "Shop")
+private val QUICK_JOBS = listOf("Hotel", "Shop", "Driver", "Delivery")
+
+@Composable
+private fun BigTile(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, shape = RoundedCornerShape(18.dp), modifier = modifier,
+        color = if (selected) tint else Color.White, contentColor = if (selected) Color.White else Color(0xFF111827),
+        shadowElevation = if (selected) 4.dp else 1.dp,
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, null, modifier = Modifier.size(30.dp), tint = if (selected) Color.White else tint)
+            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            Text(sub, fontSize = 12.sp, color = if (selected) Color.White.copy(alpha = 0.9f) else Color(0xFF6B7280))
+        }
+    }
+}
+
+/** Marketplace home. Easy on purpose: search, two big choices (rent a house, jobs), what is near you, and one Post button. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MarketScreen(
     sessionManager: UserSessionManager,
@@ -111,9 +132,10 @@ fun MarketScreen(
     var cats by remember { mutableStateOf<List<MarketCategory>>(emptyList()) }
     var catId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    var quick by remember { mutableStateOf<String?>(null) }
+    var cheapFirst by remember { mutableStateOf(false) }
     var fix by remember { mutableStateOf<Fix?>(null) }
     var items by remember { mutableStateOf<List<MarketListing>>(emptyList()) }
-    var total by remember { mutableStateOf(0L) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
@@ -124,15 +146,22 @@ fun MarketScreen(
         MarketRepository.categories().onSuccess { all -> cats = all.filter { it.parentId == null } }
         fix = currentFix(context)
     }
-    LaunchedEffect(city?.id, settings?.enabled, catId, reload, fix) {
+    val searchText = listOf(query.trim(), quick.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
+    LaunchedEffect(city?.id, settings?.enabled, catId, reload, fix, quick, cheapFirst) {
         val id = city?.id ?: return@LaunchedEffect
         if (settings?.enabled != true) { loading = false; return@LaunchedEffect }
         loading = true; error = null
-        MarketRepository.nearby(id, fix?.lat, fix?.lng, 25.0, catId, query.trim(), if (fix != null) "nearest" else "newest", 0)
-            .onSuccess { items = it.first; total = it.second }
+        val sort = if (cheapFirst) "price_low" else if (fix != null) "nearest" else "newest"
+        MarketRepository.nearby(id, fix?.lat, fix?.lng, 25.0, catId, searchText, sort, 0)
+            .onSuccess { items = it.first }
             .onFailure { error = it.message }
         loading = false
     }
+
+    val property = cats.firstOrNull { it.name.contains("propert", ignoreCase = true) }
+    val jobs = cats.firstOrNull { it.name.contains("job", ignoreCase = true) }
+    val others = cats.filter { it != property && it != jobs }
+    val quickWords = when (catId) { property?.id -> QUICK_PROPERTY; jobs?.id -> QUICK_JOBS; else -> emptyList() }
 
     Scaffold(
         topBar = {
@@ -146,45 +175,74 @@ fun MarketScreen(
             if (settings?.enabled == true) Surface(shadowElevation = 8.dp) {
                 Button(
                     onClick = onSell, colors = ButtonDefaults.buttonColors(containerColor = MarketGreen),
-                    modifier = Modifier.fillMaxWidth().padding(12.dp).height(48.dp),
-                ) { Text("Sell or post a job / rent", fontWeight = FontWeight.Bold) }
+                    modifier = Modifier.fillMaxWidth().padding(12.dp).height(50.dp),
+                ) { Text("+ Post a house or a job", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
             }
         },
         containerColor = Color(0xFFF5F5F8),
     ) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
-            if (settings?.enabled == false) {
-                Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Marketplace is coming soon", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Houses for rent and local jobs in ${city?.name ?: "your city"}, from people you can trust. It opens here very soon.", color = Color(0xFF6B7280))
+        if (settings?.enabled == false) {
+            Column(Modifier.padding(pad).fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Marketplace is coming soon", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(8.dp))
+                Text("Houses for rent and local jobs in ${city?.name ?: "your city"}, from people you can trust. It opens here very soon.", color = Color(0xFF6B7280))
+            }
+            return@Scaffold
+        }
+        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true, shape = RoundedCornerShape(28.dp),
+                    placeholder = { Text("Search a house or a job") }, leadingIcon = { Icon(Icons.Default.Search, null) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { reload++ }),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                )
+            }
+            if (property != null || jobs != null) item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (property != null) BigTile("Rent a house", "Flats, houses, shops", Icons.Default.Home, catId == property.id, Color(0xFF15803D), Modifier.weight(1f)) {
+                        catId = if (catId == property.id) null else property.id; quick = null
+                    }
+                    if (jobs != null) BigTile("Jobs", "Work near you", Icons.Default.Work, catId == jobs.id, Color(0xFF6236D9), Modifier.weight(1f)) {
+                        catId = if (catId == jobs.id) null else jobs.id; quick = null
+                    }
                 }
-                return@Column
             }
-            OutlinedTextField(
-                value = query, onValueChange = { query = it }, singleLine = true,
-                placeholder = { Text("Search houses, jobs...") }, leadingIcon = { Icon(Icons.Default.Search, null) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { reload++ }),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-            )
-            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = catId == null, onClick = { catId = null }, label = { Text("All") }) }
-                items(cats) { c -> FilterChip(selected = catId == c.id, onClick = { catId = c.id }, label = { Text(c.name) }) }
+            if (others.isNotEmpty()) item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(others) { c -> FilterChip(selected = catId == c.id, onClick = { catId = if (catId == c.id) null else c.id; quick = null }, label = { Text(c.name) }) }
+                }
             }
-            if (fix == null) Text(
-                "Turn on location to see what is near you.", fontSize = 12.sp, color = Color(0xFF6B7280),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp).clickable { scope.launch { fix = currentFix(context) } },
-            )
-            error?.let { Box(Modifier.padding(12.dp)) { Notice(it) } }
+            item {
+                Surface(shape = RoundedCornerShape(12.dp), color = MarketGreenBg, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    Text(
+                        "Verified sellers  ·  Watch the video  ·  Phone number is shown only after the seller accepts your offer",
+                        fontSize = 12.sp, color = MarketGreen, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(10.dp),
+                    )
+                }
+            }
+            if (quickWords.isNotEmpty()) item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(quickWords) { w -> FilterChip(selected = quick == w, onClick = { quick = if (quick == w) null else w }, label = { Text(w) }) }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (fix != null) "Near you" else "Latest", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                    FilterChip(selected = cheapFirst, onClick = { cheapFirst = !cheapFirst }, label = { Text("Lowest price first") })
+                }
+                if (fix == null) Text(
+                    "Tap here and turn on location to see what is near you.", fontSize = 12.sp, color = Color(0xFF6B7280),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp).clickable { scope.launch { fix = currentFix(context) } },
+                )
+            }
+            error?.let { item { Box(Modifier.padding(horizontal = 12.dp)) { Notice(it) } } }
             when {
-                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                items.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("Nothing here yet. Be the first to post!", color = Color(0xFF6B7280))
-                }
-                else -> LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(items, key = { it.id }) { l -> ListingCard(l) { onOpenListing(l.id) } }
-                }
+                loading -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                items.isEmpty() -> item { Text("Nothing here yet. Be the first to post!", color = Color(0xFF6B7280), modifier = Modifier.padding(24.dp)) }
+                else -> items(items, key = { it.id }) { l -> Box(Modifier.padding(horizontal = 12.dp)) { ListingCard(l) { onOpenListing(l.id) } } }
             }
         }
     }
