@@ -232,8 +232,10 @@ class MarketScreenshotTest {
   }
   @Test fun h_pending_seller() {
     sellerJson = """[{"status":"pending","display_name":"Me","rejection_reason":null}]"""
+    // the test moves the clock itself: in a busy suite the rule's clock sometimes left the loading spinner on screen
+    rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }
-    waitText("We are checking you"); rule.waitForIdle(); shot("9_seller_pending")
+    pump("We are checking you"); rule.onNodeWithText("We are checking you", substring = true).assertExists(); shot("9_seller_pending")
   }
   @Test fun i_post() {
     rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }

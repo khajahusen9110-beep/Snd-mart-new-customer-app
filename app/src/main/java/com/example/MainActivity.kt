@@ -124,6 +124,8 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     private val pendingOpenOrders = mutableStateOf(false)
     // a helper / quote push opens that screen ("helper" or "quotes")
     private val pendingOpenScreen = mutableStateOf<String?>(null)
+    // a Marketplace link (https://sndmart.in/market/<id> shared on WhatsApp, or the website's "Open in app")
+    private val pendingMarketLink = mutableStateOf<com.example.ui.screens.market.MarketLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -591,6 +593,27 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
                     pendingOpenScreen.value = null
+                }
+
+                // A Marketplace link opens that post (or the Marketplace screen it names), after login and location
+                val marketLink by pendingMarketLink
+                LaunchedEffect(marketLink, currentDestination, isNavGraphReady) {
+                    val link = marketLink ?: return@LaunchedEffect
+                    if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
+                    val route = when (link) {
+                        is com.example.ui.screens.market.MarketLink.Listing -> Screen.MarketDetail.createRoute(link.id)
+                        com.example.ui.screens.market.MarketLink.Offers -> Screen.MarketOffers.route
+                        com.example.ui.screens.market.MarketLink.Saved -> Screen.MarketSaved.route
+                        com.example.ui.screens.market.MarketLink.Map -> Screen.MarketMap.route
+                        com.example.ui.screens.market.MarketLink.Dashboard -> Screen.MarketDashboard.route
+                        com.example.ui.screens.market.MarketLink.Home -> Screen.Market.route
+                    }
+                    try {
+                        navController.navigate(route) { launchSingleTop = true }
+                    } catch (e: Exception) {
+                        android.util.Log.w("MainActivity", "Failed to open market link: ${e.message}")
+                    }
+                    pendingMarketLink.value = null
                 }
 
                 // Navigation if opened with deep link or notification extra
@@ -1446,6 +1469,11 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
         intent.getStringExtra("open_screen")?.takeIf { it.isNotBlank() }?.let { name ->
             intent.removeExtra("open_screen")
             pendingOpenScreen.value = name
+            return
+        }
+        intent.data?.let { uri -> com.example.ui.screens.market.MarketLink.parse(uri.scheme, uri.host, uri.pathSegments.orEmpty()) }?.let { link ->
+            pendingMarketLink.value = link
+            intent.data = null // a screen rotation must not open it again
             return
         }
         val orderIdFromExtra = intent.getStringExtra("order_id")
