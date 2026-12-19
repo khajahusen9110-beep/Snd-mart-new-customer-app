@@ -48,6 +48,11 @@ import com.example.data.repository.SndmartRepository
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.util.CategoryTabState
+import com.example.util.FoodSounds
+import com.example.util.MenuDietFilter
+import com.example.util.OfferMilestone
+import com.example.util.newlyReachedMilestones
+import com.example.util.filterMenuItems
 import com.example.util.clockLabel
 import com.example.util.isVendorWithinOperatingHours
 import com.example.util.isWithinAnySlot
@@ -137,6 +142,30 @@ fun HotelMenuScreen(
     val menuListState = rememberLazyListState()
     val tabListState = rememberLazyListState()
 
+    // Veg mode (shared with the food home), the menu's Veg / Non-veg / Bestseller chips, rating,
+    // distance and the city's offer for the restaurant info card, and the floating Menu sheet.
+    remember { com.example.data.local.FoodPrefs.load(context); true }
+    val vegModeOn by com.example.data.local.FoodPrefs.vegMode.collectAsState()
+    var menuDiet by remember(vendorId) {
+        mutableStateOf(if (com.example.data.local.FoodPrefs.vegMode.value) MenuDietFilter.VEG else MenuDietFilter.ALL)
+    }
+    LaunchedEffect(vegModeOn) { if (vegModeOn) menuDiet = MenuDietFilter.VEG }
+    var bestsellerOnly by remember(vendorId) { mutableStateOf(false) }
+    var showMenuSheet by remember { mutableStateOf(false) }
+    var ratingSummary by remember(vendorId) { mutableStateOf<Pair<Double, Int>?>(null) }
+    LaunchedEffect(vendorId) { ratingSummary = repository.getVendorRatingSummary(vendorId) }
+    val customerLatLng = rememberCustomerLatLng(repository, cityId)
+    var menuCoupon by remember(cityId) { mutableStateOf<Coupon?>(null) }
+    LaunchedEffect(cityId) {
+        menuCoupon = try {
+            if (cityId.isBlank()) null else repository.getPromoCoupon(cityId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     val hotelCart by repository.hotelCart.collectAsState()
     var pendingConflict by remember { mutableStateOf<AddToCartResult.HotelConflict?>(null) }
 
@@ -166,6 +195,40 @@ fun HotelMenuScreen(
                 val prod = allProducts.find { it.id == item.productId }
                 (prod?.effectivePrice ?: 0.0) * item.quantity
             }
+        }
+    }
+
+    // "Yay! Free delivery unlocked" / "50% OFF unlocked" banner when this cart crosses an offer's amount.
+    val offerMilestones = remember(freeDeliveryAt, menuCoupon) {
+        buildList {
+            freeDeliveryAt?.takeIf { it > 0 }?.let { amt ->
+                add(OfferMilestone("free_delivery", amt, "Free delivery unlocked!", "Your cart is above ₹${amt.toInt()}"))
+            }
+            menuCoupon?.let { c ->
+                val min = c.minOrderAmount ?: 0.0
+                if (min > 0 && c.code.isNotBlank()) {
+                    add(OfferMilestone("coupon_${c.code}", min, "${couponHeadline(c)} unlocked!", "Apply ${c.code} at checkout"))
+                }
+            }
+        }
+    }
+    var lastCartTotal by remember(vendorId) { mutableStateOf<Double?>(null) }
+    var unlockedOffer by remember { mutableStateOf<OfferMilestone?>(null) }
+    LaunchedEffect(thisHotelTotalPrice, offerMilestones) {
+        val previous = lastCartTotal
+        lastCartTotal = thisHotelTotalPrice
+        if (previous == null) return@LaunchedEffect
+        val hit = newlyReachedMilestones(previous, thisHotelTotalPrice, offerMilestones).maxByOrNull { it.amount }
+        if (hit != null) {
+            unlockedOffer = hit
+            FoodSounds.unlock()
+            com.example.util.AppFeedback.success()
+        }
+    }
+    LaunchedEffect(unlockedOffer) {
+        if (unlockedOffer != null) {
+            delay(3800)
+            unlockedOffer = null
         }
     }
 
@@ -483,13 +546,24 @@ fun HotelMenuScreen(
                 // Filters the already-loaded category's items for THIS hotel only — no server
                 // round trip, the category's menu is small enough to filter on every keystroke.
                 val trimmedQuery = dishQuery.trim()
-                val displayedProducts = remember(categoryProducts, trimmedQuery) {
+                // A typed search looks through the whole menu (name or description), not just the open tab.
+                val searchedProducts = remember(categoryProducts, allProducts, trimmedQuery, isHotelOpen, effectiveSlots) {
                     if (trimmedQuery.isBlank()) categoryProducts
-                    else categoryProducts.filter { it.name.contains(trimmedQuery, ignoreCase = true) }
+                    else allProducts
+                        .filter {
+                            it.name.contains(trimmedQuery, ignoreCase = true) ||
+                                (it.description?.contains(trimmedQuery, ignoreCase = true) == true)
+                        }
+                        .sortedBy { getHotelMenuItemTier(it, isHotelOpen, effectiveSlots) }
+                }
+                val menuFiltersOn = menuDiet != MenuDietFilter.ALL || bestsellerOnly
+                val displayedProducts = remember(searchedProducts, menuDiet, bestsellerOnly) {
+                    filterMenuItems(searchedProducts, menuDiet, bestsellerOnly)
                 }
 
                 // Same add / remove / view behaviour for the dish grid and the Featured row.
                 val addProduct: (ResolvedProduct) -> Unit = { product ->
+                    FoodSounds.pop()
                     val res = repository.addToCart(
                         productId = product.id,
                         vendorId = vendorId,
@@ -604,6 +678,16 @@ fun HotelMenuScreen(
                         )
                     }
 
+                    if (allProducts.isNotEmpty()) {
+                        MenuFilterChips(
+                            diet = menuDiet,
+                            onDiet = { menuDiet = it },
+                            bestsellerOnly = bestsellerOnly,
+                            onBestseller = { bestsellerOnly = !bestsellerOnly },
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp)
+                        )
+                    }
+
                     // 1 & 4: Horizontal category row (fixed at top, does not scroll away)
                     if (categories.isNotEmpty()) {
                         HotelCategoryTabsRow(
@@ -637,8 +721,12 @@ fun HotelMenuScreen(
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = if (categories.isEmpty()) "No menu items currently listed for this hotel."
-                                    else "No items found in this category.",
+                                    text = when {
+                                        categories.isEmpty() && allProducts.isEmpty() -> "No menu items currently listed for this hotel."
+                                        trimmedQuery.isNotBlank() -> "No dishes match \"$trimmedQuery\"."
+                                        menuFiltersOn -> "No dishes in this category match these filters."
+                                        else -> "No items found in this category."
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextMuted
                                 )
@@ -681,6 +769,31 @@ fun HotelMenuScreen(
                                 }
                             }
 
+                            item(key = "restaurant_info_card") {
+                                fun pretty(t: String?) = clockLabel(t) ?: t.orEmpty()
+                                val hours = effectiveSlots.takeIf { it.isNotEmpty() }
+                                    ?.joinToString(", ") { "${pretty(it.startTime)} - ${pretty(it.endTime)}" }
+                                val vLat = vendor?.latitude
+                                val vLng = vendor?.longitude
+                                val distanceKm = if (customerLatLng != null && vLat != null && vLng != null && !(vLat == 0.0 && vLng == 0.0)) {
+                                    com.example.util.haversineKm(customerLatLng.first, customerLatLng.second, vLat, vLng).takeIf { it <= 50.0 }
+                                } else null
+                                RestaurantInfoCard(
+                                    name = vendor?.name?.takeIf { it.isNotBlank() } ?: vendorName,
+                                    rating = ratingSummary,
+                                    isOpen = isHotelOpen,
+                                    hoursLabel = hours,
+                                    address = vendor?.address,
+                                    cuisines = realTabs.map { it.category.name }.filter { it.isNotBlank() }.distinct(),
+                                    distanceKm = distanceKm,
+                                    offers = listOfNotNull(
+                                        menuCoupon?.let { c -> couponHeadline(c) + if (c.code.isNotBlank()) " · use ${c.code}" else "" },
+                                        freeDeliveryAt?.takeIf { it > 0 }?.let { "Free delivery above ₹${it.toInt()}" }
+                                    ),
+                                    priceTier = vendor?.effectivePriceTier
+                                )
+                            }
+
                             item(key = "hotel_menu_offer_banner") {
                                 OfferBanner(kind = PromoKind.FOOD)
                             }
@@ -717,37 +830,78 @@ fun HotelMenuScreen(
                                 }
                             }
 
-                            // Swiggy-style 2-column dish grid — a plain chunked-row grid (not a
-                            // nested LazyVerticalGrid) since this already sits inside the outer
-                            // LazyColumn, matching the pattern used for grocery category chips.
-                            items(displayedProducts.chunked(2), key = { row -> row.joinToString(",") { it.id } }) { row ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    row.forEach { product ->
-                                        val inCart = hotelCart.find { it.productId == product.id }
-                                        val qty = inCart?.quantity ?: 0
-                                        MenuGridCard(
-                                            product = product,
-                                            quantityInCart = qty,
-                                            isHotelActive = isHotelOpen,
-                                            vendorSlots = effectiveSlots,
-                                            modifier = Modifier.weight(1f),
-                                            onIncrease = { addProduct(product) },
-                                            onDecrease = { removeProduct(product) },
-                                            onView = { viewProduct(product) }
-                                        )
-                                    }
-                                    // Pad an odd-sized last row so the single card keeps half width.
-                                    if (row.size == 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+                            // "Add ₹60 more to unlock 50% OFF" while this cart is below the coupon's minimum.
+                            val nudgeCoupon = menuCoupon
+                            val nudgeMin = nudgeCoupon?.minOrderAmount ?: 0.0
+                            if (nudgeCoupon != null && nudgeMin > 0 && thisHotelItemCount > 0 && thisHotelTotalPrice < nudgeMin) {
+                                item(key = "unlock_nudge") {
+                                    UnlockNudge("Add ₹${kotlin.math.ceil(nudgeMin - thisHotelTotalPrice).toInt()} more to unlock ${couponHeadline(nudgeCoupon)}")
                                 }
+                            }
+
+                            // One dish per row: details on the left, photo with ADD on the right.
+                            item(key = "menu_list_heading") {
+                                val heading = when {
+                                    trimmedQuery.isNotBlank() -> "Results for \"$trimmedQuery\""
+                                    else -> orderedTabs.firstOrNull { it.category.id == selectedCategoryId }?.category?.name ?: "Menu"
+                                }
+                                Text(
+                                    text = "$heading (${displayedProducts.size})",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = TextPrimary,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            }
+                            items(displayedProducts, key = { "dish_${it.id}" }) { product ->
+                                val qty = hotelCart.find { it.productId == product.id }?.quantity ?: 0
+                                MenuDishRow(
+                                    product = product,
+                                    quantityInCart = qty,
+                                    isHotelActive = isHotelOpen,
+                                    vendorSlots = effectiveSlots,
+                                    onIncrease = { addProduct(product) },
+                                    onDecrease = { removeProduct(product) },
+                                    onView = { viewProduct(product) }
+                                )
                             }
                         }
                     }
                 }
+            }
+
+            DiscountUnlockedBanner(
+                title = unlockedOffer?.title,
+                subtitle = unlockedOffer?.subtitle,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+
+            // Floating "Menu" button: lists the categories with item counts and jumps to one.
+            if (orderedTabs.size > 1 && allProducts.isNotEmpty()) {
+                MenuBrowseButton(
+                    onClick = { showMenuSheet = true },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 18.dp)
+                )
+            }
+            if (showMenuSheet) {
+                MenuCategorySheet(
+                    entries = orderedTabs.map { tab ->
+                        val id = tab.category.id
+                        val count = if (id == RECOMMENDED_TAB_ID) vendorTopProducts.size
+                        else allProducts.count { it.categoryId == id }
+                        Triple(id, tab.category.name, count)
+                    },
+                    selectedId = selectedCategoryId,
+                    onSelect = { id ->
+                        selectedCategoryId = id
+                        hasUserSelectedCategory = true
+                        dishQuery = ""
+                        showMenuSheet = false
+                    },
+                    onDismiss = { showMenuSheet = false }
+                )
             }
         }
     }
