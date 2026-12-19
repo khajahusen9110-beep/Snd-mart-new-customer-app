@@ -1,7 +1,7 @@
 -- =====================================================================================================================
 -- Marketplace launch: Jobs Apply flow, filters, location privacy, lighter seller onboarding, expiry pings, seller card.
 --
--- NOT APPLIED YET. The owner applies this to the live project only after saying yes.
+-- Applied to the live project on 19 Dec 2026 (as two Supabase migrations: marketplace_launch_part1 and _part2), after the owner said yes.
 -- Everything here is additive or replaces marketplace (mp_*) functions only. No data is changed, and the marketplace
 -- stays OFF in every city (mp_settings.marketplace_enabled is not touched).
 -- Tested on a local Postgres copy of the mp_* schema (see supabase/tests/marketplace_launch_test.sql).
