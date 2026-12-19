@@ -168,4 +168,80 @@ class FoodScreensPreviewTest {
         }
         rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/food_restaurant_page_new.png")
     }
+
+    @Test
+    fun budget_shelves() {
+        val r = repo()
+        rule.mainClock.autoAdvance = false
+        val lux = listOf(
+            Vendor(id = "l1", name = "The Royal Darbar", effectivePriceTier = "luxury", latitude = 15.77, longitude = 76.46),
+            Vendor(id = "l2", name = "Taj Grand Kitchen", effectivePriceTier = "luxury", latitude = 15.78, longitude = 76.47)
+        )
+        val med = listOf(
+            Vendor(id = "m1", name = "Bawarchi Family Restaurant", effectivePriceTier = "medium", latitude = 15.775, longitude = 76.462),
+            Vendor(id = "m2", name = "Spice Junction", effectivePriceTier = "medium", isOpen = false)
+        )
+        val low = listOf(
+            Vendor(id = "b1", name = "Udupi Grand", effectivePriceTier = "low_budget", latitude = 15.771, longitude = 76.461),
+            Vendor(id = "b2", name = "Annapurna Mess", effectivePriceTier = "low_budget")
+        )
+        val listing = FoodListingState(
+            filters = FoodListFilters(), setFilters = {},
+            ratings = mapOf("l1" to (4.6 to 210), "l2" to (4.4 to 95), "m1" to (4.3 to 128), "m2" to (4.0 to 40), "b1" to (4.1 to 54), "b2" to (3.9 to 22)),
+            distancesKm = emptyMap(), favourites = emptySet(), vegMode = false, setVegMode = {}, toggleFavourite = {},
+            customerLatLng = 15.765 to 76.455
+        )
+        rule.setContent {
+            SndmartTheme {
+                Column(Modifier.fillMaxSize().background(BackgroundLight).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    BudgetShelves(
+                        shelves = mapOf(PriceTier.LUXURY to lux, PriceTier.MEDIUM to med, PriceTier.LOW_BUDGET to low),
+                        meta = FoodHomeMeta(lowThreshold = 120.0, highThreshold = 250.0, tierCounts = TierCounts(luxury = 4, medium = 12, lowBudget = 9)),
+                        city = null,
+                        repository = r,
+                        listing = listing,
+                        onSeeAll = {},
+                        onOpen = {}
+                    )
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1100)
+        rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/food_budget_shelves_new.png")
+    }
+
+    @Test
+    fun offer_popup_and_unlocked_banner() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            SndmartTheme {
+                Box(Modifier.fillMaxSize().background(Color(0x99000000))) {
+                    ConfettiBurst(modifier = Modifier.fillMaxSize())
+                    Column(
+                        Modifier.fillMaxSize().padding(top = 40.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(28.dp)
+                    ) {
+                        OfferCard(
+                            headline = "50% OFF up to ₹100",
+                            terms = "On orders above ₹199 · Valid till 31 Dec, 11:59 PM · Once per customer",
+                            code = "SND50",
+                            copied = false,
+                            soundsOn = true,
+                            onToggleSound = {},
+                            onCopy = {},
+                            onDismiss = {},
+                            ctaLabel = "Start ordering"
+                        )
+                        DiscountUnlockedCard(title = "Free delivery unlocked!", subtitle = "Your cart is above ₹199")
+                        Box(Modifier.padding(horizontal = 16.dp)) {
+                            UnlockNudge("Add ₹60 more to unlock 50% OFF up to ₹100")
+                        }
+                    }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(900)
+        rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/food_offer_popups_new.png")
+    }
 }
