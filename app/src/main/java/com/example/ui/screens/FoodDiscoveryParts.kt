@@ -78,7 +78,9 @@ class FoodListingState(
     val favourites: Set<String>,
     val vegMode: Boolean,
     val setVegMode: (Boolean) -> Unit,
-    val toggleFavourite: (String) -> Unit
+    val toggleFavourite: (String) -> Unit,
+    /** The customer's delivery pin, when known (for distances on other rows). */
+    val customerLatLng: Pair<Double, Double>? = null
 ) {
     fun filterHotels(hotels: List<Vendor>, city: City?): List<Vendor> =
         applyFoodListFilters(
@@ -149,7 +151,8 @@ fun rememberFoodListingState(
         favourites = favourites,
         vegMode = vegMode,
         setVegMode = { FoodPrefs.setVegMode(context, it) },
-        toggleFavourite = { FoodPrefs.toggleFavourite(context, it) }
+        toggleFavourite = { FoodPrefs.toggleFavourite(context, it) },
+        customerLatLng = latLng
     )
 }
 

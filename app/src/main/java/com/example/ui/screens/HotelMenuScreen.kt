@@ -48,7 +48,10 @@ import com.example.data.repository.SndmartRepository
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.util.CategoryTabState
+import com.example.util.FoodSounds
 import com.example.util.MenuDietFilter
+import com.example.util.OfferMilestone
+import com.example.util.newlyReachedMilestones
 import com.example.util.filterMenuItems
 import com.example.util.clockLabel
 import com.example.util.isVendorWithinOperatingHours
@@ -192,6 +195,40 @@ fun HotelMenuScreen(
                 val prod = allProducts.find { it.id == item.productId }
                 (prod?.effectivePrice ?: 0.0) * item.quantity
             }
+        }
+    }
+
+    // "Yay! Free delivery unlocked" / "50% OFF unlocked" banner when this cart crosses an offer's amount.
+    val offerMilestones = remember(freeDeliveryAt, menuCoupon) {
+        buildList {
+            freeDeliveryAt?.takeIf { it > 0 }?.let { amt ->
+                add(OfferMilestone("free_delivery", amt, "Free delivery unlocked!", "Your cart is above ₹${amt.toInt()}"))
+            }
+            menuCoupon?.let { c ->
+                val min = c.minOrderAmount ?: 0.0
+                if (min > 0 && c.code.isNotBlank()) {
+                    add(OfferMilestone("coupon_${c.code}", min, "${couponHeadline(c)} unlocked!", "Apply ${c.code} at checkout"))
+                }
+            }
+        }
+    }
+    var lastCartTotal by remember(vendorId) { mutableStateOf<Double?>(null) }
+    var unlockedOffer by remember { mutableStateOf<OfferMilestone?>(null) }
+    LaunchedEffect(thisHotelTotalPrice, offerMilestones) {
+        val previous = lastCartTotal
+        lastCartTotal = thisHotelTotalPrice
+        if (previous == null) return@LaunchedEffect
+        val hit = newlyReachedMilestones(previous, thisHotelTotalPrice, offerMilestones).maxByOrNull { it.amount }
+        if (hit != null) {
+            unlockedOffer = hit
+            FoodSounds.unlock()
+            com.example.util.AppFeedback.success()
+        }
+    }
+    LaunchedEffect(unlockedOffer) {
+        if (unlockedOffer != null) {
+            delay(3800)
+            unlockedOffer = null
         }
     }
 
@@ -526,6 +563,7 @@ fun HotelMenuScreen(
 
                 // Same add / remove / view behaviour for the dish grid and the Featured row.
                 val addProduct: (ResolvedProduct) -> Unit = { product ->
+                    FoodSounds.pop()
                     val res = repository.addToCart(
                         productId = product.id,
                         vendorId = vendorId,
@@ -792,6 +830,15 @@ fun HotelMenuScreen(
                                 }
                             }
 
+                            // "Add ₹60 more to unlock 50% OFF" while this cart is below the coupon's minimum.
+                            val nudgeCoupon = menuCoupon
+                            val nudgeMin = nudgeCoupon?.minOrderAmount ?: 0.0
+                            if (nudgeCoupon != null && nudgeMin > 0 && thisHotelItemCount > 0 && thisHotelTotalPrice < nudgeMin) {
+                                item(key = "unlock_nudge") {
+                                    UnlockNudge("Add ₹${kotlin.math.ceil(nudgeMin - thisHotelTotalPrice).toInt()} more to unlock ${couponHeadline(nudgeCoupon)}")
+                                }
+                            }
+
                             // One dish per row: details on the left, photo with ADD on the right.
                             item(key = "menu_list_heading") {
                                 val heading = when {
@@ -822,6 +869,12 @@ fun HotelMenuScreen(
                     }
                 }
             }
+
+            DiscountUnlockedBanner(
+                title = unlockedOffer?.title,
+                subtitle = unlockedOffer?.subtitle,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
 
             // Floating "Menu" button: lists the categories with item counts and jumps to one.
             if (orderedTabs.size > 1 && allProducts.isNotEmpty()) {

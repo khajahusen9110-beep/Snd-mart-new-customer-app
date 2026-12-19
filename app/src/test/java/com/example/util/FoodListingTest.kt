@@ -115,4 +115,27 @@ class FoodListingTest {
         assertEquals(listOf("v"), filterMenuItems(items, MenuDietFilter.ALL, true).map { it.id })
         assertEquals(3, filterMenuItems(items, MenuDietFilter.ALL, false).size)
     }
+
+    @Test
+    fun offerMilestones_fireOnlyWhenCrossingUpwards() {
+        val m = listOf(
+            OfferMilestone("free", 199.0, "Free delivery unlocked!", ""),
+            OfferMilestone("coupon", 299.0, "50% OFF unlocked!", "")
+        )
+        assertEquals(listOf("free"), newlyReachedMilestones(150.0, 220.0, m).map { it.key })
+        assertEquals(listOf("free", "coupon"), newlyReachedMilestones(100.0, 300.0, m).map { it.key })
+        assertTrue(newlyReachedMilestones(220.0, 250.0, m).isEmpty())
+        assertTrue(newlyReachedMilestones(320.0, 150.0, m).isEmpty())
+        assertEquals(listOf("coupon"), newlyReachedMilestones(298.0, 299.0, m).map { it.key })
+    }
+
+    @Test
+    fun synthesizedChime_isShortAndNotClipped() {
+        val pcm = FoodSounds.synthesize(listOf(FoodSounds.Tone(880.0, 0.0, 0.2), FoodSounds.Tone(1320.0, 0.1, 0.3)))
+        // about 0.42 s at 44.1 kHz
+        assertTrue(pcm.size in 17000..20000)
+        val peak = pcm.maxOf { kotlin.math.abs(it.toInt()) }
+        assertTrue(peak in 10000..Short.MAX_VALUE.toInt())
+        assertTrue(FoodSounds.synthesize(emptyList()).isEmpty())
+    }
 }
