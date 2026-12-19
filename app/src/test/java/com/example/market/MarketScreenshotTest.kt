@@ -367,8 +367,8 @@ class MarketScreenshotTest {
     pump("How applying works"); shot("32_job_detail")
     rule.onAllNodesWithText("Make an offer").assertCountEquals(0)
     rule.onAllNodes(hasText("Apply") and hasClickAction()).onFirst().performClick(); rule.mainClock.advanceTimeBy(800)
+    pump("Your name"); rule.onNodeWithText("Send application").assertExists(); rule.mainClock.advanceTimeBy(800)
     shot("33_apply_sheet")
-    rule.onNodeWithText("Send application").assertExists()
   }
   @Test fun r_my_applications() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}, startTab = 1, onTab = {}) } }
