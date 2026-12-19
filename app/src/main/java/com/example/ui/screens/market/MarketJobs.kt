@@ -54,11 +54,12 @@ internal fun whatsAppNumber(ctx: Context, phone: String, text: String) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-/** Apply for a job: name, phone, experience and a short note. The phone goes to the employer. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Apply for a job: name, phone, experience and a short note, in a sheet from the bottom. The phone goes to the employer. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun ApplyDialog(
+internal fun ApplySheet(
     jobTitle: String, knownName: String?, knownPhone: String?, busy: Boolean,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     onDismiss: () -> Unit, onSend: (name: String, phone: String, experience: String?, note: String?) -> Unit,
 ) {
     var name by remember { mutableStateOf(knownName.orEmpty().take(80)) }
@@ -66,16 +67,16 @@ internal fun ApplyDialog(
     var exp by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf("") }
     val ok = name.trim().length >= 2 && phone.length == 10
-    AlertDialog(
-        onDismissRequest = onDismiss, shape = MkShape.Sheet, containerColor = Mk.Surface,
-        title = {
-            Column {
-                Text("Apply for this job", style = MkType.H2, color = Mk.Ink)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Mk.Surface, shape = MkShape.Sheet) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 680.dp)) {
+            Column(Modifier.padding(horizontal = MkGutter)) {
+                Text("Apply for this job", style = MkType.H1, color = Mk.Ink)
                 Text(jobTitle, style = MkType.BodySm, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = MkGutter, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 MkField(name, { if (it.length <= 80) name = it }, "Your name", placeholder = "Name the employer will see")
                 MkField(phone, { phone = it.filter(Char::isDigit).take(10) }, "Phone number", phone = true, prefix = "+91 ", helper = "The employer will call you on this number.")
                 Text("Experience", style = MkType.Label, color = Mk.Ink)
@@ -85,10 +86,12 @@ internal fun ApplyDialog(
                 MkField(note, { if (it.length <= 300) note = it }, "Message (optional)", singleLine = false, minLines = 2, maxChars = 300, placeholder = "Example: I can join on Monday. I have a bike.")
                 MkNotice("Never pay money to get a job. A real employer does not ask for a fee.", Tone.Warn)
             }
-        },
-        confirmButton = { MkPrimaryButton("Send application", { onSend(name.trim(), phone, exp, note.ifBlank { null }) }, enabled = ok, loading = busy) },
-        dismissButton = { MkTextButton("Cancel", onDismiss, color = Mk.Ink2) },
-    )
+            Row(Modifier.padding(horizontal = MkGutter).padding(top = 4.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MkSecondaryButton("Cancel", onDismiss, Modifier.weight(1f))
+                MkPrimaryButton("Send application", { onSend(name.trim(), phone, exp, note.ifBlank { null }) }, Modifier.weight(1.6f), enabled = ok, loading = busy)
+            }
+        }
+    }
 }
 
 /** How applying works, shown on a job post in place of the offer steps. */

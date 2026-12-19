@@ -650,7 +650,7 @@ fun MarketDetailScreen(
         confirmLabel = "I agree, make an offer", fee = null,
         onAgree = { markSafetySeen(context); safetyRead = true; showSafety = false; showOffer = true }, onDismiss = { showSafety = false },
     )
-    if (showApply && d != null) ApplyDialog(d.listing.title, userName, userPhone, busy, onDismiss = { showApply = false }) { name, phone, exp, note ->
+    if (showApply && d != null) ApplySheet(d.listing.title, userName, userPhone, busy, onDismiss = { showApply = false }) { name, phone, exp, note ->
         busy = true
         scope.launch {
             MarketRepository.applyJob(d.listing.id, name, phone, exp, note)

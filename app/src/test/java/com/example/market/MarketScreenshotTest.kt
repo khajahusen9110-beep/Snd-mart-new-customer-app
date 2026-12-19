@@ -364,8 +364,9 @@ class MarketScreenshotTest {
     rule.setContent { SndmartTheme { MarketDetailScreen("l8", session, {}, {}, {}) } }
     pump("How applying works"); shot("32_job_detail")
     rule.onAllNodesWithText("Make an offer").assertCountEquals(0)
-    rule.onAllNodes(hasText("Apply") and hasClickAction()).onFirst().performClick(); rule.mainClock.advanceTimeBy(700)
-    rule.onNodeWithText("Send application").assertExists(); shot("33_apply_dialog")
+    rule.onAllNodes(hasText("Apply") and hasClickAction()).onFirst().performClick(); rule.mainClock.advanceTimeBy(800)
+    shot("33_apply_sheet")
+    rule.onNodeWithText("Send application").assertExists()
   }
   @Test fun r_my_applications() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}, startTab = 1, onTab = {}) } }
@@ -381,12 +382,14 @@ class MarketScreenshotTest {
     rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}, onTab = {}) } }
     pump("Be the first in Sindhanur"); shot("36_new_city_cold_start")
   }
-  @Test fun u_detail_seller_card_and_area() {
+  // A tall screen shows the seller card and the approximate location without scrolling
+  // (scrolling to them with performScrollTo never finished on this page in Robolectric).
+  @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi") fun u_detail_seller_card_and_area() {
     rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
     pump("Member since")
-    rule.onNodeWithText("Member since").performScrollTo(); rule.mainClock.advanceTimeBy(700)
-    shot("37_seller_card")
+    rule.onNodeWithText("Approximate location").assertExists()
+    shot("37_seller_card_and_area")
   }
   @Test fun v_sell_with_applicants_and_renew() {
     launchSettings = true
