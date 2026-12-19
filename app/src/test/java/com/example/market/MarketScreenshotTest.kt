@@ -258,6 +258,8 @@ class MarketScreenshotTest {
   @Test fun e2_whatsapp_fee() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }
     waitText("WhatsApp the seller"); rule.waitForIdle()
+    // the new Offers / Job applications tabs push this button just below the screen edge
+    rule.onNodeWithText("WhatsApp the seller", substring = true).performScrollTo(); rule.waitForIdle()
     rule.onNodeWithText("WhatsApp the seller", substring = true).performClick()
     waitText("Unlock fee"); rule.waitForIdle(); shot("6b_whatsapp_fee_safety")
   }
