@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.market.MarketPhotoTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-19T14:05:12.158Z" hostname="runnervmee2he" time="5.4">
+  <properties/>
+  <testcase name="the_fingerprint_survives_shrinking_but_differs_for_another_picture" classname="com.example.market.MarketPhotoTest" time="3.353"/>
+  <testcase name="a_small_simple_photo_keeps_its_size" classname="com.example.market.MarketPhotoTest" time="0.038"/>
+  <testcase name="a_big_photo_ends_up_under_50_kb_and_still_opens" classname="com.example.market.MarketPhotoTest" time="0.093"/>
+  <system-out><![CDATA[HAMMING same=1 different=20
+PHOTO 3000x2250 -> 49088 bytes, 1024x768
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

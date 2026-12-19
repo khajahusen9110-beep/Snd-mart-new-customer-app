@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.market.MarketPostCategoriesTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-19T14:05:17.579Z" hostname="runnervmee2he" time="8.814">
+  <properties/>
+  <testcase name="appliance" classname="com.example.market.MarketPostCategoriesTest" time="3.87"/>
+  <testcase name="bike_year_must_be_real" classname="com.example.market.MarketPostCategoriesTest" time="0.694"/>
+  <testcase name="job_shop" classname="com.example.market.MarketPostCategoriesTest" time="0.399"/>
+  <testcase name="laptop" classname="com.example.market.MarketPostCategoriesTest" time="0.44"/>
+  <testcase name="pg_room" classname="com.example.market.MarketPostCategoriesTest" time="0.395"/>
+  <testcase name="camera_audio" classname="com.example.market.MarketPostCategoriesTest" time="0.382"/>
+  <testcase name="furniture" classname="com.example.market.MarketPostCategoriesTest" time="0.367"/>
+  <testcase name="plots_are_one_price" classname="com.example.market.MarketPostCategoriesTest" time="0.212"/>
+  <testcase name="car" classname="com.example.market.MarketPostCategoriesTest" time="0.372"/>
+  <testcase name="bike" classname="com.example.market.MarketPostCategoriesTest" time="0.335"/>
+  <testcase name="phone" classname="com.example.market.MarketPostCategoriesTest" time="0.405"/>
+  <testcase name="old_database_still_shows_the_questions" classname="com.example.market.MarketPostCategoriesTest" time="0.171"/>
+  <testcase name="salesman_job_asks_salary_per_month" classname="com.example.market.MarketPostCategoriesTest" time="0.149"/>
+  <testcase name="plots_land" classname="com.example.market.MarketPostCategoriesTest" time="0.301"/>
+  <testcase name="tractor_auto" classname="com.example.market.MarketPostCategoriesTest" time="0.311"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

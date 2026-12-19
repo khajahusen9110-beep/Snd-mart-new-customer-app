@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.market.MarketLinksTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-19T14:05:07.464Z" hostname="runnervmee2he" time="4.688">
+  <properties/>
+  <testcase name="other_links_are_left_alone" classname="com.example.market.MarketLinksTest" time="2.132"/>
+  <testcase name="open_in_app_button_link_opens_the_post" classname="com.example.market.MarketLinksTest" time="0.043"/>
+  <testcase name="other_marketplace_pages_open_their_screen" classname="com.example.market.MarketLinksTest" time="0.038"/>
+  <testcase name="shared_post_link_opens_the_post" classname="com.example.market.MarketLinksTest" time="0.037"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

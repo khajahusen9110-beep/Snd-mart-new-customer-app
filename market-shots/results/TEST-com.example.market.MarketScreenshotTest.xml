@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.market.MarketScreenshotTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-19T14:05:26.409Z" hostname="runnervmee2he" time="10.54">
+  <properties/>
+  <testcase name="j_saved" classname="com.example.market.MarketScreenshotTest" time="0.348"/>
+  <testcase name="a_home_tabs" classname="com.example.market.MarketScreenshotTest" time="0.121"/>
+  <testcase name="v_sell_with_applicants_and_renew" classname="com.example.market.MarketScreenshotTest" time="0.227"/>
+  <testcase name="f_sell_home" classname="com.example.market.MarketScreenshotTest" time="0.379"/>
+  <testcase name="s_applicants" classname="com.example.market.MarketScreenshotTest" time="0.448"/>
+  <testcase name="m_city_map" classname="com.example.market.MarketScreenshotTest" time="0.295"/>
+  <testcase name="i_post" classname="com.example.market.MarketScreenshotTest" time="0.853"/>
+  <testcase name="k_compare" classname="com.example.market.MarketScreenshotTest" time="0.333"/>
+  <testcase name="w_become_seller_light" classname="com.example.market.MarketScreenshotTest" time="0.215"/>
+  <testcase name="d_report" classname="com.example.market.MarketScreenshotTest" time="0.5"/>
+  <testcase name="x_saved_with_blocked" classname="com.example.market.MarketScreenshotTest" time="0.192"/>
+  <testcase name="t_new_city_cold_start" classname="com.example.market.MarketScreenshotTest" time="0.365"/>
+  <testcase name="n_post_pin" classname="com.example.market.MarketScreenshotTest" time="0.308"/>
+  <testcase name="b_market_home" classname="com.example.market.MarketScreenshotTest" time="1.334"/>
+  <testcase name="q_job_detail_apply" classname="com.example.market.MarketScreenshotTest" time="0.7"/>
+  <testcase name="u_detail_seller_card_and_area" classname="com.example.market.MarketScreenshotTest" time="0.471"/>
+  <testcase name="g_become_seller" classname="com.example.market.MarketScreenshotTest" time="0.22"/>
+  <testcase name="e2_whatsapp_fee" classname="com.example.market.MarketScreenshotTest" time="0.356"/>
+  <testcase name="l_dashboard_boost" classname="com.example.market.MarketScreenshotTest" time="0.393"/>
+  <testcase name="r_my_applications" classname="com.example.market.MarketScreenshotTest" time="0.187"/>
+  <testcase name="e_offers" classname="com.example.market.MarketScreenshotTest" time="0.186"/>
+  <testcase name="p_home_with_tabs_and_filters" classname="com.example.market.MarketScreenshotTest" time="0.676"/>
+  <testcase name="c2_offer_dialog" classname="com.example.market.MarketScreenshotTest" time="0.577"/>
+  <testcase name="o_item_detail_bike" classname="com.example.market.MarketScreenshotTest" time="0.268"/>
+  <testcase name="h_pending_seller" classname="com.example.market.MarketScreenshotTest" time="0.217"/>
+  <testcase name="c_detail" classname="com.example.market.MarketScreenshotTest" time="0.36"/>
+  <system-out><![CDATA[Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
