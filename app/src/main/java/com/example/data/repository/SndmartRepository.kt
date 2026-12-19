@@ -1031,6 +1031,31 @@ class SndmartRepository(
         }
     }
 
+    private val vendorRatingSummaryCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Double, Int>>()
+
+    /**
+     * Average rating and number of ratings for a hotel, from vendor_reviews (0.0 / 0 when there are
+     * none or the backend is unavailable). Kept for this app session so the food listing, its filter
+     * chips and the restaurant page share one request per hotel.
+     */
+    suspend fun getVendorRatingSummary(vendorId: String, forceRefresh: Boolean = false): Pair<Double, Int> {
+        if (!forceRefresh) vendorRatingSummaryCache[vendorId]?.let { return it }
+        if (!SupabaseClient.isKeyConfigured()) return 0.0 to 0
+        return try {
+            val response = api.getVendorReviews(vendorId = "eq.$vendorId", select = "rating")
+            if (!response.isSuccessful) return 0.0 to 0
+            val ratings = response.body().orEmpty().map { it.rating }.filter { it > 0 }
+            val summary = (if (ratings.isNotEmpty()) ratings.average() else 0.0) to ratings.size
+            vendorRatingSummaryCache[vendorId] = summary
+            summary
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Exception fetching vendor rating summary: ${e.message}", e)
+            0.0 to 0
+        }
+    }
+
     // Rule 3: Batch resolve vendor names to avoid N+1 queries when rendering order lists
     suspend fun getVendorNames(vendorIds: List<String>): Map<String, String> {
         val result = mutableMapOf<String, String>()
