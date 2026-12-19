@@ -48,6 +48,10 @@ class SndmartRepository(
 
     companion object {
         const val CACHE_TTL_MS = 5 * 60 * 1000L // 5 minutes short-lived cache
+        const val VENDOR_HEADER_TTL_MS = 2 * 60 * 1000L
+        const val ADDRESS_CACHE_TTL_MS = 5 * 60 * 1000L
+        const val COMPLETED_COUNT_TTL_MS = 10 * 60 * 1000L
+        private const val PROMO_MIN_GAP_MS = 270_000L // 4.5 minutes; the refresh loop runs every 5
         /** Most different shops one cart may hold (the server checks the city's own limit again). */
         const val MAX_SHOPS_PER_CART = 3
     }
@@ -92,14 +96,23 @@ class SndmartRepository(
         }
     }
 
-    /** Refresh both section offers for the given city. Clears them when no city is selected. */
+    @Volatile private var promoFetchedFor: Pair<String, Long>? = null
+
+    /**
+     * Refresh both section offers for the given city. Clears them when no city is selected.
+     * The same city is read at most every 4.5 minutes (the app also asks on every resume).
+     */
     suspend fun refreshPromos(cityId: String?) {
         val clean = cityId?.removePrefix("eq.")?.takeIf { it.isNotBlank() }
         if (clean == null) {
             _foodPromo.value = null
             _groceryPromo.value = null
+            promoFetchedFor = null
             return
         }
+        val last = promoFetchedFor
+        if (last != null && last.first == clean && System.currentTimeMillis() - last.second < PROMO_MIN_GAP_MS) return
+        promoFetchedFor = clean to System.currentTimeMillis()
         _foodPromo.value = fetchActivePromo(clean, "food")
         _groceryPromo.value = fetchActivePromo(clean, "grocery")
     }
@@ -857,6 +870,7 @@ class SndmartRepository(
             val cached = hotelsCache[cacheKey]
             if (cached != null && !cached.isExpired()) {
                 cachedHotelsByCity[cityId] = cached.data
+                prefetchHotelCardExtras(cached.data.map { it.id })
                 return Result.success(cached.data)
             }
         }
@@ -902,6 +916,7 @@ class SndmartRepository(
             )
             if (response.isSuccessful && response.body() != null) {
                 val sorted = response.body()!!.sortedWith(HotelComparator)
+                prefetchHotelCardExtras(sorted.map { it.id })
                 if (offset == 0) {
                     hotelsCache[cacheKey] = CacheEntry(data = sorted, hasMore = sorted.size >= limit)
                     if (searchQuery.isNullOrBlank()) {
@@ -999,6 +1014,7 @@ class SndmartRepository(
                 .sortedWith(HotelComparator)
             val paged = matched.drop(offset).take(limit)
             val hasMore = matched.size > offset + limit
+            prefetchHotelCardExtras(paged.map { it.id })
             if (offset == 0) {
                 hotelsCache[cacheKey] = CacheEntry(data = paged, hasMore = hasMore)
             } else {
@@ -1017,14 +1033,21 @@ class SndmartRepository(
     // Returns 0.0 when there are no reviews yet or the backend is unavailable.
     suspend fun getVendorAverageRating(vendorId: String): Result<Double> {
         if (!SupabaseClient.isKeyConfigured()) return Result.success(0.0)
+        freshOrNull(ratingCache[vendorId], ratingTtlMs)?.let { return Result.success(it) }
+        awaitCardPrefetch(vendorId)
+        freshOrNull(ratingCache[vendorId], ratingTtlMs)?.let { return Result.success(it) }
         return try {
             val response = api.getVendorReviews(vendorId = "eq.$vendorId", select = "rating")
-            if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                val ratings = response.body()!!.mapNotNull { it.rating.takeIf { r -> r > 0 } }
-                Result.success(if (ratings.isNotEmpty()) ratings.average() else 0.0)
+            if (response.isSuccessful) {
+                val ratings = response.body().orEmpty().mapNotNull { it.rating.takeIf { r -> r > 0 } }
+                val avg = if (ratings.isNotEmpty()) ratings.average() else 0.0
+                ratingCache[vendorId] = System.currentTimeMillis() to avg
+                Result.success(avg)
             } else {
                 Result.success(0.0)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Exception fetching vendor rating: ${e.message}", e)
             Result.success(0.0)
@@ -1079,15 +1102,104 @@ class SndmartRepository(
         }
     }
 
-    suspend fun getVendor(vendorId: String): Result<Vendor?> {
+    // The hotel header (name, banner, open/closed). Opening the same hotel again within 2 minutes
+    // reuses it; pull-to-refresh passes forceRefresh. Checkout still checks open/closed on the server.
+    private val vendorHeaderCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Vendor>>()
+
+    suspend fun getVendor(vendorId: String, forceRefresh: Boolean = false): Result<Vendor?> {
+        if (!forceRefresh) {
+            vendorHeaderCache[vendorId]?.let { (at, v) ->
+                if (System.currentTimeMillis() - at < VENDOR_HEADER_TTL_MS) return Result.success(v)
+            }
+        }
         return try {
             val response = api.getVendorById(
                 idQuery = "eq.$vendorId",
                 select = "id,name,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time,default_category_id"
             )
-            Result.success(response.body()?.firstOrNull())
+            val v = response.body()?.firstOrNull()
+            if (v != null) vendorHeaderCache[vendorId] = System.currentTimeMillis() to v
+            Result.success(v ?: vendorHeaderCache[vendorId]?.second)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.success(null)
+            Result.success(vendorHeaderCache[vendorId]?.second)
+        }
+    }
+
+    // --- HOTEL CARD EXTRAS (hours, rating, top dishes) ---
+    // Every hotel card used to fetch these 3 things itself, and again each time it scrolled back
+    // into view: they were the 3 busiest calls on the server. Now they are cached in memory, and a
+    // freshly loaded hotel list prefetches hours, ratings and top items for all its hotels in
+    // 3 requests (a card falls back to its own request only if the batch missed it).
+    private val opSlotsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<OperatingSlot>>>()
+    private val ratingCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Double>>()
+    private val topItemsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Product>>>()
+    private val cardExtrasInFlight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<Unit>>()
+    private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val opSlotsTtlMs = 10 * 60 * 1000L
+    private val ratingTtlMs = 30 * 60 * 1000L
+    private val topItemsTtlMs = 10 * 60 * 1000L
+
+    private fun <T> freshOrNull(entry: Pair<Long, T>?, ttlMs: Long): T? =
+        entry?.takeIf { System.currentTimeMillis() - it.first < ttlMs }?.second
+
+    /** Hours, ratings and top items for a whole page of hotels in 3 requests (cards then read the cache). */
+    fun prefetchHotelCardExtras(vendorIds: List<String>) {
+        if (!SupabaseClient.isKeyConfigured()) return
+        val ids = vendorIds.distinct().filter { id ->
+            id.isNotBlank() && !cardExtrasInFlight.containsKey(id) &&
+                (freshOrNull(opSlotsCache[id], opSlotsTtlMs) == null || freshOrNull(ratingCache[id], ratingTtlMs) == null ||
+                    freshOrNull(topItemsCache[id], topItemsTtlMs) == null)
+        }
+        if (ids.isEmpty()) return
+        val inList = "in.(${ids.joinToString(",")})"
+        val job = prefetchScope.async {
+            try {
+                val now = System.currentTimeMillis()
+                runCatching {
+                    val res = api.getVendorOperatingHours(vendorId = inList, isActive = "eq.true")
+                    if (res.isSuccessful && res.body() != null) {
+                        val byVendor = res.body()!!.groupBy { it.vendorId }
+                        ids.forEach { id -> opSlotsCache[id] = now to (byVendor[id] ?: emptyList()) }
+                    }
+                }
+                runCatching {
+                    val res = api.getVendorReviews(vendorId = inList, select = "vendor_id,rating")
+                    if (res.isSuccessful && res.body() != null) {
+                        val byVendor = res.body()!!.groupBy { it.vendorId }
+                        ids.forEach { id ->
+                            val ratings = byVendor[id].orEmpty().map { it.rating }.filter { it > 0 }
+                            ratingCache[id] = now to (if (ratings.isNotEmpty()) ratings.average() else 0.0)
+                        }
+                    }
+                }
+                runCatching {
+                    // Same items and order as getHotelTopItems, for every card at once.
+                    val res = api.getVendorsTopProducts(idFilter = inList)
+                    if (res.isSuccessful && res.body() != null) {
+                        val byVendor = res.body()!!.associate { it.id to it.products.orEmpty() }
+                        ids.forEach { id ->
+                            val items = byVendor[id] ?: return@forEach
+                            topItemsCache[id] = now to items.filter { it.isAvailable && !it.imageUrl.isNullOrBlank() }
+                        }
+                    }
+                }
+                Unit
+            } finally {
+                ids.forEach { cardExtrasInFlight.remove(it) }
+            }
+        }
+        ids.forEach { cardExtrasInFlight[it] = job }
+    }
+
+    private suspend fun awaitCardPrefetch(vendorId: String) {
+        val job = cardExtrasInFlight[vendorId] ?: return
+        try {
+            job.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 
@@ -1095,16 +1207,22 @@ class SndmartRepository(
         if (!SupabaseClient.isKeyConfigured()) {
             return Result.success(emptyList())
         }
+        freshOrNull(opSlotsCache[vendorId], opSlotsTtlMs)?.let { return Result.success(it) }
+        awaitCardPrefetch(vendorId)
+        freshOrNull(opSlotsCache[vendorId], opSlotsTtlMs)?.let { return Result.success(it) }
         return try {
             val response = api.getVendorOperatingHours(
                 vendorId = "eq.$vendorId",
                 isActive = "eq.true"
             )
             if (response.isSuccessful && response.body() != null) {
+                opSlotsCache[vendorId] = System.currentTimeMillis() to response.body()!!
                 Result.success(response.body()!!)
             } else {
                 Result.success(emptyList())
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Exception fetching vendor operating hours: ${e.message}", e)
             Result.success(emptyList())
@@ -1117,6 +1235,9 @@ class SndmartRepository(
     // HotelCard already fetches its extras.
     suspend fun getHotelTopItems(vendorId: String): Result<List<Product>> {
         if (!SupabaseClient.isKeyConfigured()) return Result.success(emptyList())
+        freshOrNull(topItemsCache[vendorId], topItemsTtlMs)?.let { return Result.success(it) }
+        awaitCardPrefetch(vendorId)
+        freshOrNull(topItemsCache[vendorId], topItemsTtlMs)?.let { return Result.success(it) }
         return try {
             val response = api.getProducts(
                 isActive = "eq.true",
@@ -1126,10 +1247,14 @@ class SndmartRepository(
                 limit = 7
             )
             if (response.isSuccessful && response.body() != null) {
-                Result.success(response.body()!!.filter { it.isAvailable && !it.imageUrl.isNullOrBlank() })
+                val items = response.body()!!.filter { it.isAvailable && !it.imageUrl.isNullOrBlank() }
+                topItemsCache[vendorId] = System.currentTimeMillis() to items
+                Result.success(items)
             } else {
                 Result.success(emptyList())
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Exception fetching hotel top items: ${e.message}", e)
             Result.success(emptyList())
@@ -1542,6 +1667,62 @@ class SndmartRepository(
             Result.failure(e)
         }
     }
+
+    private val tierPhotoCache = HashMap<String, Pair<Long, Map<String, String>>>()
+
+    /** tier key -> dish photo url, for the budget cards (cached 30 min; empty when none). */
+    suspend fun getTierPhotos(cityId: String): Map<String, String> {
+        val hit = tierPhotoCache[cityId]
+        if (hit != null && System.currentTimeMillis() - hit.first < 30 * 60_000L) return hit.second
+        if (!SupabaseClient.isKeyConfigured()) return emptyMap()
+        return try {
+            val res = api.getTierPhotos(mapOf("p_city_id" to cityId))
+            val map = res.body().orEmpty().mapNotNull { r -> r.imageUrl?.takeIf { it.isNotBlank() }?.let { r.tier to it } }.toMap()
+            if (res.isSuccessful) { tierPhotoCache[cityId] = System.currentTimeMillis() to map; map } else emptyMap()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) { emptyMap() }
+    }
+
+    private val todaysDiscountCache = HashMap<String, Pair<Long, List<TodayDiscountRow>>>()
+
+    /** "Today's Discounts" on the Food home: dishes with 30%+ off, best discount first, max 3 per hotel. */
+    suspend fun getTodaysDiscounts(cityId: String): List<TodayDiscountRow> {
+        val hit = todaysDiscountCache[cityId]
+        if (hit != null && System.currentTimeMillis() - hit.first < 2 * 60_000L) return hit.second
+        if (!SupabaseClient.isKeyConfigured()) return emptyList()
+        return try {
+            val res = api.getTodaysDiscounts(mapOf("p_city_id" to cityId))
+            val rows = res.body().orEmpty()
+            if (res.isSuccessful) { todaysDiscountCache[cityId] = System.currentTimeMillis() to rows; rows } else emptyList()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "getTodaysDiscounts failed: ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** "View all": every discounted dish (30%+ off) of every open hotel, best discount first (no per-hotel limit). */
+    suspend fun getAllTodaysDiscounts(cityId: String): List<TodayDiscountRow> {
+        if (!SupabaseClient.isKeyConfigured()) return emptyList()
+        return try {
+            val res = api.getTodaysDiscounts(mapOf("p_city_id" to cityId, "p_per_hotel" to 100, "p_limit" to 300))
+            if (res.isSuccessful) res.body().orEmpty() else emptyList()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) { emptyList() }
+    }
+
+    /** One hotel with the fields the menu needs (used when a discount card is tapped). */
+    suspend fun getHotelForMenu(vendorId: String): Vendor? = try {
+        api.getVendorsByIds(
+            idInQuery = "eq.$vendorId",
+            select = "id,name,vendor_type,banner_url,is_active,is_featured,is_open,address,latitude,longitude,opening_time,closing_time,city_id,default_category_id,effective_price_tier"
+        ).body().orEmpty().firstOrNull()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) { null }
 
     /** The "Top Hotels" row: the most-ordered-from hotels, best first, with their order counts. */
     suspend fun getTopHotels(meta: FoodHomeMeta): List<Pair<Vendor, Int>> {
@@ -2416,7 +2597,8 @@ class SndmartRepository(
                     return@withContext
                 }
                 if (snapshot.isNotEmpty()) {
-                    val ins = api.insertCartItemsBulk(snapshot.map { it.copy(id = null) })
+                    // Lines added before login carry no user id yet.
+                    val ins = api.insertCartItemsBulk(snapshot.map { it.copy(id = null, userId = userId) })
                     if (!ins.isSuccessful) {
                         Log.w(TAG, "Cart bulk insert failed: HTTP ${ins.code()}")
                     }
@@ -2693,18 +2875,29 @@ class SndmartRepository(
 
     // --- ONE DELIVERY SYSTEM: "Express Delivery" Only ---
 
+    // city_delivery_settings changes rarely (City Admin edits it), but 3 helpers below each fetched it
+    // on every screen. One shared 5-minute copy now; the server still prices every order itself.
+    private val deliverySettingsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, CityDeliverySettings?>>()
+    private val deliverySettingsTtlMs = 5 * 60 * 1000L
+
+    private suspend fun cachedDeliverySettings(cleanCityId: String): CityDeliverySettings? {
+        deliverySettingsCache[cleanCityId]?.let { (at, row) ->
+            if (System.currentTimeMillis() - at < deliverySettingsTtlMs) return row
+        }
+        val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
+        if (!response.isSuccessful) throw ApiException(response.code(), SupabaseClient.parseErrorMessage(response))
+        val row = response.body()?.firstOrNull()
+        deliverySettingsCache[cleanCityId] = System.currentTimeMillis() to row
+        return row
+    }
+
     suspend fun getCityDeliverySettings(cityId: String): Result<CityDeliverySettings?> {
         val cleanCityId = cityId.removePrefix("eq.")
         if (!SupabaseClient.isKeyConfigured()) {
             return Result.success(CityDeliverySettings(cityId = cleanCityId, freeDeliveryMinOrderAmount = 199.0, expressDeliveryMinutes = 30))
         }
         return try {
-            val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
-            if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                Result.success(response.body()!!.firstOrNull())
-            } else {
-                Result.success(null)
-            }
+            Result.success(cachedDeliverySettings(cleanCityId))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2719,13 +2912,7 @@ class SndmartRepository(
             return 199.0
         }
         return try {
-            val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
-            if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                val settings = response.body()!!.first()
-                settings.effectiveFreeDeliveryMinOrder
-            } else {
-                null
-            }
+            cachedDeliverySettings(cleanCityId)?.effectiveFreeDeliveryMinOrder
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2785,8 +2972,7 @@ class SndmartRepository(
         val cleanCityId = cityId.removePrefix("eq.")
         if (!SupabaseClient.isKeyConfigured()) return 0.0
         return try {
-            val response = api.getCityDeliverySettings(cityId = "eq.$cleanCityId")
-            if (response.isSuccessful) response.body()?.firstOrNull()?.platformFee ?: 0.0 else 0.0
+            cachedDeliverySettings(cleanCityId)?.platformFee ?: 0.0
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -3159,13 +3345,19 @@ class SndmartRepository(
         }
     }
 
+    private val couponsCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Coupon>>>()
+
     suspend fun getCoupons(cityId: String): Result<List<Coupon>> {
         if (!SupabaseClient.isKeyConfigured()) {
             return Result.failure(Exception("Service not configured"))
         }
+        couponsCache[cityId]?.let { (at, list) ->
+            if (System.currentTimeMillis() - at < CACHE_TTL_MS) return Result.success(list)
+        }
         return try {
             val response = api.getCoupons(cityId = "eq.$cityId")
             if (response.isSuccessful && response.body() != null) {
+                couponsCache[cityId] = System.currentTimeMillis() to response.body()!!
                 Result.success(response.body()!!)
             } else {
                 Result.failure(Exception(SupabaseClient.parseErrorMessage(response)))
@@ -3247,11 +3439,27 @@ class SndmartRepository(
         }
     }
 
-    suspend fun getAddresses(userId: String): Result<List<CustomerAddress>> {
+    // Address list cache. Home, checkout, the address book and order details all asked for the
+    // same list; now it is read once and reused for 5 minutes. Any add / edit / delete /
+    // set-default here clears it, so the customer always sees their own change at once.
+    @Volatile private var addressesFor: String? = null
+    @Volatile private var addressesAt = 0L
+
+    private fun addressCacheFresh(userId: String?): Boolean =
+        userId != null && addressesFor == userId && System.currentTimeMillis() - addressesAt < ADDRESS_CACHE_TTL_MS
+
+    private fun invalidateAddressCache() { addressesAt = 0L }
+
+    suspend fun getAddresses(userId: String, forceRefresh: Boolean = false): Result<List<CustomerAddress>> {
+        if (!forceRefresh && addressCacheFresh(userId)) return Result.success(_localAddresses.value)
         return try {
             val response = api.getAddresses(userId = "eq.$userId")
             if (response.isSuccessful && response.body() != null) {
-                Result.success(response.body()!!)
+                val list = response.body()!!
+                _localAddresses.value = list
+                addressesFor = userId
+                addressesAt = System.currentTimeMillis()
+                Result.success(list)
             } else if (response.code() == 401) {
                 sessionManager.notifySessionExpired("Your session expired, please log in again")
                 Result.failure(SessionExpiredException("Your session expired, please log in again"))
@@ -3264,6 +3472,9 @@ class SndmartRepository(
     }
 
     suspend fun getAddressById(addressId: String): Result<CustomerAddress?> {
+        if (addressCacheFresh(addressesFor)) {
+            _localAddresses.value.find { it.id == addressId }?.let { return Result.success(it) }
+        }
         return try {
             val response = api.getAddressById(idQuery = "eq.$addressId")
             if (response.isSuccessful && !response.body().isNullOrEmpty()) {
@@ -3277,6 +3488,7 @@ class SndmartRepository(
     }
 
     suspend fun addAddress(address: CustomerAddress): Result<CustomerAddress> {
+        invalidateAddressCache()
         return try {
             val response = api.insertAddress(address)
             if (response.isSuccessful && !response.body().isNullOrEmpty()) {
@@ -3297,19 +3509,31 @@ class SndmartRepository(
         }
     }
 
+    // The server refuses to delete an address that a past order still points to (HTTP 400). That
+    // used to be ignored: the address vanished here, came back on the next load, and was deleted
+    // again and again. Now the customer is told why.
     suspend fun deleteAddress(id: String): Result<Unit> {
+        invalidateAddressCache()
         return try {
             val response = api.deleteAddress(idQuery = "eq.$id")
-            _localAddresses.value = _localAddresses.value.filter { it.id != id }
-            Result.success(Unit)
+            if (response.isSuccessful) {
+                _localAddresses.value = _localAddresses.value.filter { it.id != id }
+                Result.success(Unit)
+            } else if (response.code() == 400) {
+                Result.failure(Exception("This address was used for an order, so it can't be deleted. You can edit it instead."))
+            } else {
+                Result.failure(Exception(SupabaseClient.parseErrorMessage(response)))
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            _localAddresses.value = _localAddresses.value.filter { it.id != id }
-            Result.success(Unit)
+            Result.failure(Exception("Could not delete the address. Check your internet and try again."))
         }
     }
 
     // Edit an existing address.
     suspend fun updateAddress(id: String, fields: Map<String, Any?>): Result<Unit> {
+        invalidateAddressCache()
         return try {
             val response = api.updateAddress(idQuery = "eq.$id", body = fields)
             if (response.isSuccessful) {
@@ -3327,6 +3551,7 @@ class SndmartRepository(
 
     // Set one address as default: unset the previous default first so only one stays true.
     suspend fun setDefaultAddress(userId: String, addressId: String): Result<Unit> {
+        invalidateAddressCache()
         return try {
             val res = api.getAddresses(userId = "eq.$userId")
             val current = res.body().orEmpty()
@@ -3912,11 +4137,20 @@ class SndmartRepository(
     suspend fun getMyOrders(userId: String, limit: Int? = null, offset: Int? = null): Result<List<Order>> =
         getOrders(userId, limit, offset)
 
+    // Only used for the "Rate us" popup. It used to download every delivered order in full just to
+    // count them; now it reads only the ids, and reuses the count for 10 minutes.
+    @Volatile private var completedCountFor: Triple<String, Long, Int>? = null
+
     suspend fun getCompletedOrderCount(userId: String): Result<Int> {
+        completedCountFor?.let { (uid, at, n) ->
+            if (uid == userId && System.currentTimeMillis() - at < COMPLETED_COUNT_TTL_MS) return Result.success(n)
+        }
         return try {
-            val response = api.getOrders(customerId = "eq.$userId", status = "eq.delivered")
+            val response = api.getOrders(customerId = "eq.$userId", select = "id", status = "eq.delivered")
             if (response.isSuccessful) {
-                Result.success(response.body()?.size ?: 0)
+                val n = response.body()?.size ?: 0
+                completedCountFor = Triple(userId, System.currentTimeMillis(), n)
+                Result.success(n)
             } else {
                 Result.failure(Exception("Failed to load order count: ${response.code()} ${response.message()}"))
             }
