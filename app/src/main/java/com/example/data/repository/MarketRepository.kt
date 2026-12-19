@@ -33,6 +33,15 @@ data class MarketSettings(
     val boostEnabled: Boolean = false,
     val boostPrice: Double = 0.0,
     val boostDays: Int = 7,
+    /** "Usually checked within N hours", shown while a new seller waits. */
+    val reviewHours: Int = 24,
+    /** Before the launch SQL the server needs these (true); after it each city decides. */
+    val requireListingVideo: Boolean = true,
+    val requirePlaceSelfie: Boolean = true,
+    /** The seller's selfie video is optional once the launch SQL has run. */
+    val sellerVideoRequired: Boolean = true,
+    /** The server has the launch SQL: filters, Jobs Apply, seller card, renew, exact location after accept. */
+    val launchReady: Boolean = false,
 )
 
 /** One row of the seller dashboard. */
@@ -73,6 +82,12 @@ data class MarketListing(
     val ratingCount: Int = 0,
     /** Why Sndmart hid or rejected it (only filled for the seller's own posts). */
     val reviewReason: String? = null,
+    /** property / job / item (from the server, when it sends it). */
+    val kind: String? = null,
+    val photoCount: Int = 0,
+    /** owner / broker / employer / individual */
+    val sellerType: String? = null,
+    val expiresAt: String? = null,
 )
 
 data class MarketDetail(
@@ -93,7 +108,31 @@ data class MarketDetail(
     val sellerRatingCount: Int = 0,
     /** key -> question label from the category ("km_driven" -> "KM driven"). Missing keys use attrLabel(). */
     val attrLabels: Map<String, String> = emptyMap(),
+    /** property / job / item */
+    val kind: String? = null,
+    /** true when lat/lng are the public, rounded point (about 500 m), not the house itself. */
+    val approximate: Boolean = false,
 )
+
+/** One person who applied for a job, as the employer sees them. */
+data class MarketApplicant(
+    val id: String, val name: String, val phone: String, val experience: String?, val note: String?,
+    val status: String, val isNew: Boolean, val createdAt: String,
+)
+
+/** A job I applied for. The employer's phone shows once they shortlist or hire me. */
+data class MarketApplication(
+    val id: String, val listingId: String, val title: String, val employerName: String?, val salary: Double, val period: String,
+    val locality: String?, val listingStatus: String, val status: String, val employerPhone: String?, val createdAt: String,
+)
+
+/** The seller card on a post: who they are and how long they have been here. */
+data class MarketSellerCard(
+    val name: String, val sellerType: String, val verified: Boolean, val memberSince: String?, val ratingAvg: Double?,
+    val ratingCount: Int, val livePosts: Long, val soldPosts: Long, val badges: List<String>,
+)
+
+data class MarketBlocked(val id: String, val name: String)
 
 data class MarketSeller(val status: String, val displayName: String, val rejectionReason: String?)
 
@@ -160,6 +199,15 @@ object MarketRepository {
         "BAD_PATH" to "Upload did not finish. Please record it again.",
         "CITY_NOT_FOUND" to "Pick your city first.",
         "ORDER_MISMATCH" to "Payment did not match. If money was taken, contact Sndmart support.",
+        "NOT_A_JOB" to "This post is not a job.",
+        "USE_APPLY" to "This is a job. Tap Apply instead of making an offer.",
+        "ALREADY_APPLIED" to "You already applied for this job.",
+        "TOO_MANY_APPLICATIONS" to "You applied for many jobs today. Try again tomorrow.",
+        "APPLICATION_CLOSED" to "This application is already closed.",
+        "APPLICATION_NOT_FOUND" to "This application is not there any more.",
+        "NAME_REQUIRED" to "Enter your name.",
+        "BAD_STATUS" to "Could not change this application.",
+        "NOT_YET" to "You can renew this post a few days before it ends.",
     )
 
     private fun friendly(raw: String, fallback: String, code: Int): String {
@@ -207,6 +255,19 @@ object MarketRepository {
     // ----------------------------------------------------------------------------- settings & categories
 
     suspend fun settings(cityId: String): Result<MarketSettings> {
+        // After the launch SQL there are more columns; then the rules for videos and selfies come from the city.
+        val launch = get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km,banner_title,banner_subtitle,contact_unlock_enabled,contact_unlock_amount,boost_enabled,boost_price,boost_days,seller_review_hours,require_listing_video,require_place_selfie")
+        if (launch.isSuccess) launch.getOrNull()?.optJSONObject(0)?.takeIf { it.has("seller_review_hours") }?.let { o ->
+            val fee = if (o.optBoolean("contact_unlock_enabled", false)) o.optDouble("contact_unlock_amount", 0.0) else 0.0
+            return Result.success(
+                MarketSettings(
+                    o.optBoolean("marketplace_enabled", false), o.optDouble("post_radius_km", 5.0), o.str("banner_title"), o.str("banner_subtitle"),
+                    if (fee.isNaN()) 0.0 else fee, o.optBoolean("boost_enabled", false), o.optDouble("boost_price", 0.0).takeIf { !it.isNaN() } ?: 0.0, o.optInt("boost_days", 7),
+                    reviewHours = o.optInt("seller_review_hours", 24), requireListingVideo = o.optBoolean("require_listing_video", false),
+                    requirePlaceSelfie = o.optBoolean("require_place_selfie", false), sellerVideoRequired = false, launchReady = true,
+                ),
+            )
+        }
         // Works even before the "home & unlock" SQL has been run (then there is no banner text and no fee).
         val full = get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km,banner_title,banner_subtitle,contact_unlock_enabled,contact_unlock_amount,boost_enabled,boost_price,boost_days")
         if (full.isSuccess) return full.map { a ->
@@ -277,12 +338,21 @@ object MarketRepository {
 
     suspend fun nearby(
         cityId: String, lat: Double?, lng: Double?, radiusKm: Double, categoryId: String?, query: String, sort: String, offset: Int, limit: Int = 20,
-    ): Result<Pair<List<MarketListing>, Long>> =
-        rpc(
-            "mp_nearby_listings",
+        filter: MarketFilterArgs? = null,
+    ): Result<Pair<List<MarketListing>, Long>> {
+        val base = arrayOf<Pair<String, Any?>>(
             "p_city_id" to cityId, "p_lat" to lat, "p_lng" to lng, "p_radius_km" to radiusKm,
             "p_category_id" to categoryId, "p_query" to query, "p_sort" to sort, "p_limit" to limit, "p_offset" to offset,
-        ).map { raw ->
+        )
+        // only send the new arguments when a filter is on: before the launch SQL the server does not know them
+        val args = if (filter == null || filter.isEmpty) base else base + arrayOf<Pair<String, Any?>>(
+            "p_min_price" to filter.minPrice, "p_max_price" to filter.maxPrice,
+            "p_attrs" to filter.attrs.takeIf { it.isNotEmpty() }?.let { m -> JSONObject().also { j -> m.forEach { (k, v) -> j.put(k, JSONArray(v.toList())) } } },
+            "p_seller_type" to filter.sellerType,
+        )
+        val res = rpc("mp_nearby_listings", *args)
+        if (res.isFailure && args.size > base.size && res.exceptionOrNull()?.message?.contains("internet") != true) return Result.failure(Exception("Filters will work after the next Sndmart update. Clear them to see all posts."))
+        return res.map { raw ->
             val a = JSONArray(raw)
             var total = 0L
             val items = (0 until a.length()).map { i ->
@@ -299,16 +369,24 @@ object MarketRepository {
                     needsConfirmation = o.optBoolean("needs_confirmation"),
                     lat = o.dbl("lat"), lng = o.dbl("lng"), featured = o.optBoolean("featured"),
                     rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
+                    kind = o.str("listing_kind"), photoCount = o.optInt("photo_count", if (path != null) 1 else 0), sellerType = o.str("seller_type"),
                 )
             }
             items to total
         }
+    }
 
-    suspend fun detail(listingId: String): Result<MarketDetail> =
-        get(
+    private const val DETAIL_COLS = "id,seller_id,city_id,category_id,title,description,price,price_period,deposit,condition,locality,attributes,status,review_reason,seller_name,seller_verified,needs_confirmation,last_confirmed_at,published_at,expires_at,featured_until,seller_rating,seller_rating_count,lat_public,lng_public"
+    private const val DETAIL_JOINS = "mp_categories(name_en,listing_kind),mp_listing_media(kind,storage_bucket,storage_path,sort_order),mp_listing_events(event_type,old_value,new_value,created_at)"
+
+    suspend fun detail(listingId: String): Result<MarketDetail> {
+        // After the launch SQL the exact point is hidden: ask for the public one. Before it, the old "*" works.
+        val launch = get("mp_listings", "id" to "eq.$listingId", "select" to "$DETAIL_COLS,$DETAIL_JOINS")
+        val rows = if (launch.isSuccess) launch else get(
             "mp_listings", "id" to "eq.$listingId",
-            "select" to "*,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order),mp_listing_events(event_type,old_value,new_value,created_at)",
-        ).mapCatching { a ->
+            "select" to "*,mp_categories(name_en,listing_kind),mp_listing_media(kind,storage_bucket,storage_path,sort_order),mp_listing_events(event_type,old_value,new_value,created_at)",
+        ).let { r -> if (r.isSuccess) r else get("mp_listings", "id" to "eq.$listingId", "select" to "*,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order),mp_listing_events(event_type,old_value,new_value,created_at)") }
+        return rows.mapCatching { a ->
             val o = a.optJSONObject(0) ?: throw Exception("This listing is not available any more.")
             val media = o.optJSONArray("mp_listing_media") ?: JSONArray()
             val mediaList = (0 until media.length()).map { media.getJSONObject(it) }
@@ -341,23 +419,29 @@ object MarketRepository {
             }
             val attrLabels = questions.associate { it.key to it.label }.filterKeys { it in attrs }
             val badges = badgeRows?.let { r -> (0 until r.length()).map { r.getJSONObject(it).optString("badge") }.distinct() } ?: emptyList()
+            val approximate = o.has("lat_public")
+            val lat = if (approximate) o.dbl("lat_public") else o.dbl("lat")
+            val lng = if (approximate) o.dbl("lng_public") else o.dbl("lng")
             val base = MarketListing(
                 id = o.getString("id"), title = o.optString("title"), price = o.optDouble("price", 0.0),
                 period = o.optString("price_period", "once"), condition = o.str("condition"), locality = o.str("locality"),
                 categoryName = o.optJSONObject("mp_categories")?.optString("name_en").orEmpty(), sellerName = o.str("seller_name"),
                 sellerVerified = o.optBoolean("seller_verified"), distanceKm = null, coverUrl = photos.firstOrNull(),
                 hasVideo = video != null, badges = badges, needsConfirmation = o.optBoolean("needs_confirmation"),
-                status = o.optString("status", "live"), lat = o.dbl("lat"), lng = o.dbl("lng"),
+                status = o.optString("status", "live"), lat = lat, lng = lng,
                 featured = (o.str("featured_until") ?: "") > java.time.Instant.now().toString(),
                 rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
+                kind = o.optJSONObject("mp_categories")?.str("listing_kind"), photoCount = photos.size, expiresAt = o.str("expires_at"),
             )
             MarketDetail(
                 listing = base, description = o.str("description"), deposit = o.dbl("deposit"), sellerId = sellerId,
-                lat = o.optDouble("lat"), lng = o.optDouble("lng"), attributes = attrs, photos = photos, videoUrl = video,
+                lat = lat ?: Double.NaN, lng = lng ?: Double.NaN, attributes = attrs, photos = photos, videoUrl = video,
                 history = history, badges = badges, lastConfirmedAt = o.str("last_confirmed_at"),
                 sellerRating = o.dbl("seller_rating"), sellerRatingCount = o.optInt("seller_rating_count"), attrLabels = attrLabels,
+                kind = base.kind, approximate = approximate,
             )
         }
+    }
 
     // ----------------------------------------------------------------------------- offers & reports
 
@@ -443,17 +527,18 @@ object MarketRepository {
             a.optJSONObject(0)?.let { MarketSeller(it.optString("status"), it.optString("display_name"), it.str("rejection_reason")) }
         }
 
-    suspend fun submitSeller(cityId: String, name: String, type: String, videoPath: String, idPath: String?, phone: String?): Result<Unit> =
+    suspend fun submitSeller(cityId: String, name: String, type: String, videoPath: String?, idPath: String?, phone: String?): Result<Unit> =
         rpc(
             "mp_submit_seller", "p_city_id" to cityId, "p_display_name" to name, "p_seller_type" to type,
             "p_selfie_video_path" to videoPath, "p_id_proof_path" to idPath, "p_phone" to phone,
         ).map { }
 
-    suspend fun myListings(userId: String): Result<List<MarketListing>> =
-        get(
-            "mp_listings", "seller_id" to "eq.$userId", "select" to "id,title,price,price_period,locality,status,review_reason,seller_name,seller_verified,needs_confirmation,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order)",
-            "order" to "created_at.desc", "limit" to "60",
-        ).map { a ->
+    suspend fun myListings(userId: String): Result<List<MarketListing>> {
+        val cols = "id,title,price,price_period,locality,status,review_reason,seller_name,seller_verified,needs_confirmation"
+        val media = "mp_listing_media(kind,storage_bucket,storage_path,sort_order)"
+        val withEnd = get("mp_listings", "seller_id" to "eq.$userId", "select" to "$cols,expires_at,mp_categories(name_en,listing_kind),$media", "order" to "created_at.desc", "limit" to "60")
+        val rows = if (withEnd.isSuccess) withEnd else get("mp_listings", "seller_id" to "eq.$userId", "select" to "$cols,mp_categories(name_en),$media", "order" to "created_at.desc", "limit" to "60")
+        return rows.map { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                 val m = o.optJSONArray("mp_listing_media") ?: JSONArray()
                 val cover = (0 until m.length()).map { m.getJSONObject(it) }.filter { it.optString("kind") == "photo" }.minByOrNull { it.optInt("sort_order") }
@@ -463,10 +548,11 @@ object MarketRepository {
                     sellerName = o.str("seller_name"), sellerVerified = o.optBoolean("seller_verified"), distanceKm = null,
                     coverUrl = cover?.let { publicUrl(it.optString("storage_bucket"), it.optString("storage_path")) }, hasVideo = false,
                     badges = emptyList(), needsConfirmation = o.optBoolean("needs_confirmation"), status = o.optString("status"),
-                    reviewReason = o.str("review_reason"),
+                    reviewReason = o.str("review_reason"), kind = o.optJSONObject("mp_categories")?.str("listing_kind"), expiresAt = o.str("expires_at"),
                 )
             }
         }
+    }
 
     // ----------------------------------------------------------------------------- growth: favourites, saved searches, blocks, rating, stats, AI
 
@@ -482,9 +568,15 @@ object MarketRepository {
     suspend fun favorites(): Result<List<MarketListing>> =
         get(
             "mp_favorites",
-            "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat,lng,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
+            "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat_public,lng_public,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
             "order" to "created_at.desc", "limit" to "100",
-        ).map { a ->
+        ).let { r ->
+            if (r.isSuccess) r else get(
+                "mp_favorites",
+                "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat,lng,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
+                "order" to "created_at.desc", "limit" to "100",
+            )
+        }.map { a ->
             (0 until a.length()).mapNotNull { a.getJSONObject(it).optJSONObject("mp_listings") }.map { parseOwnRow(it) }
         }
 
@@ -543,7 +635,7 @@ object MarketRepository {
             sellerName = o.str("seller_name"), sellerVerified = o.optBoolean("seller_verified"), distanceKm = null,
             coverUrl = cover?.let { publicUrl(it.optString("storage_bucket"), it.optString("storage_path")) }, hasVideo = false,
             badges = emptyList(), needsConfirmation = o.optBoolean("needs_confirmation"), status = o.optString("status"),
-            lat = o.dbl("lat"), lng = o.dbl("lng"), featured = (o.str("featured_until") ?: "") > java.time.Instant.now().toString(),
+            lat = o.dbl("lat_public") ?: o.dbl("lat"), lng = o.dbl("lng_public") ?: o.dbl("lng"), featured = (o.str("featured_until") ?: "") > java.time.Instant.now().toString(),
             rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
         )
     }
@@ -574,6 +666,79 @@ object MarketRepository {
     /** Returns the final status the server chose: live (checked automatically) or pending_review (the City Admin checks first). */
     suspend fun publish(listingId: String): Result<String> = rpc("mp_publish_listing", "p_listing_id" to listingId).map { it.trim().trim('"') }
 
+    // ----------------------------------------------------------------------------- jobs, seller card, renew, location (launch SQL)
+
+    suspend fun applyJob(listingId: String, name: String, phone: String?, experience: String?, note: String?): Result<Unit> =
+        rpc(
+            "mp_apply_job", "p_listing_id" to listingId, "p_name" to name.trim(), "p_phone" to phone?.takeIf { it.isNotBlank() },
+            "p_experience" to experience?.takeIf { it.isNotBlank() }, "p_note" to note?.takeIf { it.isNotBlank() },
+        ).map { }
+
+    suspend fun withdrawApplication(id: String): Result<Unit> = rpc("mp_withdraw_application", "p_id" to id).map { }
+
+    suspend fun setApplicationStatus(id: String, status: String): Result<Unit> =
+        rpc("mp_set_application_status", "p_id" to id, "p_status" to status).map { }
+
+    /** My application for one job, if I applied (its status). null when I did not, or the server is older. */
+    suspend fun myApplicationStatus(listingId: String, userId: String): String? =
+        get("mp_applications", "listing_id" to "eq.$listingId", "applicant_id" to "eq.$userId", "select" to "status").getOrNull()
+            ?.optJSONObject(0)?.str("status")
+
+    suspend fun jobApplicants(listingId: String): Result<List<MarketApplicant>> =
+        rpc("mp_job_applicants", "p_listing_id" to listingId).map { raw ->
+            val a = JSONArray(raw)
+            (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                MarketApplicant(
+                    o.getString("id"), o.optString("name"), o.optString("phone"), o.str("experience"), o.str("note"),
+                    o.optString("status"), o.optBoolean("is_new"), o.optString("created_at"),
+                )
+            }
+        }
+
+    /** listing id -> (applied, new) for my own jobs. Empty before the launch SQL. */
+    suspend fun applicantCounts(): Map<String, Pair<Long, Long>> =
+        rpc("mp_job_applicant_counts").map { raw ->
+            val a = JSONArray(raw)
+            (0 until a.length()).map { a.getJSONObject(it) }.associate { it.getString("listing_id") to (it.optLong("total") to it.optLong("new_count")) }
+        }.getOrDefault(emptyMap())
+
+    suspend fun myApplications(): Result<List<MarketApplication>> =
+        rpc("mp_my_applications").map { raw ->
+            val a = JSONArray(raw)
+            (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                MarketApplication(
+                    o.getString("id"), o.getString("listing_id"), o.optString("title"), o.str("employer_name"), o.optDouble("salary", 0.0),
+                    o.optString("price_period", "month"), o.str("locality"), o.optString("listing_status"), o.optString("status"),
+                    o.str("employer_phone"), o.optString("created_at"),
+                )
+            }
+        }
+
+    suspend fun sellerCard(sellerId: String): MarketSellerCard? =
+        rpc("mp_seller_card", "p_seller_id" to sellerId).map { raw ->
+            JSONArray(raw).optJSONObject(0)?.let { o ->
+                MarketSellerCard(
+                    o.optString("display_name"), o.optString("seller_type", "individual"), o.optBoolean("verified"), o.str("member_since"),
+                    o.dbl("rating_avg"), o.optInt("rating_count"), o.optLong("live_posts"), o.optLong("sold_posts"), parseBadges(o.optJSONArray("badges")),
+                )
+            }
+        }.getOrNull()
+
+    suspend fun myBlocks(): Result<List<MarketBlocked>> =
+        rpc("mp_my_blocks").map { raw ->
+            val a = JSONArray(raw)
+            (0 until a.length()).map { a.getJSONObject(it) }.map { MarketBlocked(it.getString("blocked_id"), it.optString("display_name", "Seller")) }
+        }
+
+    /** The exact place of a post, for the two sides of an accepted offer. */
+    suspend fun offerLocation(offerId: String): Result<Pair<Double, Double>> =
+        rpc("mp_offer_location", "p_offer_id" to offerId).mapCatching { raw ->
+            val o = JSONArray(raw).optJSONObject(0) ?: throw Exception("Location is not available.")
+            o.getDouble("lat") to o.getDouble("lng")
+        }
+
+    suspend fun renew(listingId: String): Result<Unit> = rpc("mp_renew_listing", "p_listing_id" to listingId).map { }
+
     // ----------------------------------------------------------------------------- uploads
 
     fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -602,4 +767,16 @@ object MarketRepository {
 
     suspend fun uploadFile(userId: String, bucket: String, file: File, mime: String, ext: String) =
         withContext(Dispatchers.IO) { upload(userId, bucket, file.readBytes(), mime, ext) }
+}
+
+/** What the filter sheet sends to the server. Empty = the old call (works before the launch SQL). */
+data class MarketFilterArgs(
+    val minPrice: Double? = null,
+    val maxPrice: Double? = null,
+    /** detail key -> any of these values ("bhk" -> ["1 BHK", "2 BHK"]) */
+    val attrs: Map<String, Set<String>> = emptyMap(),
+    /** owner / broker / employer / individual */
+    val sellerType: String? = null,
+) {
+    val isEmpty get() = minPrice == null && maxPrice == null && attrs.values.all { it.isEmpty() } && sellerType == null
 }
