@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.screens.FoodPhoneScreensTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-19T05:20:37.788Z" hostname="runnervmee2he" time="16.025">
+  <properties/>
+  <testcase name="s02_budget_luxury_medium" classname="com.example.screens.FoodPhoneScreensTest" time="9.286"/>
+  <testcase name="s05_see_all_medium" classname="com.example.screens.FoodPhoneScreensTest" time="0.423"/>
+  <testcase name="s04_see_all_luxury" classname="com.example.screens.FoodPhoneScreensTest" time="0.38"/>
+  <testcase name="s03_budget_low_and_restaurants" classname="com.example.screens.FoodPhoneScreensTest" time="0.366"/>
+  <testcase name="s09_cart_free_delivery_unlocked" classname="com.example.screens.FoodPhoneScreensTest" time="0.435"/>
+  <testcase name="s07_restaurant_page" classname="com.example.screens.FoodPhoneScreensTest" time="0.305"/>
+  <testcase name="s08_menu_search_veg" classname="com.example.screens.FoodPhoneScreensTest" time="0.265"/>
+  <testcase name="s06_see_all_low_budget" classname="com.example.screens.FoodPhoneScreensTest" time="0.297"/>
+  <testcase name="s10_offer_popup" classname="com.example.screens.FoodPhoneScreensTest" time="0.662"/>
+  <testcase name="s01_food_home" classname="com.example.screens.FoodPhoneScreensTest" time="0.301"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
