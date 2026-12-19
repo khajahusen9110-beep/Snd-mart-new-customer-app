@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 
 // The Marketplace's own bottom bar, the one-time safety rule, and the picture shown when a post has no photo.
 
-internal enum class MarketTab { Home, Saved, Sell, Offers }
+enum class MarketTab { Home, Saved, Sell, Offers }
 
 /** Home, Saved, Sell and Offers, so people can move around the Marketplace without going back to the app home. */
 @Composable
