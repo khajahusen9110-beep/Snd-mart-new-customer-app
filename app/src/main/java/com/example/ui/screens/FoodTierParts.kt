@@ -80,7 +80,7 @@ enum class PriceTier(
     LOW_BUDGET("low_budget", "Low-budget", "Low", "Low-budget Restaurants", Icons.Outlined.Restaurant, Color(0xFF34A853), Color(0xFF17713A), Color(0xFFFFFFFF))
 }
 
-private fun FoodHomeMeta?.countFor(tier: PriceTier): Int? = this?.let {
+internal fun FoodHomeMeta?.countFor(tier: PriceTier): Int? = this?.let {
     when (tier) {
         PriceTier.LUXURY -> it.tierCounts.luxury
         PriceTier.MEDIUM -> it.tierCounts.medium
@@ -89,7 +89,7 @@ private fun FoodHomeMeta?.countFor(tier: PriceTier): Int? = this?.let {
 }
 
 /** The tier's real price band, from the city's thresholds. */
-private fun PriceTier.band(meta: FoodHomeMeta?): String {
+internal fun PriceTier.band(meta: FoodHomeMeta?): String {
     val low = (meta?.lowThreshold ?: 100.0).toInt()
     val high = (meta?.highThreshold ?: 200.0).toInt()
     return when (this) {
@@ -123,7 +123,9 @@ class FoodTierUi(
     val tier: PriceTier?,
     val hotels: List<Vendor>,
     val loading: Boolean,
-    val extras: FoodHomeExtras
+    val extras: FoodHomeExtras,
+    /** Hotels of each tier for the "Restaurants for every budget" shelves on the food home. */
+    val shelves: Map<PriceTier, List<Vendor>> = emptyMap()
 ) {
     val open: Boolean get() = tier != null
     val heading: String get() = tier?.heading ?: ""
@@ -135,7 +137,8 @@ fun rememberFoodTierUi(repository: SndmartRepository, cityId: String?, selectedK
     val extras = rememberFoodHomeExtras(repository, cityId)
     val tier = if (searchBlank) PriceTier.values().firstOrNull { it.key == selectedKey } else null
     val loaded = rememberTierHotels(repository, cityId, tier)
-    return FoodTierUi(tier, loaded.hotels, loaded.loading, extras)
+    val shelves = rememberBudgetShelves(repository, cityId, active = searchBlank)
+    return FoodTierUi(tier, loaded.hotels, loaded.loading, extras, shelves)
 }
 
 /** Switcher while a tier is open; otherwise the budget cards and the Top Hotels row. */
@@ -145,13 +148,29 @@ fun LazyListScope.foodTierSection(
     city: City?,
     repository: SndmartRepository,
     onSelect: (PriceTier?) -> Unit,
-    onOpenHotel: (Vendor) -> Unit
+    onOpenHotel: (Vendor) -> Unit,
+    listing: FoodListingState? = null
 ) {
     val active = ui.tier
     if (active != null) {
         item(key = "food_tier_tabs") { TierTabs(active = active, meta = ui.extras.meta, onSelect = onSelect) }
     } else if (searchBlank) {
-        item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, onSelect = { t -> onSelect(t) }) }
+        if (ui.shelves.values.any { it.isNotEmpty() }) {
+            // Luxury, Medium and Low budget shelves with their own look; "See all" opens the tier.
+            item(key = "food_budget_shelves") {
+                BudgetShelves(
+                    shelves = ui.shelves,
+                    meta = ui.extras.meta,
+                    city = city,
+                    repository = repository,
+                    listing = listing,
+                    onSeeAll = { t -> onSelect(t) },
+                    onOpen = onOpenHotel
+                )
+            }
+        } else {
+            item(key = "food_tier_cards") { PriceTierCards(meta = ui.extras.meta, onSelect = { t -> onSelect(t) }) }
+        }
         if (ui.extras.topHotels.size >= 3) {
             item(key = "food_top_hotels") {
                 TopHotelsRow(hotels = ui.extras.topHotels, city = city, repository = repository, onOpen = onOpenHotel)

@@ -1517,7 +1517,8 @@ fun HomeScreen(
                                         coroutineScope.launch { hotelsListState.scrollToItem(0) }
                                     }
                                 },
-                                onOpenHotel = { v -> onNavigateToHotelMenu(v.id, v.name) }
+                                onOpenHotel = { v -> onNavigateToHotelMenu(v.id, v.name) },
+                                listing = foodListing
                             )
 
                             selectedFoodCategoryName?.let { name ->
@@ -3141,81 +3142,18 @@ fun CouponPopup(
     val walletUsePercent by androidx.compose.runtime.produceState<Double?>(null, coupon.id) {
         value = if (coupon.isCashback) repository?.getMyWallet()?.getOrNull()?.maxUsePercent else null
     }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            modifier = Modifier
-                .fillMaxWidth(0.88f)
-                .testTag("coupon_popup_dialog")
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Default.LocalOffer,
-                    contentDescription = null,
-                    tint = Color(0xFFEF6C00),
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Special Offer For You!",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = com.example.util.couponTerms(coupon, walletUsePercent),
-                    fontSize = 14.sp,
-                    color = TextSecondary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFFFF3E0),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onCopyCode(coupon.code) }
-                        .testTag("copy_coupon_code_button")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = coupon.code,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp,
-                            letterSpacing = 1.sp,
-                            color = Color(0xFFEF6C00)
-                        )
-                        Icon(
-                            Icons.Default.ContentCopy,
-                            contentDescription = "Copy",
-                            tint = Color(0xFFEF6C00),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("coupon_popup_dismiss_button")
-                ) {
-                    Text("Start Shopping")
-                }
-            }
-        }
-    }
+    // Celebration popup: confetti, chime (only when the phone isn't on silent), the deal in large
+    // type and the code in a ticket with Copy. Same test tags as before.
+    val fullTerms = com.example.util.couponTerms(coupon, walletUsePercent)
+    val headline = com.example.util.couponHeadline(coupon)
+    OfferCelebrationDialog(
+        headline = headline,
+        terms = fullTerms.removePrefix(headline).removePrefix(" · ").ifBlank { "On your next order" },
+        code = coupon.code,
+        onCopyCode = onCopyCode,
+        onDismiss = onDismiss,
+        ctaLabel = "Start ordering"
+    )
 }
 
 @Composable
