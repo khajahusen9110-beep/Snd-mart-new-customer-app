@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.AddCircle
@@ -115,4 +116,22 @@ internal fun CategoryArt(icon: ImageVector, modifier: Modifier = Modifier, iconS
             }
         }
     }
+}
+
+// ------------------------------------------------------------------------------------------------ distance from the buyer
+
+/** The phone's last GPS fix in this app session, so the post page can say how far it is without asking again. */
+internal object LastFix { @Volatile var value: Fix? = null }
+
+/** "Under 1 km", "2.3 km", "12 km". The post's point is rounded to about 500 m for privacy, so no metres. */
+internal fun distanceText(km: Double): String = when {
+    km < 1.0 -> "Under 1 km"
+    km < 10.0 -> String.format(java.util.Locale.US, "%.1f km", km)
+    else -> "${km.roundToInt()} km"
+}
+
+/** Distance badge over a post's photo: "2.3 km away". */
+@Composable
+internal fun DistanceTag(km: Double, modifier: Modifier = Modifier) {
+    MkTag(distanceText(km) + " away", Tone.Dark, modifier, icon = Icons.Outlined.NearMe)
 }

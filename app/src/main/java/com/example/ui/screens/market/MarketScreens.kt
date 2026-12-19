@@ -456,8 +456,10 @@ fun MarketDetailScreen(
     var viewerAt by remember { mutableStateOf<Int?>(null) }
     var related by remember { mutableStateOf<List<MarketListing>>(emptyList()) }
     var unlockFee by remember { mutableStateOf(0.0) }
+    var myFix by remember { mutableStateOf(LastFix.value) }
 
     LaunchedEffect(listingId) { MarketRepository.trackView(listingId, deviceHash(context)) }
+    LaunchedEffect(listingId) { if (myFix == null) myFix = currentFix(context) }
     LaunchedEffect(listingId, reload) {
         error = null
         MarketRepository.detail(listingId).onSuccess { detail = it }.onFailure { error = it.message }
@@ -530,6 +532,12 @@ fun MarketDetailScreen(
                         Text(if (showTranslated) translated?.first ?: d.listing.title else d.listing.title, style = MkType.H1, color = Mk.Ink)
                         PriceText(d.listing.price, d.listing.period, style = MkType.PriceLg)
                         if (d.deposit != null && d.deposit > 0) Text("Deposit ${rupees(d.deposit)}", style = MkType.BodySm, color = Mk.Ink2)
+                        val fixNow = myFix
+                        if (!mine && fixNow != null && !d.lat.isNaN() && !d.lng.isNaN() && d.lat != 0.0) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.NearMe, null, tint = Mk.Brand, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(distanceText(distanceKm(fixNow.lat, fixNow.lng, d.lat, d.lng)) + " from you", style = MkType.Label, color = Mk.Ink)
+                        }
                         if (!d.listing.needsConfirmation && shortDate(d.lastConfirmedAt).isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.EventAvailable, null, tint = Mk.Success, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))

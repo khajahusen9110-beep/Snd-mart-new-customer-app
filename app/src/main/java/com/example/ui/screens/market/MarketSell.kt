@@ -70,7 +70,7 @@ internal suspend fun currentFix(context: Context): Fix? {
     if (!HighAccuracyLocationManager.hasAnyLocationPermission(context)) return null
     val loc = HighAccuracyLocationManager.getAccurateGpsLocation(context) { } ?: return null
     val mock = if (Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
-    return Fix(loc.latitude, loc.longitude, mock)
+    return Fix(loc.latitude, loc.longitude, mock).also { LastFix.value = it }
 }
 
 /** Short selfie / item video: low quality and at most 5 MB, so it is small from the start and uploads fast on mobile data. */

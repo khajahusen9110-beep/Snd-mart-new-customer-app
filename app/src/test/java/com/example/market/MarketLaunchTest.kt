@@ -103,4 +103,13 @@ class MarketLaunchTest {
         assertEquals("Member since Dec 2026", memberSince("2026-12-01T10:00:00+00:00"))
         assertNull(memberSince(null))
     }
+
+    @Test fun distanceWords() {
+        assertEquals("Under 1 km", distanceText(0.4))
+        assertEquals("2.3 km", distanceText(2.34))
+        assertEquals("12 km", distanceText(12.4))
+        // Sindhanur bus stand to Gandhi Circle is about 1-2 km; the formula should agree with a known pair of points
+        val d = distanceKm(15.77, 76.76, 15.78, 76.77)
+        assertTrue(d in 1.4..1.7)
+    }
 }

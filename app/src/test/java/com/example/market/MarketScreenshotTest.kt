@@ -181,6 +181,7 @@ class MarketScreenshotTest {
     lz.javaClass.getDeclaredField("_value").apply { isAccessible = true; set(lz, api) }
     lz.javaClass.getDeclaredField("initializer").apply { isAccessible = true; set(lz, null) }
     val ctx = ApplicationProvider.getApplicationContext<Context>()
+    LastFix.value = null // no phone location unless a test sets one
     session = UserSessionManager(ctx)
     session.saveSession("tok", "ref", ME, "me@example.com", "Me", "9876543210")
     session.setSelectedCity(City(id = CITY, name = "Sindhanur", state = "Karnataka"))
@@ -355,6 +356,7 @@ class MarketScreenshotTest {
     rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}, onTab = {}) } }
     pump("2 BHK house"); shot("30_market_home_new")
+    rule.onAllNodesWithText("Under 1 km away").onFirst().assertExists() // distance badge on the photo
     rule.onNodeWithText("Property").performClick(); pump("House for rent")
     rule.onNodeWithText("House for rent").performClick(); rule.mainClock.advanceTimeBy(500)
     rule.onNodeWithText("Filters").performScrollTo().performClick(); rule.mainClock.advanceTimeBy(800)
@@ -388,9 +390,11 @@ class MarketScreenshotTest {
   // (scrolling to them with performScrollTo never finished on this page in Robolectric).
   @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi") fun u_detail_seller_card_and_area() {
     rule.mainClock.autoAdvance = false
+    LastFix.value = Fix(15.78, 76.77, false) // the buyer's phone, about 1.5 km from the post's area
     rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
     pump("Member since")
     rule.onNodeWithText("Approximate location").assertExists()
+    rule.onNodeWithText("1.5 km from you").assertExists()
     shot("37_seller_card_and_area")
   }
   @Test fun v_sell_with_applicants_and_renew() {
