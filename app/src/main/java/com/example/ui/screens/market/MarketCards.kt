@@ -105,11 +105,12 @@ internal fun CompactListingCard(l: MarketListing, modifier: Modifier = Modifier,
                     if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
                     if (l.sellerVerified) MkTag("Verified", Tone.Success, icon = Icons.Rounded.CheckCircle)
                 }
+                l.distanceKm?.let { DistanceTag(it, Modifier.align(Alignment.BottomStart).padding(8.dp)) }
             }
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PriceText(l.price, l.period, style = MkType.Price.copy(fontSize = MkType.Title.fontSize))
                 Text(l.title, style = MkType.Label, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(metaLine(l), style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(metaLine(l, withDistance = false), style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
