@@ -249,7 +249,8 @@ private fun ShelfBanner(tier: PriceTier, tagline: String, band: String, count: I
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(tier.heading, color = tier.accent, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("RESTAURANTS", color = Color.White.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text(tier.label, color = tier.accent, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(tagline, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Text(band, color = Color.White.copy(alpha = 0.8f), fontSize = 11.5.sp, maxLines = 1)
             }
