@@ -492,6 +492,10 @@ fun PriceDisplay(
     }
 }
 
+object ProductImagePreview {
+    var painterFor: ((String?) -> androidx.compose.ui.graphics.painter.Painter?)? = null
+}
+
 @Composable
 fun ProductImage(
     url: String?,
@@ -499,6 +503,17 @@ fun ProductImage(
     modifier: Modifier = Modifier,
     colorFilter: ColorFilter? = null
 ) {
+    // Screenshot-only hook (temporary branch): draw sample illustrations instead of network photos.
+    ProductImagePreview.painterFor?.invoke(url)?.let { painter ->
+        androidx.compose.foundation.Image(
+            painter = painter,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = ContentScale.Crop,
+            colorFilter = colorFilter
+        )
+        return
+    }
     if (!url.isNullOrBlank()) {
         val fallbackPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Outlined.Fastfood)
         AsyncImage(

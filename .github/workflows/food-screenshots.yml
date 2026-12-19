@@ -19,13 +19,15 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Render food screens
-        run: gradle :app:testDebugUnitTest --tests "com.example.screens.FoodScreensPreviewTest" -Proborazzi.test.record=true --no-daemon -Dorg.gradle.jvmargs="-Xmx12g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+        continue-on-error: true
+        run: mkdir -p food-shots && set -o pipefail && gradle :app:testDebugUnitTest --tests "com.example.screens.FoodPhoneScreensTest" -Proborazzi.test.record=true --no-daemon -Dorg.gradle.jvmargs="-Xmx12g -XX:+UseParallelGC -Dfile.encoding=UTF-8" 2>&1 | tail -150 > food-shots/gradle-tail.log
       - name: Commit screenshots back to this branch
         run: |
           ls -la app/src/test/screenshots/ app/build/outputs/roborazzi 2>/dev/null || true
           mkdir -p food-shots
-          cp app/src/test/screenshots/food_*_new.png food-shots/ 2>/dev/null || true
+          cp app/src/test/screenshots/food_*_new.png app/src/test/screenshots/phone_*.png food-shots/ 2>/dev/null || true
           find app/build -name "*food*new*.png" -exec cp {} food-shots/ \; || true
+          cp app/build/test-results/testDebugUnitTest/*.xml food-shots/ 2>/dev/null || true
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add food-shots
