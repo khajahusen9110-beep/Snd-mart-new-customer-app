@@ -101,11 +101,15 @@ private fun PostRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MarketSavedScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onOpenListing: (String) -> Unit, onRequireLogin: () -> Unit) = MarketTheme {
+fun MarketSavedScreen(
+    sessionManager: UserSessionManager, onBack: () -> Unit, onOpenListing: (String) -> Unit, onRequireLogin: () -> Unit,
+    onTab: ((MarketTab) -> Unit)? = null,
+) = MarketTheme {
     val userId by sessionManager.userId.collectAsState()
     val scope = rememberCoroutineScope()
     var posts by remember { mutableStateOf<List<MarketListing>>(emptyList()) }
     var searches by remember { mutableStateOf<List<MarketSaved>>(emptyList()) }
+    var blocked by remember { mutableStateOf<List<MarketBlocked>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
@@ -113,9 +117,14 @@ fun MarketSavedScreen(sessionManager: UserSessionManager, onBack: () -> Unit, on
         if (userId == null) { onRequireLogin(); return@LaunchedEffect }
         MarketRepository.favorites().onSuccess { posts = it }.onFailure { error = it.message }
         MarketRepository.savedSearches().onSuccess { searches = it }
+        MarketRepository.myBlocks().onSuccess { blocked = it }
         loading = false
     }
-    Scaffold(topBar = { MkTopBar("Saved", onBack) }, containerColor = Mk.Canvas) { pad ->
+    Scaffold(
+        topBar = { MkTopBar("Saved", onBack) },
+        bottomBar = { if (onTab != null) MarketBottomBar(MarketTab.Saved, onTab) },
+        containerColor = Mk.Canvas,
+    ) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             error?.let { item("err") { MkNotice(it, Tone.Danger, action = "Try again", onAction = { error = null; reload++ }) } }
             item("searchHead") { MkSectionHeader("Alerts", sub = "We tell you when a new post matches") }
@@ -161,6 +170,20 @@ fun MarketSavedScreen(sessionManager: UserSessionManager, onBack: () -> Unit, on
                     },
                     end = { HeartButton(true, { scope.launch { MarketRepository.removeFavorite(l.id); reload++ } }) },
                 )
+            }
+            // sellers you blocked: their posts are hidden and they cannot send you offers; undo here
+            if (blocked.isNotEmpty()) {
+                item("blockHead") { MkSectionHeader("Blocked sellers", Modifier.padding(top = 12.dp), sub = "Their posts are hidden from you") }
+                items(blocked, key = { "b" + it.id }) { b ->
+                    MkCard(padding = 12.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MkAvatar(b.name, 36.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(b.name, style = MkType.Label, color = Mk.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            MkTextButton("Unblock", { scope.launch { MarketRepository.unblockSeller(b.id).onFailure { error = it.message }; reload++ } })
+                        }
+                    }
+                }
             }
         }
     }

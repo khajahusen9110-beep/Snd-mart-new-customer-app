@@ -126,7 +126,12 @@ internal fun CategoryCard(cat: MarketCategory, title: String, sub: String, count
             else Icon(categoryIcon(cat.name, cat.kind), null, tint = Mk.BrandDeep, modifier = Modifier.size(22.dp))
         }
     }
-    val countText = if (count != null && count > 0) "$count ${if (count == 1L) "post" else "posts"}" else null
+    // a category with no post yet still shows (a new city looks alive) and invites the first post
+    val countText = when {
+        count == null -> null
+        count > 0 -> "$count ${if (count == 1L) "post" else "posts"}"
+        else -> "Be the first to post"
+    }
     Surface(
         onClick = onClick, interactionSource = src, shape = MkShape.Lg, color = bg,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, border), modifier = modifier.pressScale(src),

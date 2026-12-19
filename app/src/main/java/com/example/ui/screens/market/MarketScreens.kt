@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,9 +89,6 @@ internal data class Fix(val lat: Double, val lng: Double, val mock: Boolean)
 
 private data class MarketTile(val cat: MarketCategory, val title: String, val sub: String)
 
-/** Quick words under a selected category. They search the post title, so they are easy to understand. */
-private val QUICK_PROPERTY = listOf("1 BHK", "2 BHK", "3 BHK", "Shop")
-private val QUICK_JOBS = listOf("Hotel", "Shop", "Driver", "Delivery")
 /** Shown under the search box before typing. Each one is a real search. */
 private val SEARCH_IDEAS = listOf("2 BHK", "1 BHK", "Shop", "PG", "Plot", "Driver", "Hotel", "Delivery")
 
@@ -110,6 +108,8 @@ fun MarketScreen(
     /** Opens the compare screen with "id~distance" entries (2 or 3 posts). */
     onCompare: (List<String>) -> Unit = {},
     onRequireLogin: () -> Unit = {},
+    /** Moves between the Marketplace's own tabs (Home, Saved, Sell, Offers). null = no bottom bar. */
+    onTab: ((MarketTab) -> Unit)? = null,
 ) = MarketTheme {
     val city by sessionManager.selectedCity.collectAsState()
     val userIdNow by sessionManager.userId.collectAsState()
@@ -129,7 +129,11 @@ fun MarketScreen(
     var catId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var quick by remember { mutableStateOf<String?>(null) }
-    var cheapFirst by remember { mutableStateOf(false) }
+    // the filter sheet: price, details, posted by, distance, order; subCat = the type picked inside a main category
+    var filter by remember { mutableStateOf(MarketFilter()) }
+    var subCat by remember { mutableStateOf<String?>(null) }
+    var showFilters by remember { mutableStateOf(false) }
+    var allCats by remember { mutableStateOf<List<MarketCategory>>(emptyList()) }
     var fix by remember { mutableStateOf<Fix?>(null) }
     var items by remember { mutableStateOf<List<MarketListing>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -150,44 +154,51 @@ fun MarketScreen(
         val id = city?.id ?: return@LaunchedEffect
         settings = MarketRepository.settings(id).getOrNull()
         counts = MarketRepository.categoryCounts(id)
-        MarketRepository.categories().onSuccess { all -> cats = all.filter { it.parentId == null } }
+        MarketRepository.categories().onSuccess { all -> allCats = all; cats = all.filter { it.parentId == null } }
         fix = currentFix(context)
     }
     val searchText = listOf(query.trim(), quick.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
-    LaunchedEffect(city?.id, settings?.enabled, catId, reload, fix, quick, cheapFirst, showAll) {
+    LaunchedEffect(city?.id, settings?.enabled, catId, subCat, reload, fix, quick, filter, showAll) {
         val id = city?.id ?: return@LaunchedEffect
         if (settings?.enabled != true) { loading = false; return@LaunchedEffect }
         if (!refreshing) loading = true
         error = null
-        val sort = if (cheapFirst) "price_low" else if (fix != null) "nearest" else "newest"
-        MarketRepository.nearby(id, fix?.lat, fix?.lng, 25.0, catId, searchText, sort, 0, if (showAll) 50 else 20)
+        MarketRepository.nearby(id, fix?.lat, fix?.lng, filter.radiusKm, subCat ?: catId, searchText, filter.serverSort(fix != null), 0, if (showAll) 50 else 20, filter.toArgs())
             .onSuccess { items = it.first }
             .onFailure { error = it.message }
         loading = false; refreshing = false
     }
 
     fun runSearch() { focus.clearFocus(); reload++ }
-    fun clearFilters() { query = ""; quick = null; catId = null; showAll = false; focus.clearFocus(); reload++ }
+    fun clearFilters() { query = ""; quick = null; catId = null; subCat = null; filter = MarketFilter(); showAll = false; focus.clearFocus(); reload++ }
     fun needLogin(go: () -> Unit) { if (userIdNow == null) onRequireLogin() else go() }
 
     val property = cats.firstOrNull { it.name.contains("propert", ignoreCase = true) }
     val jobs = cats.firstOrNull { it.name.contains("job", ignoreCase = true) }
     val countMap = counts
-    val tiles = cats.filter { countMap == null || (countMap[it.id] ?: 0L) > 0L }.map { c ->
+    val tiles = cats.map { c ->
         when (c) {
             property -> MarketTile(c, "Property", "Rent, PG, shops, plots")
             jobs -> MarketTile(c, "Jobs", "Work near you")
             else -> MarketTile(c, c.name, if (c.kind == "item") "Buy and sell" else "Near you")
         }
     }.sortedBy { if (it.cat == property) 0 else if (it.cat == jobs) 1 else 2 }
-    val quickWords = when (catId) { property?.id -> QUICK_PROPERTY; jobs?.id -> QUICK_JOBS; else -> emptyList() }
-    val filtering = catId != null || searchText.isNotBlank()
+    val subTypes = allCats.filter { it.parentId != null && it.parentId == catId }
+    val filtering = catId != null || searchText.isNotBlank() || filter.activeCount > 0
 
     Scaffold(
         modifier = Modifier.nestedScroll(topBarScroll.nestedScrollConnection),
-        topBar = { MkTopBar("Marketplace", onBack, scroll = topBarScroll) },
+        topBar = {
+            MkTopBar("Marketplace", onBack, subtitle = city?.name, scroll = topBarScroll) {
+                // the shortcuts live up here, so the screen starts with categories and posts
+                IconButton(onClick = onMap) { Icon(Icons.Outlined.Map, "City map", tint = Mk.Ink) }
+                if (onTab == null) IconButton(onClick = { needLogin(onSaved) }) { Icon(Icons.Outlined.FavoriteBorder, "Saved", tint = Mk.Ink) }
+                if (onTab == null) IconButton(onClick = { needLogin(onOffers) }) { Icon(Icons.Outlined.LocalOffer, "My offers", tint = Mk.Ink) }
+                IconButton(onClick = { needLogin(onDashboard) }) { Icon(Icons.Outlined.Insights, "My dashboard", tint = Mk.Ink) }
+            }
+        },
         floatingActionButton = {
-            if (settings?.enabled == true && compareIds.isEmpty()) {
+            if (settings?.enabled == true && compareIds.isEmpty() && onTab == null) {
                 val expanded by remember { derivedStateOf { listState.firstVisibleItemIndex < 3 } }
                 ExtendedFloatingActionButton(
                     text = { Text("Post free", style = MkType.Label) }, icon = { Icon(Icons.Rounded.Add, null) },
@@ -196,14 +207,17 @@ fun MarketScreen(
             }
         },
         bottomBar = {
-            AnimatedVisibility(
-                compareIds.isNotEmpty(),
-                enter = if (motion) slideInVertically { it } + fadeIn() else EnterTransition.None,
-                exit = if (motion) slideOutVertically { it } + fadeOut() else ExitTransition.None,
-            ) {
-                CompareBar(compareIds.size, onClear = { compareIds = emptyList() }) {
-                    onCompare(compareIds.map { id -> id + "~" + (items.firstOrNull { it.id == id }?.distanceKm ?: "") })
+            Column {
+                AnimatedVisibility(
+                    compareIds.isNotEmpty(),
+                    enter = if (motion) slideInVertically { it } + fadeIn() else EnterTransition.None,
+                    exit = if (motion) slideOutVertically { it } + fadeOut() else ExitTransition.None,
+                ) {
+                    CompareBar(compareIds.size, onClear = { compareIds = emptyList() }) {
+                        onCompare(compareIds.map { id -> id + "~" + (items.firstOrNull { it.id == id }?.distanceKm ?: "") })
+                    }
                 }
+                if (onTab != null && compareIds.isEmpty()) MarketBottomBar(MarketTab.Home, onTab)
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -220,12 +234,11 @@ fun MarketScreen(
         }
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true; reload++ }, modifier = Modifier.padding(pad).fillMaxSize()) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp)) {
-                item("hero") { MarketHero(settings?.bannerTitle, settings?.bannerSubtitle, city?.name, Modifier.padding(horizontal = MkGutter).padding(top = 4.dp)) }
                 item("search") {
                     SearchBox(
                         query, { query = it }, onSearch = ::runSearch,
                         onClear = { query = ""; reload++ }, onFocus = { searchFocused = it },
-                        modifier = Modifier.padding(horizontal = MkGutter).padding(top = 16.dp),
+                        modifier = Modifier.padding(horizontal = MkGutter).padding(top = 4.dp),
                     )
                 }
                 item("ideas") {
@@ -239,34 +252,29 @@ fun MarketScreen(
                         }
                     }
                 }
-                item("quick") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 16.dp)) {
-                        QuickAction(Icons.Outlined.FavoriteBorder, "Saved", Modifier.weight(1f)) { needLogin(onSaved) }
-                        QuickAction(Icons.Outlined.LocalOffer, "My offers", Modifier.weight(1f)) { needLogin(onOffers) }
-                        QuickAction(Icons.Outlined.Map, "City map", Modifier.weight(1f), onMap)
-                        QuickAction(Icons.Outlined.Insights, "Dashboard", Modifier.weight(1f)) { needLogin(onDashboard) }
-                    }
-                }
                 if (tiles.isNotEmpty()) item("cats") {
                     Column(Modifier.padding(horizontal = MkGutter).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MkSectionHeader("Browse", action = if (catId != null) "Show all" else null, onAction = { catId = null; quick = null })
+                        MkSectionHeader("Browse", action = if (catId != null) "Show all" else null, onAction = { catId = null; subCat = null; filter = filter.copy(attrs = emptyMap()); quick = null })
                         tiles.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 pair.forEach { t ->
                                     CategoryCard(t.cat, t.title, t.sub, countMap?.get(t.cat.id), catId == t.cat.id, Modifier.weight(1f).fillMaxHeight(), wide = pair.size == 1) {
-                                        haptics.tick(); catId = if (catId == t.cat.id) null else t.cat.id; quick = null
+                                        haptics.tick(); catId = if (catId == t.cat.id) null else t.cat.id; subCat = null; filter = filter.copy(attrs = emptyMap()); quick = null
                                     }
                                 }
                             }
                         }
                     }
                 }
-                if (quickWords.isNotEmpty()) item("words") {
+                if (subTypes.isNotEmpty()) item("types") {
                     LazyRow(contentPadding = PaddingValues(horizontal = MkGutter), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
-                        items(quickWords) { w -> MkPill(w, quick == w, { quick = if (quick == w) null else w }) }
+                        item("all") { MkPill("All", subCat == null, { subCat = null; filter = filter.copy(attrs = emptyMap()) }) }
+                        items(subTypes, key = { it.id }) { c -> MkPill(c.name, subCat == c.id, { subCat = if (subCat == c.id) null else c.id; filter = filter.copy(attrs = emptyMap()) }) }
                     }
                 }
-                item("safety") { SafetyStrip({ showSafety = true }, Modifier.padding(horizontal = MkGutter).padding(top = 20.dp)) }
+                // the city banner sits under the categories: the screen starts with what people came for
+                if (!filtering && !showAll) item("hero") { MarketHero(settings?.bannerTitle, settings?.bannerSubtitle, city?.name, Modifier.padding(horizontal = MkGutter).padding(top = 20.dp)) }
+                item("safety") { SafetyStrip({ showSafety = true }, Modifier.padding(horizontal = MkGutter).padding(top = 16.dp)) }
 
                 val top = items.sortedWith(compareByDescending<MarketListing> { trustTemperature(it).value }.thenBy { it.distanceKm ?: 1e9 }).take(8)
                 val showTop = !filtering && !showAll && items.isNotEmpty() && !loading
@@ -295,12 +303,12 @@ fun MarketScreen(
                             if (showAll) MkTextButton("Back", { showAll = false })
                         }
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MkPill("Lowest price first", cheapFirst, { cheapFirst = !cheapFirst }, icon = Icons.Outlined.SwapVert)
+                            FilterPill(filter.activeCount) { showFilters = true }
                             if (filtering) MkPill("Alert me", false, {
                                 needLogin {
                                     scope.launch {
                                         val cid = city?.id ?: return@launch
-                                        MarketRepository.saveSearch(cid, catId, searchText, null, listOfNotNull(cats.firstOrNull { it.id == catId }?.name, searchText.takeIf { it.isNotBlank() }).joinToString(" · "))
+                                        MarketRepository.saveSearch(cid, subCat ?: catId, searchText, filter.maxPrice, listOfNotNull(allCats.firstOrNull { it.id == (subCat ?: catId) }?.name, searchText.takeIf { it.isNotBlank() }, filter.maxPrice?.let { "up to ${rupees(it)}" }).joinToString(" · "))
                                             .onSuccess { haptics.confirm(); snackbar.showSnackbar("Done. We will notify you when a new post matches.") }
                                             .onFailure { snackbar.showSnackbar(if (it.message?.contains("SAVED_LIMIT") == true) "You can keep 10 alerts. Remove one in Saved." else it.message ?: "Could not save") }
                                     }
@@ -319,7 +327,7 @@ fun MarketScreen(
                     loading -> items(3, key = { "sk$it" }) { ListingSkeleton(Modifier.padding(horizontal = MkGutter, vertical = 6.dp)) }
                     items.isEmpty() && error == null -> item("empty") {
                         if (filtering) MkEmptyState(Icons.Outlined.SearchOff, "No posts match", "Try another word or category. Or tap Alert me and we will tell you when one is posted.", action = "Clear filters", onAction = ::clearFilters)
-                        else MkEmptyState(Icons.Outlined.Storefront, "Nothing here yet", "Be the first to post in ${city?.name ?: "your city"}. It is free.", action = "Post free", onAction = onSell)
+                        else MarketColdStart(city?.name, onSell, Modifier.padding(horizontal = MkGutter, vertical = 8.dp))
                     }
                     else -> items(rest, key = { it.id }) { l ->
                         ListingCard(
@@ -334,6 +342,39 @@ fun MarketScreen(
         }
     }
     if (showSafety) SafetySheet { showSafety = false }
+    if (showFilters) FilterSheet(
+        start = filter, parent = cats.firstOrNull { it.id == catId }, subTypes = subTypes, startSubType = subCat, haveLocation = fix != null,
+        onDismiss = { showFilters = false },
+        onApply = { f, sub -> filter = f; subCat = sub; showFilters = false },
+    )
+}
+
+/** What a brand-new city sees: no posts yet, so the screen explains what to post and makes the first post easy. */
+@Composable
+internal fun MarketColdStart(cityName: String?, onSell: () -> Unit, modifier: Modifier = Modifier) {
+    MkCard(modifier) {
+        Text("Be the first in ${cityName ?: "your city"}", style = MkType.H2, color = Mk.Ink)
+        Spacer(Modifier.height(4.dp))
+        Text("The Marketplace is new here. Post a house, room, shop or job for free and people near you will see it first.", style = MkType.Body, color = Mk.Ink2)
+        Spacer(Modifier.height(14.dp))
+        listOf(
+            Icons.Outlined.Home to "A house or room for rent",
+            Icons.Outlined.Storefront to "A shop or office space",
+            Icons.Outlined.WorkOutline to "A job at your shop or business",
+        ).forEach { (icon, text) ->
+            Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(Mk.BrandSoft), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = Mk.BrandDeep, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(text, style = MkType.BodySm, color = Mk.Ink)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        MkPrimaryButton("Post free", onSell, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
+        Spacer(Modifier.height(6.dp))
+        Text("Every post is checked by Sndmart. Your phone number stays hidden until you accept an offer.", style = MkType.Caption, color = Mk.Ink3)
+    }
 }
 
 @Composable
@@ -383,11 +424,20 @@ fun MarketDetailScreen(
     mapSlot: @Composable (lat: Double, lng: Double) -> Unit = { _, _ -> },
     /** Opens another post from "More like this". */
     onOpenListing: ((String) -> Unit)? = null,
+    /** The job seeker's list of applications. */
+    onApplications: () -> Unit = onOffers,
 ) = MarketTheme {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val haptics = rememberHaptics()
     val userId by sessionManager.userId.collectAsState()
+    val userName by sessionManager.userName.collectAsState()
+    val userPhone by sessionManager.userPhone.collectAsState()
+    var sellerCard by remember { mutableStateOf<MarketSellerCard?>(null) }
+    var applyStatus by remember { mutableStateOf<String?>(null) }
+    var showApply by remember { mutableStateOf(false) }
+    var showApplicants by remember { mutableStateOf(false) }
+    var safetyRead by rememberSafetySeen()
     val city by sessionManager.selectedCity.collectAsState()
     var showSafety by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<MarketDetail?>(null) }
@@ -414,6 +464,12 @@ fun MarketDetailScreen(
     }
     val d = detail
     val mine = d != null && d.sellerId == userId
+    val isJob = d?.kind == "job"
+    LaunchedEffect(d?.sellerId) { d?.sellerId?.let { sellerCard = MarketRepository.sellerCard(it) } }
+    LaunchedEffect(d?.listing?.id, userId, isJob) {
+        val u = userId
+        if (d != null && isJob && u != null && !mine) applyStatus = MarketRepository.myApplicationStatus(d.listing.id, u)
+    }
     LaunchedEffect(d?.listing?.id, city?.id) {
         val cid = city?.id ?: return@LaunchedEffect
         val cur = d ?: return@LaunchedEffect
@@ -428,10 +484,17 @@ fun MarketDetailScreen(
             if (d != null && !mine && d.listing.status == "live") MkBottomBar {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Asking price", style = MkType.Caption, color = Mk.Ink3)
+                        Text(if (isJob) "Salary" else "Asking price", style = MkType.Caption, color = Mk.Ink3)
                         PriceText(d.listing.price, d.listing.period)
                     }
-                    MkPrimaryButton("Make an offer", { if (userId == null) onRequireLogin() else showSafety = true }, icon = Icons.Outlined.LocalOffer)
+                    if (isJob) {
+                        val applied = applyStatus != null && applyStatus != "withdrawn"
+                        if (applied) MkSecondaryButton("Applied", onApplications, icon = Icons.Rounded.CheckCircle, tint = Mk.Success)
+                        else MkPrimaryButton("Apply", { if (userId == null) onRequireLogin() else showApply = true }, icon = Icons.Outlined.Send)
+                    } else MkPrimaryButton("Make an offer", {
+                        // the full safety rules show the first time; after that the offer box has a one-line reminder
+                        if (userId == null) onRequireLogin() else if (safetyRead) showOffer = true else showSafety = true
+                    }, icon = Icons.Outlined.LocalOffer)
                 }
             }
         },
@@ -513,12 +576,27 @@ fun MarketDetailScreen(
                         }
                     }
 
-                    SellerCard(d, temp)
-                    if (!mine) ContactSteps(unlockFee)
+                    SellerCard(d, temp, sellerCard)
+                    if (!mine) { if (isJob) JobApplySteps() else ContactSteps(unlockFee) }
+                    if (mine && isJob) MkCard(onClick = { showApplicants = true }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.PeopleOutline, null, tint = Mk.Brand)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("See who applied", style = MkType.Title, color = Mk.Ink)
+                                Text("Call or WhatsApp them, and shortlist the ones you like.", style = MkType.Caption, color = Mk.Ink2)
+                            }
+                            Icon(Icons.Outlined.ChevronRight, null, tint = Mk.Ink3)
+                        }
+                    }
 
                     if (!d.lat.isNaN() && !d.lng.isNaN() && d.lat != 0.0) MkCard {
-                        Text("Location", style = MkType.Title, color = Mk.Ink)
+                        Text(if (d.approximate && !mine) "Approximate location" else "Location", style = MkType.Title, color = Mk.Ink)
                         Text(d.listing.locality ?: "Near the pin on the map", style = MkType.BodySm, color = Mk.Ink2)
+                        if (d.approximate && !mine) Text(
+                            if (isJob) "The map shows the area, within about 500 m." else "The map shows the area, within about 500 m. You get the exact place after the seller accepts your offer.",
+                            style = MkType.Caption, color = Mk.Ink3, modifier = Modifier.padding(top = 2.dp),
+                        )
                         Spacer(Modifier.height(12.dp))
                         Box(Modifier.fillMaxWidth().height(180.dp).clip(MkShape.Md).background(Mk.Sunken)) { mapSlot(d.lat, d.lng) }
                         Spacer(Modifier.height(12.dp))
@@ -570,9 +648,19 @@ fun MarketDetailScreen(
     if (showSafety && d != null) SafetyDialog(
         intro = "Your offer goes to the seller. If they accept, you can open their WhatsApp. Please read this first.",
         confirmLabel = "I agree, make an offer", fee = null,
-        onAgree = { showSafety = false; showOffer = true }, onDismiss = { showSafety = false },
+        onAgree = { markSafetySeen(context); safetyRead = true; showSafety = false; showOffer = true }, onDismiss = { showSafety = false },
     )
-    if (showOffer && d != null) OfferDialog(d.listing.price, d.listing.period, busy, onDismiss = { showOffer = false }) { amount, msg ->
+    if (showApply && d != null) ApplyDialog(d.listing.title, userName, userPhone, busy, onDismiss = { showApply = false }) { name, phone, exp, note ->
+        busy = true
+        scope.launch {
+            MarketRepository.applyJob(d.listing.id, name, phone, exp, note)
+                .onSuccess { haptics.confirm(); applyStatus = "applied"; info = "Application sent. The employer will call you. See it in My applications."; error = null; showApply = false }
+                .onFailure { error = it.message; showApply = false }
+            busy = false
+        }
+    }
+    if (showApplicants && d != null) ApplicantsSheet(d.listing.id, d.listing.title) { showApplicants = false }
+    if (showOffer && d != null) OfferDialog(d.listing.price, d.listing.period, busy, showReminder = safetyRead, onReadRules = { showOffer = false; showSafety = true }, onDismiss = { showOffer = false }) { amount, msg ->
         busy = true
         scope.launch {
             MarketRepository.makeOffer(d.listing.id, amount, msg)
@@ -619,11 +707,8 @@ fun MarketDetailScreen(
 @Composable
 private fun Gallery(photos: List<String>, l: MarketListing, onOpen: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().height(GALLERY_HEIGHT).background(Mk.Sunken)) {
-        if (photos.isEmpty()) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(categoryIcon(l.categoryName), null, tint = Mk.LineStrong, modifier = Modifier.size(48.dp))
-            Spacer(Modifier.height(6.dp))
-            Text("No photos", style = MkType.Caption, color = Mk.Ink3)
-        } else {
+        if (photos.isEmpty()) CategoryArt(categoryIcon(l.categoryName, l.kind), Modifier.matchParentSize(), iconSize = 40.dp, label = "No photos yet")
+        else {
             val pager = rememberPagerState { photos.size }
             HorizontalPager(pager, Modifier.matchParentSize()) { i ->
                 ListingImage(
@@ -727,21 +812,32 @@ private fun FactsGrid(d: MarketDetail) {
 }
 
 @Composable
-private fun SellerCard(d: MarketDetail, temp: TrustTemp) {
+private fun SellerCard(d: MarketDetail, temp: TrustTemp, card: MarketSellerCard? = null) {
     val l = d.listing
     MkCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MkAvatar(l.sellerName)
+            MkAvatar(card?.name ?: l.sellerName)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(l.sellerName ?: "Seller", style = MkType.Title, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (l.sellerVerified) "Verified by Sndmart" else "Not verified yet", style = MkType.Caption, color = if (l.sellerVerified) Mk.Success else Mk.Ink3)
+                Text(card?.name ?: l.sellerName ?: "Seller", style = MkType.Title, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(card?.let { sellerTypeLabel(it.sellerType) }, if (l.sellerVerified) "Verified by Sndmart" else "Not verified yet").joinToString("  ·  "),
+                    style = MkType.Caption, color = if (l.sellerVerified) Mk.Success else Mk.Ink3,
+                )
                 Text(
                     ratingText(d.sellerRating, d.sellerRatingCount)?.let { "$it from buyers" } ?: "No ratings yet",
                     style = MkType.Caption, color = if (d.sellerRatingCount > 0) Mk.Star else Mk.Ink3,
                 )
             }
             TrustTempChip(temp)
+        }
+        if (card != null) {
+            MkDivider(Modifier.padding(vertical = 14.dp))
+            Row(Modifier.fillMaxWidth()) {
+                SellerFact(memberSince(card.memberSince)?.removePrefix("Member since ") ?: "New", "Member since", Modifier.weight(1f))
+                SellerFact("${card.livePosts}", if (card.livePosts == 1L) "Live post" else "Live posts", Modifier.weight(1f))
+                SellerFact("${card.soldPosts}", if (l.kind == "job") "Closed" else "Sold / rented", Modifier.weight(1f))
+            }
         }
         val badges = d.badges.mapNotNull { BADGE_TEXT[it] }
         if (badges.isNotEmpty()) {
@@ -756,6 +852,14 @@ private fun SellerCard(d: MarketDetail, temp: TrustTemp) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SellerFact(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(value, style = MkType.Title, color = Mk.Ink, maxLines = 1)
+        Text(label, style = MkType.Caption, color = Mk.Ink3, maxLines = 1)
     }
 }
 
@@ -828,7 +932,7 @@ private fun niceAmount(v: Double): Long = when {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OfferDialog(price: Double, period: String, busy: Boolean, onDismiss: () -> Unit, onSend: (Double, String?) -> Unit) {
+private fun OfferDialog(price: Double, period: String, busy: Boolean, showReminder: Boolean = false, onReadRules: () -> Unit = {}, onDismiss: () -> Unit, onSend: (Double, String?) -> Unit) {
     var amount by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     val picks = listOf("Asking" to price.toLong(), "5% less" to niceAmount(price * 0.95), "10% less" to niceAmount(price * 0.9))
@@ -848,6 +952,7 @@ private fun OfferDialog(price: Double, period: String, busy: Boolean, onDismiss:
                 MkField(amount, { amount = it.filter(Char::isDigit).take(9) }, "Your offer", prefix = "₹ ", number = true, placeholder = "Enter amount")
                 MkField(msg, { if (it.length <= 300) msg = it }, "Message (optional)", singleLine = false, minLines = 2, maxChars = 300, placeholder = "Example: Can I see it on Sunday?")
                 Text("The seller can accept, say no, or send a counter offer.", style = MkType.Caption, color = Mk.Ink3)
+                if (showReminder) SafetyReminder(onReadRules)
             }
         },
         confirmButton = { MkPrimaryButton("Send offer", { onSend(amount.toDouble(), msg.ifBlank { null }) }, enabled = (amount.toDoubleOrNull() ?: 0.0) > 0, loading = busy) },
@@ -902,8 +1007,14 @@ private fun offerTag(o: MarketOffer): Pair<String, Tone> = when (o.status) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, onOpenListing: (String) -> Unit, onRequireLogin: () -> Unit) = MarketTheme {
+fun MarketOffersScreen(
+    sessionManager: UserSessionManager, onBack: () -> Unit, onOpenListing: (String) -> Unit, onRequireLogin: () -> Unit,
+    /** 0 = offers, 1 = job applications (a "you are shortlisted" notification opens 1). */
+    startTab: Int = 0,
+    onTab: ((MarketTab) -> Unit)? = null,
+) = MarketTheme {
     val userId by sessionManager.userId.collectAsState()
+    var tab by rememberSaveable { mutableStateOf(startTab) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val haptics = rememberHaptics()
@@ -1000,7 +1111,31 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
         }
     }
 
-    Scaffold(topBar = { MkTopBar("My offers", onBack) }, containerColor = Mk.Canvas) { pad ->
+    /** The exact place of the post, opened in Maps (only after the offer was accepted). */
+    fun openPlace(o: MarketOffer) {
+        scope.launch {
+            MarketRepository.offerLocation(o.id).onSuccess { (lat, lng) ->
+                val i = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(o.listingTitle)})")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(i) }
+                error = null
+            }.onFailure { error = it.message }
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Column {
+                MkTopBar(if (tab == 0) "My offers" else "My applications", onBack)
+                TabRow(selectedTabIndex = tab, containerColor = Mk.Canvas, contentColor = Mk.Brand) {
+                    Tab(tab == 0, { tab = 0 }, text = { Text("Offers", style = MkType.Label) })
+                    Tab(tab == 1, { tab = 1 }, text = { Text("Job applications", style = MkType.Label) })
+                }
+            }
+        },
+        bottomBar = { if (onTab != null) MarketBottomBar(MarketTab.Offers, onTab) },
+        containerColor = Mk.Canvas,
+    ) { pad ->
+        if (tab == 1) { MyApplicationsList(onOpenListing, Modifier.padding(pad)); return@Scaffold }
         val selling = offers.filter { it.sellerSide }
         val buying = offers.filter { !it.sellerSide }
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1019,6 +1154,7 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
                 onWithdraw = { run({ MarketRepository.withdrawOffer(o.id) }, "Offer withdrawn.") },
                 onWhatsApp = { begin(o) },
                 onRate = { rateFor = o },
+                onPlace = { openPlace(o) },
             )
             if (selling.isNotEmpty()) {
                 item("sellHead") { MkSectionHeader("Offers on your posts", sub = "${selling.size} ${if (selling.size == 1) "offer" else "offers"}") }
@@ -1074,7 +1210,7 @@ fun MarketOffersScreen(sessionManager: UserSessionManager, onBack: () -> Unit, o
 private fun OfferCard(
     o: MarketOffer, shownNumber: String?, payBusy: Boolean,
     onOpen: () -> Unit, onAccept: () -> Unit, onReject: () -> Unit, onCounter: () -> Unit,
-    onWithdraw: () -> Unit, onWhatsApp: () -> Unit, onRate: () -> Unit,
+    onWithdraw: () -> Unit, onWhatsApp: () -> Unit, onRate: () -> Unit, onPlace: () -> Unit = {},
 ) {
     val (tag, tone) = offerTag(o)
     MkCard {
@@ -1120,7 +1256,10 @@ private fun OfferCard(
                 Spacer(Modifier.width(6.dp))
                 Text("Number: $shownNumber", style = MkType.Label, color = Mk.Ink)
             }
-            if (!o.sellerSide) MkTextButton("Rate this seller", onRate, icon = Icons.Outlined.StarOutline, modifier = Modifier.offset(x = (-12).dp))
+            if (!o.sellerSide) Row {
+                MkTextButton("See exact place", onPlace, icon = Icons.Outlined.Place, modifier = Modifier.offset(x = (-12).dp))
+                MkTextButton("Rate this seller", onRate, icon = Icons.Outlined.StarOutline)
+            }
         }
     }
 }

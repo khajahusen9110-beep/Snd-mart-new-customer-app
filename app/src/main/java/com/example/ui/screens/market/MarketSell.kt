@@ -178,11 +178,15 @@ fun MarketSellScreen(
     onPost: () -> Unit,
     onOpenListing: (String) -> Unit,
     onRequireLogin: () -> Unit,
+    onTab: ((MarketTab) -> Unit)? = null,
 ) = MarketTheme {
     val userId by sessionManager.userId.collectAsState()
     val city by sessionManager.selectedCity.collectAsState()
     val phone by sessionManager.userPhone.collectAsState()
     val scope = rememberCoroutineScope()
+    var settings by remember { mutableStateOf<MarketSettings?>(null) }
+    var applicants by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
+    var applicantsFor by remember { mutableStateOf<MarketListing?>(null) }
     var seller by remember { mutableStateOf<MarketSeller?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var mine by remember { mutableStateOf<List<MarketListing>>(emptyList()) }
@@ -191,18 +195,26 @@ fun MarketSellScreen(
 
     LaunchedEffect(userId, reload) {
         val u = userId ?: run { onRequireLogin(); return@LaunchedEffect }
+        city?.id?.let { cid -> if (settings == null) settings = MarketRepository.settings(cid).getOrNull() }
         MarketRepository.mySeller(u).onSuccess { seller = it; error = null }.onFailure { error = it.message }
-        if (seller != null) MarketRepository.myListings(u).onSuccess { mine = it }
+        if (seller != null) {
+            MarketRepository.myListings(u).onSuccess { mine = it }
+            if (mine.any { it.kind == "job" }) applicants = MarketRepository.applicantCounts()
+        }
         loaded = true
     }
 
-    Scaffold(topBar = { MkTopBar("Sell on Sndmart", onBack) }, containerColor = Mk.Canvas) { pad ->
+    Scaffold(
+        topBar = { MkTopBar("Sell on Sndmart", onBack) },
+        bottomBar = { if (onTab != null) MarketBottomBar(MarketTab.Sell, onTab) },
+        containerColor = Mk.Canvas,
+    ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             val s = seller
             when {
                 !loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Mk.Brand)
-                s == null || s.status == "rejected" -> BecomeSeller(userId.orEmpty(), city?.id.orEmpty(), phone, s?.rejectionReason) { reload++ }
-                s.status == "pending" -> SellerPending { reload++ }
+                s == null || s.status == "rejected" -> BecomeSeller(userId.orEmpty(), city?.id.orEmpty(), phone, s?.rejectionReason, settings?.sellerVideoRequired ?: true, settings?.reviewHours) { reload++ }
+                s.status == "pending" -> SellerPending(settings?.reviewHours) { reload++ }
                 s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Sndmart support if you think this is a mistake.", Modifier.align(Alignment.Center))
                 else -> LazyColumn(contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item("post") {
@@ -224,9 +236,24 @@ fun MarketSellScreen(
                                 }
                             }
                             statusNoteFor(l)?.let { Text(it, style = MkType.Caption, color = Mk.Ink2, modifier = Modifier.padding(top = 8.dp)) }
+                            val ends = endsSoonText(l.expiresAt, l.status)
+                            ends?.let { Text(it, style = MkType.Caption, color = Mk.Warn, modifier = Modifier.padding(top = 6.dp)) }
+                            val launchReady = settings?.launchReady == true
+                            if (l.kind == "job" && l.status in setOf("live", "expired", "sold")) {
+                                val (total, new) = applicants[l.id] ?: (0L to 0L)
+                                MkSecondaryButton(
+                                    when { total == 0L -> "No one applied yet"; new > 0 -> "$total applied · $new new"; else -> "$total applied" },
+                                    { applicantsFor = l }, Modifier.fillMaxWidth().padding(top = 12.dp), compact = true, icon = Icons.Outlined.PeopleOutline,
+                                    tint = if (new > 0) Mk.Brand else Mk.Ink,
+                                )
+                            }
                             // the server only takes "still available" for a live post, or one hidden because nobody confirmed it
                             val canConfirm = (l.status == "live" && l.needsConfirmation) || (l.status == "hidden" && l.reviewReason == "no_confirmation")
                             val canSell = l.status in setOf("live", "pending_review", "hidden")
+                            val canRenew = launchReady && (l.status == "expired" || (l.status == "live" && ends != null))
+                            if (canRenew) MkSecondaryButton("Renew for free", {
+                                scope.launch { MarketRepository.renew(l.id).onSuccess { reload++ }.onFailure { error = it.message } }
+                            }, Modifier.fillMaxWidth().padding(top = 8.dp), compact = true, icon = Icons.Outlined.Autorenew)
                             if (canConfirm || canSell) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (canConfirm) MkSecondaryButton("Still available", {
                                     scope.launch { MarketRepository.confirmAvailable(l.id).onSuccess { reload++ }.onFailure { error = it.message } }
@@ -241,10 +268,11 @@ fun MarketSellScreen(
             }
         }
     }
+    applicantsFor?.let { l -> ApplicantsSheet(l.id, l.title) { applicantsFor = null; reload++ } }
 }
 
 @Composable
-private fun SellerPending(onCheck: () -> Unit) {
+private fun SellerPending(reviewHours: Int? = null, onCheck: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(24.dp))
         Box(Modifier.size(72.dp).clip(CircleShape).background(Mk.InfoSoft), contentAlignment = Alignment.Center) {
@@ -253,11 +281,14 @@ private fun SellerPending(onCheck: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text("We are checking you", style = MkType.H1, color = Mk.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        Text("Your selfie video was sent. The Sndmart team will check it and you will be able to post soon. Come back in a little while.", style = MkType.Body, color = Mk.Ink2, textAlign = TextAlign.Center)
+        Text(
+            "Your details were sent. The Sndmart team checks them, " + (reviewHours?.let { "usually within ${reviewTimeText(it)}. " } ?: "usually the same day. ") + "We will send you a notification when you can post.",
+            style = MkType.Body, color = Mk.Ink2, textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(24.dp))
         MkCard {
             listOf(
-                Triple("Selfie video sent", true, false),
+                Triple("Details sent", true, false),
                 Triple("Sndmart team checks it", false, true),
                 Triple("You can start posting", false, false),
             ).forEachIndexed { i, (t, done, now) ->
@@ -283,7 +314,7 @@ private fun SellerPending(onCheck: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, rejection: String?, onDone: () -> Unit) {
+private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, rejection: String?, videoRequired: Boolean = true, reviewHours: Int? = null, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -306,7 +337,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
     val missing = buildList {
         if (name.trim().length < 2) add("your name")
         if (phone.length != 10) add("a 10-digit phone number")
-        if (videoFile == null) add("the selfie video")
+        if (videoRequired && videoFile == null) add("the selfie video")
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MkGutter), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -316,7 +347,12 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
             }
             Spacer(Modifier.height(4.dp))
             Text("Become a trusted seller", style = MkType.H1, color = Mk.Ink)
-            Text("Buyers trust sellers they can see. Record one short selfie video, say your name and what you will sell. You do this only once.", style = MkType.Body, color = Mk.Ink2)
+            Text(
+                if (videoRequired) "Buyers trust sellers they can see. Record one short selfie video, say your name and what you will sell. You do this only once."
+                else "Tell us your name and phone. That is all you need to start. A short selfie video is optional, and it gets you the Verified tag faster.",
+                style = MkType.Body, color = Mk.Ink2,
+            )
+            reviewHours?.let { Text("Sndmart usually checks new sellers within ${reviewTimeText(it)}.", style = MkType.Caption, color = Mk.Ink3) }
         }
         rejection?.let { MkNotice("Last time it was not approved: $it. You can try again.", Tone.Danger) }
 
@@ -337,7 +373,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
         }
 
         MediaTile(
-            Icons.Outlined.Videocam, "Selfie video", "15 seconds. Say your name and what you will sell.",
+            Icons.Outlined.Videocam, if (videoRequired) "Selfie video" else "Selfie video (optional)", "15 seconds. Say your name and what you will sell.",
             done = videoFile != null, doneText = "Recorded", action = if (videoFile != null) "Record again" else "Record",
             onClick = { val (f, uri) = newCacheFile(context, "mp4"); pendingFile = f; videoLauncher.launch(uri) },
         )
@@ -358,7 +394,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
             onClick = {
                 busy = true; error = null
                 scope.launch {
-                    val vPath = MarketRepository.uploadFile(userId, "mp-private", videoFile!!, "video/mp4", "mp4").getOrElse { error = it.message; busy = false; return@launch }
+                    val vPath = videoFile?.let { f -> MarketRepository.uploadFile(userId, "mp-private", f, "video/mp4", "mp4").getOrElse { error = it.message; busy = false; return@launch } }
                     val iPath = idBytes?.let { b -> MarketRepository.upload(userId, "mp-private", b, "image/jpeg", "jpg").getOrElse { error = it.message; busy = false; return@launch } }
                     MarketRepository.submitSeller(cityId, name.trim(), type, vPath, iPath, phone).onSuccess { haptics.confirm(); onDone() }.onFailure { error = it.message }
                     busy = false
@@ -436,10 +472,13 @@ fun MarketPostScreen(
     var pin by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var showPinMap by remember { mutableStateOf(false) }
     var radiusKm by remember { mutableStateOf(5.0) }
+    // before the launch SQL the server needs both; after it the city decides (off by default)
+    var needSelfie by remember { mutableStateOf(true) }
+    var needVideo by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) { MarketRepository.categories().onSuccess { cats = it } }
     LaunchedEffect(city?.id) {
-        city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm } }
+        city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm; needSelfie = it.requirePlaceSelfie; needVideo = it.requireListingVideo } }
         deviceFix = currentFix(context)
     }
     val parents = cats.filter { it.parentId == null }
@@ -491,11 +530,11 @@ fun MarketPostScreen(
     }
     val missingMedia = buildList {
         if (photos.size < minPhotos) add(if (minPhotos - photos.size == 1) "1 more photo" else "${minPhotos - photos.size} photos")
-        if (selfie == null) add("a selfie")
-        if (!isJob && videoFile == null) add("a short video")
+        if (needSelfie && selfie == null) add("a selfie")
+        if (needVideo && !isJob && videoFile == null) add("a short video")
     }
     val requiredOk = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() } && fields.none { yearProblem(it.key, values[it.key]) != null }
-    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && selfie != null && (isJob || videoFile != null) && requiredOk && !pinTooFar
+    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && (!needSelfie || selfie != null) && (!needVideo || isJob || videoFile != null) && requiredOk && !pinTooFar
 
     BackHandler(enabled = step > 0 && result == null && !busy) { step-- }
 
@@ -519,8 +558,8 @@ fun MarketPostScreen(
                 val p = MarketRepository.upload(uid, "mp-listing-media", b, "image/jpeg", "jpg").getOrElse { return@launch fail(it.message) }
                 MarketRepository.addMedia(id, "photo", "mp-listing-media", p, i, MarketRepository.sha256(b), b.size.toLong(), perceptualHash(b)).getOrElse { return@launch fail(it.message) }
             }
-            tick("Uploading selfie...")
-            selfie!!.let { b ->
+            selfie?.let { b ->
+                tick("Uploading selfie...")
                 val p = MarketRepository.upload(uid, "mp-private", b, "image/jpeg", "jpg").getOrElse { return@launch fail(it.message) }
                 MarketRepository.addMedia(id, "selfie", "mp-private", p, 0, MarketRepository.sha256(b), b.size.toLong()).getOrElse { return@launch fail(it.message) }
             }
@@ -791,14 +830,14 @@ fun MarketPostScreen(
                         Text("Proof", style = MkType.H2, color = Mk.Ink, modifier = Modifier.padding(top = 8.dp))
                         MediaTile(
                             Icons.Outlined.PhotoCamera,
-                            if (isRent) "Selfie at the place" else if (isJob) "Selfie at the work place" else "Selfie with the item",
+                            (if (isRent) "Selfie at the place" else if (isJob) "Selfie at the work place" else "Selfie with the item") + if (needSelfie) "" else " (optional)",
                             "Only Sndmart sees it. It shows you are really there.",
                             done = selfie != null, doneText = "Selfie taken", action = if (selfie != null) "Retake" else "Take",
                             onClick = { val (f, u) = newCacheFile(context, "jpg"); pendingSelfie = f to u; selfieLauncher.launch(u) }, thumb = selfie,
                         )
                         MediaTile(
                             Icons.Outlined.Videocam,
-                            if (isJob) "Short video (optional)" else if (isRent) "Walk-through video" else "Explain video",
+                            if (isJob || !needVideo) (if (isRent) "Walk-through video (optional)" else "Short video (optional)") else if (isRent) "Walk-through video" else "Explain video",
                             if (isJob) "Explain the job in 20 seconds. Buyers trust it more." else if (isRent) "Walk through the place and explain it (20 sec)." else "Show the item and explain it (20 sec).",
                             done = videoFile != null, doneText = "Video added", action = if (videoFile != null) "Record again" else "Record",
                             onClick = { val (f, u) = newCacheFile(context, "mp4"); pendingFile = f; videoLauncher.launch(u) },
@@ -828,7 +867,7 @@ fun MarketPostScreen(
                             MkDivider(Modifier.padding(horizontal = 12.dp))
                             ReviewRow(
                                 "Photos and video", missingMedia.isEmpty(),
-                                if (missingMedia.isEmpty()) "${photos.size} photos, selfie" + (if (videoFile != null) ", video" else "") else "Add ${joinAnd(missingMedia)}",
+                                if (missingMedia.isEmpty()) "${photos.size} photos" + (if (selfie != null) ", selfie" else "") + (if (videoFile != null) ", video" else "") else "Add ${joinAnd(missingMedia)}",
                             ) { step = 2 }
                             MkDivider(Modifier.padding(horizontal = 12.dp))
                             ReviewRow("Location", !pinTooFar && pinAt != null, if (pinAt == null) "Waiting for your phone location" else if (pinTooFar) "Move the pin closer" else "Pin set on the map") { step = 1 }
@@ -892,4 +931,27 @@ internal fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double):
     val dLat = Math.toRadians(lat2 - lat1); val dLng = Math.toRadians(lng2 - lng1)
     val a = Math.sin(dLat / 2).let { it * it } + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.sin(dLng / 2).let { it * it }
     return 2 * r * Math.asin(Math.sqrt(a))
+}
+
+/** "2 hours", "1 day" */
+internal fun reviewTimeText(hours: Int): String = when {
+    hours <= 1 -> "1 hour"
+    hours < 24 -> "$hours hours"
+    hours % 24 == 0 && hours / 24 == 1 -> "1 day"
+    hours % 24 == 0 -> "${hours / 24} days"
+    else -> "$hours hours"
+}
+
+/** "Ends in 2 days" for a live post that ends within 3 days; null otherwise. */
+internal fun endsSoonText(expiresAt: String?, status: String, now: java.time.Instant = java.time.Instant.now()): String? {
+    if (status != "live" || expiresAt == null) return null
+    val end = runCatching { java.time.OffsetDateTime.parse(expiresAt).toInstant() }.getOrNull() ?: return null
+    val hours = java.time.Duration.between(now, end).toHours()
+    return when {
+        hours < 0 -> null
+        hours < 24 -> "Ends today. Renew it to keep it."
+        hours < 48 -> "Ends tomorrow. Renew it to keep it."
+        hours < 72 -> "Ends in ${hours / 24} days. Renew it to keep it."
+        else -> null
+    }
 }

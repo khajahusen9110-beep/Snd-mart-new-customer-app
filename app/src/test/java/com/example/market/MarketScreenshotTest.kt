@@ -69,9 +69,26 @@ private val BIKE_DETAIL = """[{"id":"l7","seller_id":"$OTHER","category_id":"veh
  "status":"live","seller_name":"Imran","seller_verified":true,"needs_confirmation":false,"last_confirmed_at":"2026-12-16T10:00:00Z","lat":15.77,"lng":76.76,
  "mp_categories":{"name_en":"Two-Wheelers (Bikes & Scooters)"},"mp_listing_media":[],"mp_listing_events":[]}]"""
 
-private val DETAIL = """[{"id":"l1","seller_id":"$OTHER","title":"2 BHK house for rent, Gandhi Nagar","description":"Ground floor, 2 rooms, kitchen, 24 hour water. Near Gandhi Circle. Bachelors not allowed.","price":6500,"price_period":"month","deposit":20000,"condition":null,"locality":"Gandhi Nagar","attributes":{"bhk":"2 BHK","furnishing":"Semi-furnished","poster_type":"Owner"},"status":"live","seller_name":"Basavaraj K","seller_verified":true,"needs_confirmation":false,"last_confirmed_at":"2026-12-16T10:00:00Z","lat":15.77,"lng":76.76,
- "mp_categories":{"name_en":"House for rent"},"mp_listing_media":[{"kind":"photo","storage_bucket":"mp-listing-media","storage_path":"x/1.jpg","sort_order":0},{"kind":"video","storage_bucket":"mp-listing-media","storage_path":"x/v.mp4","sort_order":0}],
+private val DETAIL = """[{"id":"l1","seller_id":"$OTHER","title":"2 BHK house for rent, Gandhi Nagar","description":"Ground floor, 2 rooms, kitchen, 24 hour water. Near Gandhi Circle. Bachelors not allowed.","price":6500,"price_period":"month","deposit":20000,"condition":null,"locality":"Gandhi Nagar","attributes":{"bhk":"2 BHK","furnishing":"Semi-furnished","poster_type":"Owner"},"status":"live","seller_name":"Basavaraj K","seller_verified":true,"needs_confirmation":false,"last_confirmed_at":"2026-12-16T10:00:00Z","lat_public":15.77,"lng_public":76.76,
+ "mp_categories":{"name_en":"House for rent","listing_kind":"property"},"mp_listing_media":[{"kind":"photo","storage_bucket":"mp-listing-media","storage_path":"x/1.jpg","sort_order":0},{"kind":"video","storage_bucket":"mp-listing-media","storage_path":"x/v.mp4","sort_order":0}],
  "mp_listing_events":[{"event_type":"posted","old_value":null,"new_value":{"price":7000},"created_at":"2026-12-10T09:00:00Z"},{"event_type":"price_changed","old_value":{"price":7000},"new_value":{"price":6500},"created_at":"2026-12-14T09:00:00Z"},{"event_type":"confirmed_available","old_value":null,"new_value":null,"created_at":"2026-12-16T10:00:00Z"}]}]"""
+
+ // a job post: people apply, no price offers
+private val JOB_DETAIL = """[{"id":"l8","seller_id":"$OTHER","category_id":"j1","title":"Billing staff needed - Shree Hotel","description":"Billing and counter work. 10 am to 8 pm, Sunday off. Food given.","price":12000,"price_period":"month","deposit":null,"condition":null,"locality":"Main Road",
+ "attributes":{"shift":"Full-time","experience":"Fresher","food_stay":"Food","vacancies":"2"},"status":"live","seller_name":"Shree Hotel","seller_verified":true,"needs_confirmation":false,"last_confirmed_at":"2026-12-18T10:00:00Z","lat_public":15.77,"lng_public":76.76,
+ "mp_categories":{"name_en":"Shop Helper, Counter Staff & Salesman","listing_kind":"job"},"mp_listing_media":[],"mp_listing_events":[]}]"""
+
+private val SELLER_CARD = """[{"display_name":"Basavaraj K","seller_type":"owner","verified":true,"member_since":"2026-11-02T10:00:00Z","rating_avg":4.6,"rating_count":12,"live_posts":3,"sold_posts":5,"badges":["phone_verified"]}]"""
+
+private val MY_APPS = """[
+ {"id":"a1","listing_id":"l8","title":"Billing staff needed - Shree Hotel","employer_name":"Shree Hotel","salary":12000,"price_period":"month","locality":"Main Road","listing_status":"live","status":"shortlisted","employer_phone":"9900000001","created_at":"2026-12-18T09:00:00Z"},
+ {"id":"a2","listing_id":"l9","title":"Delivery boy, own bike","employer_name":"Fresh Mart","salary":11000,"price_period":"month","locality":"Gandhi Nagar","listing_status":"live","status":"applied","employer_phone":null,"created_at":"2026-12-17T09:00:00Z"},
+ {"id":"a3","listing_id":"l10","title":"Cook helper for wedding season","employer_name":"Annapurna Caterers","salary":600,"price_period":"day","locality":"KHB Colony","listing_status":"expired","status":"rejected","employer_phone":null,"created_at":"2026-12-10T09:00:00Z"}]"""
+
+private val APPLICANTS = """[
+ {"id":"p1","name":"Ravi Kumar","phone":"9900000002","experience":"1-3 years","note":"I can join on Monday. I worked at a medical shop for 2 years.","status":"applied","is_new":true,"created_at":"2026-12-18T09:00:00Z"},
+ {"id":"p2","name":"Asha B","phone":"9900000003","experience":"Fresher","note":null,"status":"shortlisted","is_new":false,"created_at":"2026-12-17T15:00:00Z"},
+ {"id":"p3","name":"Imran Pasha","phone":"9900000004","experience":"3+ years","note":"Tally and GST known.","status":"applied","is_new":false,"created_at":"2026-12-17T11:00:00Z"}]"""
 
 private val OFFERS = """[
  {"id":"o1","listing_id":"l1","amount":6000,"message":"Can you do 6000? I can move next week.","made_by":"buyer","status":"countered","buyer_id":"$ME","created_at":"2026-12-16T10:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
@@ -81,7 +98,7 @@ private val OFFERS = """[
 
 private val MINE = """[
  {"id":"m1","title":"Shop for rent, Main Road","price":9500,"price_period":"month","locality":"Main Road","status":"live","seller_name":"Me","seller_verified":true,"needs_confirmation":true,"mp_categories":{"name_en":"Shop for rent"},"mp_listing_media":[]},
- {"id":"m2","title":"Cook needed","price":9000,"price_period":"month","locality":"Gandhi Nagar","status":"pending_review","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Jobs"},"mp_listing_media":[]},
+ {"id":"m2","title":"Cook needed","price":9000,"price_period":"month","locality":"Gandhi Nagar","status":"live","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"expires_at":"2026-12-20T10:00:00Z","mp_categories":{"name_en":"Jobs","listing_kind":"job"},"mp_listing_media":[]},
  {"id":"m3","title":"Room for rent near college","price":3000,"price_period":"month","locality":"College Road","status":"hidden","review_reason":"no_confirmation","seller_name":"Me","seller_verified":true,"needs_confirmation":true,"mp_categories":{"name_en":"PG & Rooms"},"mp_listing_media":[]},
  {"id":"m4","title":"Office space, first floor","price":12000,"price_period":"month","locality":"Main Road","status":"hidden","review_reason":"auto_hidden_reports","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Shop for rent"},"mp_listing_media":[]},
  {"id":"m5","title":"Delivery boy","price":10000,"price_period":"month","locality":"Gandhi Nagar","status":"rejected","review_reason":"Photo is not clear.","seller_name":"Me","seller_verified":true,"needs_confirmation":false,"mp_categories":{"name_en":"Jobs"},"mp_listing_media":[]}]"""
@@ -106,6 +123,10 @@ class MarketScreenshotTest {
   @get:Rule val rule = createComposeRule()
   private lateinit var session: UserSessionManager
   @Volatile private var sellerJson = """[{"status":"verified","display_name":"Me","rejection_reason":null}]"""
+  // true = the server has the launch SQL (city settings for videos, review time); false = the server as it is today
+  @Volatile private var launchSettings = false
+  // a brand-new city: no posts at all
+  @Volatile private var emptyCity = false
 
   @Before fun setup() {
     // The fake server answers on the test's own thread (OkHttp normally uses its own threads). With a background thread
@@ -123,9 +144,16 @@ class MarketScreenshotTest {
     val fake = OkHttpClient.Builder().dispatcher(Dispatcher(sameThread)).addInterceptor { chain ->
       val u = chain.request().url; val p = u.encodedPath; val sel = u.queryParameter("select").orEmpty()
       val body = when {
-        p.endsWith("mp_nearby_listings") -> nearby()
+ p.endsWith("mp_nearby_listings") -> if (emptyCity) "[]" else nearby()
+        p.endsWith("mp_seller_card") -> SELLER_CARD
+        p.endsWith("mp_my_applications") -> MY_APPS
+        p.endsWith("mp_job_applicants") -> APPLICANTS
+        p.endsWith("mp_job_applicant_counts") -> """[{"listing_id":"m2","total":3,"new_count":1}]"""
+        p.endsWith("mp_my_blocks") -> """[{"blocked_id":"x9","display_name":"Quick Rooms Broker","created_at":"2026-12-15T10:00:00Z"}]"""
+        p.endsWith("/mp_settings") && launchSettings -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":false,"contact_unlock_amount":0,"boost_enabled":false,"boost_price":0,"boost_days":7,"seller_review_hours":6,"require_listing_video":false,"require_place_selfie":false}]"""
         p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":true,"contact_unlock_amount":9,"boost_enabled":true,"boost_price":49,"boost_days":7}]"""
         // Jobs has no live post, so it must not be shown on the home
+ p.endsWith("mp_category_counts") && emptyCity -> """[{"category_id":"p","n":0},{"category_id":"j","n":0}]"""
         p.endsWith("mp_category_counts") -> """[{"category_id":"p","n":3},{"category_id":"c1","n":3},{"category_id":"j","n":0},{"category_id":"j1","n":0}]"""
         p.endsWith("mp_unlock_info") -> """[{"required":true,"amount":9,"paid":false}]"""
         p.endsWith("mp_seller_stats") -> STATS
@@ -135,6 +163,7 @@ class MarketScreenshotTest {
         p.endsWith("/mp_category_fields") -> if (u.queryParameter("category_id") == "eq.veh_two") BIKE_FIELDS else FIELDS
         p.endsWith("/mp_badges") -> """[{"badge":"phone_verified"},{"badge":"selfie_verified"},{"badge":"sndmart_checked"}]"""
         p.endsWith("/mp_listings") && sel.contains("mp_listing_events") && u.queryParameter("id") == "eq.l7" -> BIKE_DETAIL
+        p.endsWith("/mp_listings") && sel.contains("mp_listing_events") && u.queryParameter("id") == "eq.l8" -> JOB_DETAIL
         p.endsWith("/mp_listings") && sel.contains("mp_listing_events") && u.queryParameter("id") == "eq.l2" -> DETAIL.replace("\"id\":\"l1\"", "\"id\":\"l2\"").replace("2 BHK house for rent, Gandhi Nagar", "1 BHK near bus stand").replace("6500", "4500").replace("Basavaraj K", "Ramesh P").replace("\"deposit\":20000", "\"deposit\":10000").replace("Semi-furnished", "Unfurnished")
         p.endsWith("/mp_listings") && sel.contains("mp_listing_events") -> DETAIL
         p.endsWith("/mp_listings") -> MINE
@@ -188,11 +217,13 @@ class MarketScreenshotTest {
     rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}) } }
     pump("2 BHK house"); shot("2_market_home")
-    rule.onAllNodesWithText("Jobs").assertCountEquals(0) // a category with no live post is hidden
+    rule.onNodeWithText("Jobs").assertExists() // a category with no live post still shows, and invites the first post
+    rule.onNodeWithText("Be the first to post").assertExists()
+    rule.onAllNodesWithText("Saved").assertCountEquals(0) // no round shortcut buttons at the top any more
     rule.onNodeWithText("Today's top posts").assertExists()
     rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performScrollToIndex(5); pump("Post it free"); shot("2c_market_cards")
     rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performScrollToIndex(0); pump("Property")
-    rule.onNodeWithText("Property").performClick(); pump("1 BHK"); shot("2b_market_home_property_selected")
+    rule.onNodeWithText("Property").performClick(); pump("House for rent"); shot("2b_market_home_property_selected")
     rule.onNodeWithText("Property").performClick(); pump("Today's top posts")
     rule.onNodeWithText("View all").performClick(); pump("All posts"); rule.onNodeWithText("All posts").assertExists(); shot("2d_market_view_all")
   }
@@ -314,5 +345,63 @@ class MarketScreenshotTest {
     rule.onNodeWithText("House for rent").performClick(); waitText("BHK / Type"); rule.waitForIdle()
     waitText("Item location pin")
     rule.onNodeWithText("Waiting for your phone location", substring = true).performScrollTo(); rule.waitForIdle(); shot("16_post_item_pin")
+  }
+
+  // ---------------------------------------------------------------- launch features
+
+  @Test fun p_home_with_tabs_and_filters() {
+    rule.mainClock.autoAdvance = false
+    rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}, onTab = {}) } }
+    pump("2 BHK house"); shot("30_market_home_new")
+    rule.onNodeWithText("Property").performClick(); pump("House for rent")
+    rule.onNodeWithText("House for rent").performClick(); rule.mainClock.advanceTimeBy(500)
+    rule.onNodeWithText("Filters").performScrollTo().performClick(); rule.mainClock.advanceTimeBy(800)
+    pump("Furnishing"); rule.onNodeWithText("Show posts").assertExists(); rule.mainClock.advanceTimeBy(500)
+    shot("31_filter_sheet")
+  }
+  @Test fun q_job_detail_apply() {
+    rule.mainClock.autoAdvance = false
+    rule.setContent { SndmartTheme { MarketDetailScreen("l8", session, {}, {}, {}) } }
+    pump("How applying works"); shot("32_job_detail")
+    rule.onAllNodesWithText("Make an offer").assertCountEquals(0)
+    rule.onAllNodes(hasText("Apply") and hasClickAction()).onFirst().performClick(); rule.mainClock.advanceTimeBy(700)
+    rule.onNodeWithText("Send application").assertExists(); shot("33_apply_dialog")
+  }
+  @Test fun r_my_applications() {
+    rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}, startTab = 1, onTab = {}) } }
+    waitText("Shortlisted"); waitText("Cook helper"); rule.waitForIdle(); shot("34_my_applications")
+  }
+  @Test fun s_applicants() {
+    rule.setContent { SndmartTheme { MarketTheme { ApplicantsSheet("m2", "Cook needed") {} } } }
+    waitText("Ravi Kumar"); rule.waitForIdle(); shot("35_job_applicants")
+  }
+  @Test fun t_new_city_cold_start() {
+    emptyCity = true
+    rule.mainClock.autoAdvance = false
+    rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}, onTab = {}) } }
+    pump("Be the first in Sindhanur"); shot("36_new_city_cold_start")
+  }
+  @Test fun u_detail_seller_card_and_area() {
+    rule.mainClock.autoAdvance = false
+    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
+    pump("Member since")
+    rule.onNodeWithText("Member since").performScrollTo(); rule.mainClock.advanceTimeBy(700)
+    shot("37_seller_card")
+  }
+  @Test fun v_sell_with_applicants_and_renew() {
+    launchSettings = true
+    rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}, onTab = {}) } }
+    waitText("3 applied"); rule.waitForIdle(); shot("38_sell_applicants_renew")
+  }
+  @Test fun w_become_seller_light() {
+    sellerJson = "[]"; launchSettings = true
+    rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }
+    waitText("Selfie video (optional)"); rule.waitForIdle(); shot("39_become_seller_light")
+  }
+  @Test fun x_saved_with_blocked() {
+    rule.setContent { SndmartTheme { MarketSavedScreen(session, {}, {}, {}, onTab = {}) } }
+    waitText("Hero Splendor"); rule.waitForIdle()
+    rule.onNode(hasScrollToKeyAction()).performScrollToKey("bx9"); rule.waitForIdle()
+    waitText("Quick Rooms Broker"); shot("40_saved_blocked_sellers")
   }
 }

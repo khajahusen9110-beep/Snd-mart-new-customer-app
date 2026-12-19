@@ -461,8 +461,8 @@ internal fun PriceText(price: Double, period: String, modifier: Modifier = Modif
 @Composable
 internal fun ListingImage(url: String?, contentDescription: String?, placeholder: ImageVector, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    Box(modifier.background(Mk.Sunken), contentAlignment = Alignment.Center) {
-        Icon(placeholder, null, tint = Mk.LineStrong, modifier = Modifier.size(36.dp))
+    Box(modifier, contentAlignment = Alignment.Center) {
+        CategoryArt(placeholder, Modifier.matchParentSize(), iconSize = 26.dp)
         if (url != null) AsyncImage(
             model = remember(url) { ImageRequest.Builder(ctx).data(url).crossfade(true).build() },
             contentDescription = contentDescription, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize(),
