@@ -32,8 +32,8 @@ import com.example.data.repository.MarketListing
 // Cards used on the Marketplace home, the detail page ("More like this") and the map.
 
 /** Where and what: "Gandhi Nagar · 0.8 km · House for rent". */
-internal fun metaLine(l: MarketListing): String =
-    listOfNotNull(l.locality?.takeIf { it.isNotBlank() }, l.distanceKm?.let { "$it km" }, l.categoryName.takeIf { it.isNotBlank() }).joinToString("  ·  ")
+internal fun metaLine(l: MarketListing, withDistance: Boolean = true): String =
+    listOfNotNull(l.locality?.takeIf { it.isNotBlank() }, l.distanceKm?.takeIf { withDistance }?.let { distanceText(it) }, l.categoryName.takeIf { it.isNotBlank() }).joinToString("  ·  ")
 
 /** The main card in the list: big photo, price, title, place, seller and trust. */
 @Composable
@@ -55,6 +55,8 @@ internal fun ListingCard(
                     if (l.hasVideo) MkTag("Video", Tone.Dark, icon = Icons.Rounded.PlayArrow)
                 }
                 if (onFav != null) HeartButton(fav, onFav, Modifier.align(Alignment.TopEnd).padding(2.dp), light = true)
+                // how far from the buyer's phone (to the post's approximate point)
+                l.distanceKm?.let { DistanceTag(it, Modifier.align(Alignment.BottomStart).padding(10.dp)) }
             }
             Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -62,7 +64,7 @@ internal fun ListingCard(
                     TrustTempChip(temp)
                 }
                 Text(l.title, style = MkType.Title, color = Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(metaLine(l), style = MkType.BodySm, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(metaLine(l, withDistance = false), style = MkType.BodySm, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (l.needsConfirmation) Text("Seller has not confirmed lately. Ask before you go.", style = MkType.Caption, color = Mk.Warn)
             }
             MkDivider(Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
@@ -103,11 +105,12 @@ internal fun CompactListingCard(l: MarketListing, modifier: Modifier = Modifier,
                     if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
                     if (l.sellerVerified) MkTag("Verified", Tone.Success, icon = Icons.Rounded.CheckCircle)
                 }
+                l.distanceKm?.let { DistanceTag(it, Modifier.align(Alignment.BottomStart).padding(8.dp)) }
             }
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PriceText(l.price, l.period, style = MkType.Price.copy(fontSize = MkType.Title.fontSize))
                 Text(l.title, style = MkType.Label, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(metaLine(l), style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(metaLine(l, withDistance = false), style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -126,7 +129,12 @@ internal fun CategoryCard(cat: MarketCategory, title: String, sub: String, count
             else Icon(categoryIcon(cat.name, cat.kind), null, tint = Mk.BrandDeep, modifier = Modifier.size(22.dp))
         }
     }
-    val countText = if (count != null && count > 0) "$count ${if (count == 1L) "post" else "posts"}" else null
+    // a category with no post yet still shows (a new city looks alive) and invites the first post
+    val countText = when {
+        count == null -> null
+        count > 0 -> "$count ${if (count == 1L) "post" else "posts"}"
+        else -> "Be the first to post"
+    }
     Surface(
         onClick = onClick, interactionSource = src, shape = MkShape.Lg, color = bg,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, border), modifier = modifier.pressScale(src),

@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,16 +32,17 @@ internal fun trustTemperature(l: MarketListing): TrustTemp {
     if (l.hasVideo) add(0.3, "Post has a real video")
     if (l.needsConfirmation) add(-0.8, "Seller has not confirmed it is still available")
     val v = (t * 10).toLong() / 10.0
+    // plain words, not degrees: "39.1° Trusted" meant nothing to most people
     val (label, tone) = when {
-        v >= 39.0 -> "Trusted" to Tone.Success
-        v >= 37.5 -> "Warm" to Tone.Gold
-        v >= 36.5 -> "New" to Tone.Info
-        else -> "Cold" to Tone.Neutral
+        v >= 39.0 -> "Very trusted" to Tone.Success
+        v >= 37.5 -> "Trusted" to Tone.Success
+        v >= 36.5 -> "New seller" to Tone.Info
+        else -> "Ask first" to Tone.Warn
     }
     return TrustTemp(v, label, tone, why)
 }
 
-/** "38.9° Trusted" chip. Tap it to see why. */
+/** "Trust: Very trusted" chip. Tap it to see why. */
 @Composable
 internal fun TrustTempChip(temp: TrustTemp, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
@@ -51,9 +52,9 @@ internal fun TrustTempChip(temp: TrustTemp, modifier: Modifier = Modifier) {
             .padding(start = 6.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Thermostat, null, tint = temp.tone.fg, modifier = Modifier.size(14.dp))
+        Icon(Icons.Outlined.VerifiedUser, null, tint = temp.tone.fg, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(3.dp))
-        Text("%.1f° %s".format(temp.value, temp.label), style = MkType.Micro, color = temp.tone.fg)
+        Text(temp.label, style = MkType.Micro, color = temp.tone.fg)
     }
     if (open) TrustDialog(temp) { open = false }
 }
@@ -63,13 +64,20 @@ internal fun TrustDialog(temp: TrustTemp, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss, shape = MkShape.Sheet, containerColor = Mk.Surface,
         confirmButton = { MkTextButton("OK", onDismiss) },
-        title = { Text("Trust %.1f°C · %s".format(temp.value, temp.label), style = MkType.H2, color = Mk.Ink) },
+        title = { Text("Trust: ${temp.label}", style = MkType.H2, color = Mk.Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                temp.reasons.forEach { Text(it, style = MkType.BodySm, color = Mk.Ink) }
+                trustReasons(temp).forEach { Text(it, style = MkType.BodySm, color = Mk.Ink) }
                 Spacer(Modifier.height(4.dp))
-                Text("Higher is safer. It goes up only when Sndmart really checks something.", style = MkType.Caption, color = Mk.Ink3)
+                Text("Trust goes up only when Sndmart really checks something. Still meet in person before you pay anything.", style = MkType.Caption, color = Mk.Ink3)
             }
         },
     )
 }
+
+/** The reasons in plain words ("✓ Phone number verified"), without the numbers behind them. */
+internal fun trustReasons(temp: TrustTemp): List<String> =
+    temp.reasons.drop(1).map { r ->
+        val text = r.substringAfter("  ", r)
+        if (r.startsWith("-")) "!  $text" else "✓  $text"
+    }.ifEmpty { listOf("No checks yet. This seller is new on Sndmart.") }

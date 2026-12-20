@@ -110,6 +110,7 @@ sealed class Screen(val route: String, val title: String) {
     object MarketSell : Screen("market_sell", "Sell")
     object MarketPost : Screen("market_post", "New listing")
     object MarketOffers : Screen("market_offers", "My offers")
+    object MarketApplications : Screen("market_applications", "My applications")
     object MarketSaved : Screen("market_saved", "Saved")
     object MarketDashboard : Screen("market_dashboard", "My dashboard")
     object MarketMap : Screen("market_map", "City map")
@@ -158,6 +159,21 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                 val navController = rememberNavController()
                 val currentBackStack by navController.currentBackStackEntryAsState()
                 val currentDestination = currentBackStack?.destination?.route
+
+                // the Marketplace's own bottom bar: one copy of each tab, Home stays under the others
+                val goMarketTab: (com.example.ui.screens.market.MarketTab) -> Unit = { tab ->
+                    val route = when (tab) {
+                        com.example.ui.screens.market.MarketTab.Home -> Screen.Market.route
+                        com.example.ui.screens.market.MarketTab.Saved -> Screen.MarketSaved.route
+                        com.example.ui.screens.market.MarketTab.Sell -> Screen.MarketSell.route
+                        com.example.ui.screens.market.MarketTab.Offers -> Screen.MarketOffers.route
+                    }
+                    if (tab != com.example.ui.screens.market.MarketTab.Home && !sessionManager.isLoggedIn.value) navController.navigate(Screen.Auth.route)
+                    else navController.navigate(route) {
+                        popUpTo(Screen.Market.route)
+                        launchSingleTop = true
+                    }
+                }
 
                 val selectedCity by sessionManager.selectedCity.collectAsState()
                 val userId by sessionManager.userId.collectAsState()
@@ -588,7 +604,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val name = openScreenName ?: return@LaunchedEffect
                     if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
                     try {
-                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_sell" -> Screen.MarketSell.route; "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
+                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_applications" -> Screen.MarketApplications.route; "market_sell" -> Screen.MarketSell.route; "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
@@ -1007,6 +1023,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
 
                             composable(Screen.Market.route) {
                                 com.example.ui.screens.market.MarketScreen(
+                                    onTab = goMarketTab,
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
@@ -1021,6 +1038,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                             }
                             composable(Screen.MarketSaved.route) {
                                 com.example.ui.screens.market.MarketSavedScreen(
+                                    onTab = goMarketTab,
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
@@ -1081,6 +1099,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onBack = { navController.popBackStack() },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) },
                                     onOffers = { navController.navigate(Screen.MarketOffers.route) },
+                                    onApplications = { navController.navigate(Screen.MarketApplications.route) },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
                                     mapSlot = { lat, lng ->
                                         val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
@@ -1089,7 +1108,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                             modifier = androidx.compose.ui.Modifier.fillMaxSize(),
                                             state = mapState,
                                             mapProviderState = mapProvider,
-                                            markers = listOf(com.example.ui.components.map.SndmartMarker(id = "item", position = com.example.ui.components.map.GeoLatLng(lat, lng), title = "The item is here")),
+                                            markers = listOf(com.example.ui.components.map.SndmartMarker(id = "item", position = com.example.ui.components.map.GeoLatLng(lat, lng), title = "Around here")),
                                             testTag = "market_detail_map",
                                         )
                                     }
@@ -1097,6 +1116,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                             }
                             composable(Screen.MarketSell.route) {
                                 com.example.ui.screens.market.MarketSellScreen(
+                                    onTab = goMarketTab,
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
                                     onPost = { navController.navigate(Screen.MarketPost.route) },
@@ -1132,7 +1152,18 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                    onTab = goMarketTab,
+                                )
+                            }
+                            composable(Screen.MarketApplications.route) {
+                                com.example.ui.screens.market.MarketOffersScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                    startTab = 1,
+                                    onTab = goMarketTab,
                                 )
                             }
 
