@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.storesv2.StoresV2ScreenshotTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-20T13:58:14.374Z" hostname="runnervmee2he" time="13.878">
+  <properties/>
+  <testcase name="e_product_sheet" classname="com.example.storesv2.StoresV2ScreenshotTest" time="8.226"/>
+  <testcase name="a_stores_home" classname="com.example.storesv2.StoresV2ScreenshotTest" time="0.642"/>
+  <testcase name="b_stores_home_shelves_and_cart" classname="com.example.storesv2.StoresV2ScreenshotTest" time="0.354"/>
+  <testcase name="c_shop_page_open" classname="com.example.storesv2.StoresV2ScreenshotTest" time="0.354"/>
+  <testcase name="d_shop_page_closed" classname="com.example.storesv2.StoresV2ScreenshotTest" time="0.262"/>
+  <testcase name="f_aisle_view" classname="com.example.storesv2.StoresV2ScreenshotTest" time="0.47"/>
+  <testcase name="g_search_results" classname="com.example.storesv2.StoresV2ScreenshotTest" time="0.224"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
