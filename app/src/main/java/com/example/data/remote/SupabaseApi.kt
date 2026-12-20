@@ -319,6 +319,10 @@ interface SupabaseApi {
     suspend fun getCheckoutFees(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
     // Remote control: banners, notices and flags from the City Admin (no app update needed)
+    // Own delivery: the OTP the customer gives to the shop's delivery person (null otp when not applicable)
+    @POST("rest/v1/rpc/customer_own_delivery_otp")
+    suspend fun customerOwnDeliveryOtp(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     @POST("rest/v1/rpc/get_remote_config")
     suspend fun getRemoteConfig(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
