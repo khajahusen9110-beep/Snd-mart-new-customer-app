@@ -589,6 +589,12 @@ interface SupabaseApi {
         @Body body: Map<String, @JvmSuppressWildcards Any>
     ): Response<ResponseBody>
 
+    /** Deletes the signed-in customer's own account (needs p_confirm = "DELETE"). */
+    @POST("rest/v1/rpc/delete_my_account")
+    suspend fun deleteMyAccount(
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): Response<ResponseBody>
+
     @POST("rest/v1/rpc/apply_referral_code")
     suspend fun applyReferralCode(
         @Body body: Map<String, @JvmSuppressWildcards Any>
