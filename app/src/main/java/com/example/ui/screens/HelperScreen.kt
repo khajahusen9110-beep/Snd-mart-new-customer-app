@@ -129,7 +129,7 @@ fun HelperScreen(repository: SndmartRepository, cityId: String?, userPhone: Stri
             payBusy = false
         }
     }
-    LaunchedEffect(cityId) { if (cityId != null) cfg = HelperRepository.getConfig(cityId) }
+    LaunchedEffect(cityId) { if (cityId != null) cfg = HelperRepository.getConfig(cityId, force = true) }
     LaunchedEffect(cfg) { if (cfg != null && cfg?.enabled != true) onBack() }
 
     val goBack: () -> Unit = {

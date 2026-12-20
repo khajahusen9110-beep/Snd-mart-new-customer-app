@@ -144,6 +144,13 @@ data class ProductVariant(
     @Json(name = "product_variant_city_stock") val cityStock: List<ProductVariantCityStock>? = null
 )
 
+/** A hotel with its first few menu items, so a whole list of hotel cards needs one request. */
+@JsonClass(generateAdapter = true)
+data class VendorTopProducts(
+    val id: String = "",
+    val products: List<Product>? = null
+)
+
 @JsonClass(generateAdapter = true)
 data class Product(
     val id: String = "",
@@ -468,6 +475,27 @@ data class TierCounts(
     @Json(name = "low_budget") val lowBudget: Int = 0
 )
 
+// Row from public.get_tier_photos: one dish photo for a price tier (luxury / medium / low_budget).
+@JsonClass(generateAdapter = true)
+data class TierPhotoRow(
+    val tier: String = "",
+    @Json(name = "image_url") val imageUrl: String? = null
+)
+
+// Row from public.get_todays_discounts: one discounted hotel dish (best discount first, at most 3 per hotel).
+@JsonClass(generateAdapter = true)
+data class TodayDiscountRow(
+    @Json(name = "product_id") val productId: String = "",
+    @Json(name = "vendor_id") val vendorId: String = "",
+    @Json(name = "vendor_name") val vendorName: String = "",
+    val name: String = "",
+    @Json(name = "image_url") val imageUrl: String? = null,
+    val price: Double = 0.0,
+    val mrp: Double = 0.0,
+    @Json(name = "discount_pct") val discountPct: Int = 0,
+    @Json(name = "is_veg") val isVeg: Boolean? = null
+)
+
 @JsonClass(generateAdapter = true)
 data class TopHotelRank(
     @Json(name = "vendor_id") val vendorId: String = "",
@@ -541,6 +569,7 @@ data class Order(
     @Json(name = "delivery_option_snapshot") val deliveryOptionSnapshot: Map<String, @JvmSuppressWildcards Any?>? = null,
     @Json(name = "placed_at") val placedAt: String? = null,
     @Json(name = "created_at") val createdAt: String? = null,
+    @Json(name = "updated_at") val updatedAt: String? = null,
     @Json(name = "delivery_partners") val deliveryPartner: DeliveryPartner? = null,
     // Cash on Delivery with an advance: 'awaiting' until the advance is paid, then 'paid'; cod_amount is what is left to pay in cash
     @Json(name = "advance_state") val advanceState: String? = null,
