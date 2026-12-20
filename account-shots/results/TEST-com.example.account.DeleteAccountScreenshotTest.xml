@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.account.DeleteAccountScreenshotTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-20T08:58:05.308Z" hostname="runnervmee2he" time="11.92">
+  <properties/>
+  <testcase name="dialog_order_in_progress" classname="com.example.account.DeleteAccountScreenshotTest" time="8.585"/>
+  <testcase name="dialog_first_open" classname="com.example.account.DeleteAccountScreenshotTest" time="0.581"/>
+  <testcase name="dialog_ticked" classname="com.example.account.DeleteAccountScreenshotTest" time="0.483"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

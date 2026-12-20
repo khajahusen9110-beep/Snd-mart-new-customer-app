@@ -1,0 +1,200 @@
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:912:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:913:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:914:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:915:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:916:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:918:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:919:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:920:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:921:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:922:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:923:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:934:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:935:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:937:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:947:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:948:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:949:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:950:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:951:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:952:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:953:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:954:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:955:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:956:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:957:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/repository/HelperRepository.kt:79:71 'fun create(contentType: MediaType?, content: ByteArray, offset: Int = ..., byteCount: Int = ...): RequestBody' is deprecated. Moved to extension function. Put the 'content' argument first to fix Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/service/CustomerFcmService.kt:159:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/service/CustomerFcmService.kt:160:15 'fun onNewToken(p0: String): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/service/PushTokenManager.kt:151:45 'val token: Task<String!>' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/components/LocalAdStrip.kt:38:53 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/components/LocalAdStrip.kt:41:53 'val Icons.Filled.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/components/map/OsmMapImpl.kt:122:26 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/components/map/OsmMapImpl.kt:132:13 'fun setBuiltInZoomControls(p0: Boolean): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/CheckoutScreen.kt:451:58 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/CheckoutScreen.kt:541:36 Condition is always 'true'.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/CheckoutScreen.kt:1629:34 Condition is always 'true'.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/FoodOfferPopups.kt:228:57 'val Icons.Filled.VolumeUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeUp.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/FoodOfferPopups.kt:228:85 'val Icons.Filled.VolumeOff: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeOff.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/FoodOfferPopups.kt:291:40 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/HelpSupportScreen.kt:74:38 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/HomeTopBlocks.kt:91:35 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/LocationOnboardingScreen.kt:809:81 'val Icons.Filled.ArrowForwardIos: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForwardIos.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/LocationOnboardingScreen.kt:1304:56 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/NotificationsScreen.kt:431:75 'val Icons.Outlined.DirectionsBike: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.DirectionsBike.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/OrderDetailScreen.kt:947:86 'fun String.capitalize(): String' is deprecated. Use replaceFirstChar instead.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/OrderDetailScreen.kt:1066:56 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/OrdersScreen.kt:174:58 'val Icons.Outlined.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ReceiptLong.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/ProfileScreen.kt:288:51 'val Icons.Outlined.HelpOutline: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.HelpOutline.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/ProfileScreen.kt:337:44 'val Icons.Filled.ExitToApp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ExitToApp.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/ReferEarnScreen.kt:176:53 'val Icons.Outlined.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/WalletScreen.kt:50:116 'val Icons.Outlined.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Undo.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketCards.kt:200:37 'val Icons.Outlined.CompareArrows: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.CompareArrows.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketDesign.kt:549:66 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketDesign.kt:567:59 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketGrowth.kt:211:58 'val Icons.Outlined.CompareArrows: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.CompareArrows.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketJobs.kt:157:178 'val Icons.Outlined.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketJobs.kt:227:98 'val Icons.Outlined.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketScreens.kt:75:56 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketScreens.kt:495:141 'val Icons.Outlined.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Send.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/ui/screens/market/MarketScreens.kt:1260:96 'val Icons.Outlined.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Chat.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/util/MapLocationHelper.kt:147:46 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/util/MapLocationHelper.kt:212:46 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/util/MapLocationHelper.kt:285:46 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+Exception in thread "AWT-EventQueue-0" java.lang.NullPointerException: Cannot invoke "ksp.com.intellij.openapi.application.Application.getService(java.lang.Class)" because the return value of "ksp.com.intellij.openapi.application.ApplicationManager.getApplication()" is null
+	at ksp.com.intellij.openapi.fileEditor.FileDocumentManager.getInstance(FileDocumentManager.java:35)
+	at ksp.com.intellij.openapi.fileTypes.BinaryFileTypeDecompilers.lambda$notifyDecompilerSetChange$1(BinaryFileTypeDecompilers.java:29)
+	at java.desktop/java.awt.event.InvocationEvent.dispatch(InvocationEvent.java:318)
+	at java.desktop/java.awt.EventQueue.dispatchEventImpl(EventQueue.java:773)
+	at java.desktop/java.awt.EventQueue$4.run(EventQueue.java:720)
+	at java.desktop/java.awt.EventQueue$4.run(EventQueue.java:714)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at java.base/java.security.ProtectionDomain$JavaSecurityAccessImpl.doIntersectionPrivilege(ProtectionDomain.java:87)
+	at java.desktop/java.awt.EventQueue.dispatchEvent(EventQueue.java:742)
+	at java.desktop/java.awt.EventDispatchThread.pumpOneEventForFilters(EventDispatchThread.java:203)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForFilter(EventDispatchThread.java:124)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForHierarchy(EventDispatchThread.java:113)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(EventDispatchThread.java:109)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(EventDispatchThread.java:101)
+	at java.desktop/java.awt.EventDispatchThread.run(EventDispatchThread.java:90)
+> Task :app:kspDebugUnitTestKotlin
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/test/java/com/example/GreetingScreenshotTest.kt:322:46 'val Icons.Outlined.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ReceiptLong.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/test/java/com/example/PhoneNormalizationUnitTest.kt:89:59 'fun create(contentType: MediaType?, content: String): ResponseBody' is deprecated. Moved to extension function. Put the 'content' argument first to fix Java.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+> Task :app:finalizeTestRoborazziDebug
+
+BUILD SUCCESSFUL in 4m 50s
+35 actionable tasks: 35 executed
+Configuration cache entry stored.
