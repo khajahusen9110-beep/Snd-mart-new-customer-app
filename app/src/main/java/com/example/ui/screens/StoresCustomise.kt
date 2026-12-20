@@ -59,6 +59,8 @@ fun CustomiseSheet(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var variantId by remember { mutableStateOf(initialVariantId ?: product.availableVariants.singleOrNull()?.id) }
+    // A plain product with sizes/options: tapping an option adds it to the cart at once (no second button)
+    val autoAdd = product.hasVariants && !editing && !product.isCustomizable
     // customising (a message or a photo) costs the shop's extra charge on top, per piece
     val customised = product.isCustomizable && ((product.allowNote && note.trim().isNotEmpty()) || (product.allowPhoto && photoPath != null))
     val unitPrice = (product.availableVariants.firstOrNull { it.id == variantId }?.price ?: product.price) + (if (customised) product.customExtraCharge else 0.0)
@@ -79,10 +81,14 @@ fun CustomiseSheet(
                 Text("Choose an option *", fontWeight = FontWeight.SemiBold)
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     product.availableVariants.forEach { v ->
-                        FilterChip(selected = variantId == v.id, onClick = { variantId = v.id; error = null }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = com.example.ui.theme.NaturalPrimary, selectedLabelColor = androidx.compose.ui.graphics.Color.White), label = { Text("${v.label} · ₹${if (v.price % 1.0 == 0.0) "%.0f".format(v.price) else "%.2f".format(v.price)}") })
+                        FilterChip(selected = variantId == v.id, onClick = {
+                            variantId = v.id; error = null
+                            if (autoAdd) onDone(null, null, maxOf(qty, product.minOrderQty, 1), v.id)
+                        }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = com.example.ui.theme.NaturalPrimary, selectedLabelColor = androidx.compose.ui.graphics.Color.White), label = { Text("${v.label} · ₹${if (v.price % 1.0 == 0.0) "%.0f".format(v.price) else "%.2f".format(v.price)}") })
                     }
                 }
             }
+            if (autoAdd) Text("Tap an option to add it to your cart. · ಆಯ್ಕೆಯನ್ನು ಒತ್ತಿದರೆ ಕಾರ್ಟ್‌ಗೆ ಸೇರುತ್ತದೆ.", fontSize = 12.sp)
             if (product.minOrderQty > 1 && !editing) Text("Minimum order: ${product.minOrderQty}", fontSize = 12.sp)
             if (product.isCustomizable && product.customExtraCharge > 0) Text("Customising costs ₹${"%.0f".format(product.customExtraCharge)} extra per piece${if (customised) " (added)" else ""}. · ಕಸ್ಟಮೈಸ್ ಮಾಡಲು ಪ್ರತಿ ಒಂದಕ್ಕೆ ₹${"%.0f".format(product.customExtraCharge)} ಹೆಚ್ಚು.", fontSize = 12.sp)
             if (product.leadHours > 0) Text(
@@ -110,14 +116,14 @@ fun CustomiseSheet(
                 }
                 Text("Only you and the shop can see this photo.", fontSize = 11.sp)
             }
-            if (!editing) Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!editing && !autoAdd) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Quantity", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 OutlinedButton(onClick = { qty = (qty - 1).coerceAtLeast(maxOf(1, product.minOrderQty)) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(36.dp)) { Text("−") }
                 Text("$qty", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
                 OutlinedButton(onClick = { qty += 1 }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(36.dp)) { Text("+") }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-            Button(
+            if (!autoAdd) Button(
                 enabled = !busy,
                 onClick = {
                     val n = note.trim()
@@ -128,7 +134,7 @@ fun CustomiseSheet(
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text(if (editing) "Save changes" else "Add to cart · ₹${if (unitPrice % 1.0 == 0.0) "%.0f".format(unitPrice * qty) else "%.2f".format(unitPrice * qty)}", fontWeight = FontWeight.ExtraBold)
+                Text(if (editing) "Save changes" else if (product.hasVariants && variantId == null) "Choose an option" else "Add to cart · ₹${if (unitPrice % 1.0 == 0.0) "%.0f".format(unitPrice * qty) else "%.2f".format(unitPrice * qty)}", fontWeight = FontWeight.ExtraBold)
             }
         }
     }

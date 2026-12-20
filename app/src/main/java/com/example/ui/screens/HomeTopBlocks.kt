@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,7 +109,7 @@ private fun BrandLogo() {
 
 /** One big tab: icon, title, small line; the chosen one is purple with a pointer under it. */
 @Composable
-private fun RowScope.ModeTab(icon: ImageVector, title: String, sub: String, selected: Boolean, enabled: Boolean = true, tag: String, onClick: () -> Unit) {
+private fun RowScope.ModeTab(icon: ImageVector, title: String, sub: String, selected: Boolean, enabled: Boolean = true, tag: String, compact: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -116,11 +118,11 @@ private fun RowScope.ModeTab(icon: ImageVector, title: String, sub: String, sele
             shadowElevation = if (selected) 4.dp else 0.dp,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(enabled = enabled, onClick = onClick).testTag(tag)
         ) {
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.width(8.dp))
+            Row(Modifier.padding(horizontal = if (compact) 6.dp else 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(if (compact) 20.dp else 26.dp))
+                Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
                 Column {
-                    Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
+                    Text(title, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 13.sp else 15.sp, maxLines = 1)
                     Text(if (enabled) sub else "Coming soon", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (selected) Color.White.copy(alpha = 0.85f) else TextMuted)
                 }
             }
@@ -145,12 +147,18 @@ fun HomeModeTabs(
     helperOn: Boolean = false,
     onGrocery: () -> Unit,
     onFood: () -> Unit,
-    onHelper: () -> Unit = {}
+    onHelper: () -> Unit = {},
+    // Marketplace: third tab, shown only in cities where the City Admin turned it on
+    marketCityId: String? = null,
+    onMarket: (() -> Unit)? = null
 ) {
+    val marketOn = onMarket != null && rememberMarketEnabled(marketCityId)
+    val compact = marketOn && helperOn
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("home_mode_toggle"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ModeTab(Icons.Filled.ShoppingCart, groceryTitle, grocerySub, selected = !foodSelected, enabled = groceryEnabled, tag = "toggle_grocery", onClick = onGrocery)
-        ModeTab(Icons.Filled.Restaurant, "Food", if (helperOn) "Hot meals" else "Delicious Food", selected = foodSelected, enabled = foodEnabled, tag = "toggle_hotels", onClick = onFood)
-        if (helperOn) ModeTab(Icons.Filled.Handyman, "Helper", "Any request", selected = false, tag = "toggle_helper", onClick = onHelper)
+        ModeTab(Icons.Filled.ShoppingCart, groceryTitle, grocerySub, selected = !foodSelected, enabled = groceryEnabled, tag = "toggle_grocery", compact = compact, onClick = onGrocery)
+        ModeTab(Icons.Filled.Restaurant, "Food", if (helperOn || marketOn) "Hot meals" else "Delicious Food", selected = foodSelected, enabled = foodEnabled, tag = "toggle_hotels", compact = compact, onClick = onFood)
+        if (marketOn) ModeTab(Icons.Filled.Handshake, "Market", "Rent & Jobs", selected = false, tag = "toggle_market", compact = compact, onClick = { onMarket?.invoke() })
+        if (helperOn) ModeTab(Icons.Filled.Handyman, "Helper", "Any request", selected = false, tag = "toggle_helper", compact = compact, onClick = onHelper)
     }
 }
 
@@ -217,4 +225,13 @@ fun openSupportWhatsApp(context: android.content.Context) {
     runCatching {
         context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/${com.example.util.SupportConstants.BOT_WHATSAPP}?text=${android.net.Uri.encode("Hi SND Mart")}")))
     }
+}
+
+/** True where the City Admin has turned Marketplace on. */
+@Composable
+fun rememberMarketEnabled(cityId: String?): Boolean {
+    val enabled by androidx.compose.runtime.produceState(initialValue = false, cityId) {
+        value = cityId != null && com.example.data.repository.MarketRepository.settings(cityId).getOrNull()?.enabled == true
+    }
+    return enabled
 }

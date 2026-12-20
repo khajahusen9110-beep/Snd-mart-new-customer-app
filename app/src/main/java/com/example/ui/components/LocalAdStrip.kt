@@ -151,3 +151,28 @@ private fun AdVideo(url: String, modifier: Modifier = Modifier) {
         update = { v -> if (!v.isPlaying) v.start() }
     )
 }
+
+/**
+ * A sponsored ad slot that loads its own ads for [placement] (food_middle, stores_home, store_page ...) and shows nothing when
+ * the city has no ad there. Tapping a clickable ad opens its link (website / WhatsApp / call / map).
+ */
+@Composable
+fun SponsoredSlot(
+    repository: com.example.data.repository.SndmartRepository,
+    cityId: String?,
+    placement: String,
+    modifier: Modifier = Modifier
+) {
+    val adsState = androidx.compose.runtime.remember(cityId, placement) { androidx.compose.runtime.mutableStateOf<List<LocalAd>>(emptyList()) }
+    val ads = adsState.value
+    androidx.compose.runtime.LaunchedEffect(cityId, placement) {
+        if (cityId != null) adsState.value = repository.getLocalAds(cityId, placement)
+    }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    if (ads.isEmpty()) return
+    LocalAdStrip(
+        ads = ads,
+        onOpen = { a -> if (a.isClickable) a.linkValue?.let { runCatching { uriHandler.openUri(it) } } },
+        modifier = modifier
+    )
+}

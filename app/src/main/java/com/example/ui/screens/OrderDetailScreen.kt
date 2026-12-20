@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.data.maps.MapProvider
 import com.example.data.maps.rememberMapProviderState
 import com.example.data.maps.rememberOsmTileConfig
@@ -149,6 +150,11 @@ fun OrderDetailScreen(
         }
     }
 
+    // A silent poll reads only the order and its assignment. Items, status history, cancellation
+    // and the partner are read again only when one of those changed; the address and the review
+    // check are not re-read on every poll. (Each poll used to send about 7 requests.)
+    var lastPollKey by remember { mutableStateOf<String?>(null) }
+
     // Polling function for active orders
     fun loadOrderData(isSilent: Boolean = false) {
         coroutineScope.launch {
@@ -159,28 +165,39 @@ fun OrderDetailScreen(
             if (oRes.isSuccess) {
                 val fetchedOrder = oRes.getOrNull()
                 order = fetchedOrder
-                if (fetchedOrder?.status?.lowercase() == "cancelled") {
+                val assignRes = repository.getDeliveryAssignment(orderId)
+                val currentAssignment = if (assignRes.isSuccess) assignRes.getOrNull() else null
+                deliveryAssignment = currentAssignment
+                val pollKey = listOf(
+                    fetchedOrder?.status, fetchedOrder?.updatedAt, fetchedOrder?.paymentStatus, fetchedOrder?.totalAmount,
+                    fetchedOrder?.deliveryPartnerId, currentAssignment?.status, currentAssignment?.deliveryPartnerId
+                ).joinToString("|")
+                val changed = !isSilent || !assignRes.isSuccess || pollKey != lastPollKey
+                if (assignRes.isSuccess) lastPollKey = pollKey
+
+                if (changed && fetchedOrder?.status?.lowercase() == "cancelled") {
                     val cancelRes = repository.getOrderCancellation(orderId)
                     if (cancelRes.isSuccess) {
                         orderCancellation = cancelRes.getOrNull()
                     }
                 }
-                val itemsRes = repository.getOrderItems(orderId)
-                if (itemsRes.isSuccess) {
-                    orderItems = itemsRes.getOrNull() ?: emptyList()
+                if (changed) {
+                    val itemsRes = repository.getOrderItems(orderId)
+                    if (itemsRes.isSuccess) {
+                        orderItems = itemsRes.getOrNull() ?: emptyList()
+                    }
+                    val histRes = repository.getOrderStatusHistory(orderId)
+                    if (histRes.isSuccess) {
+                        statusHistory = histRes.getOrNull() ?: emptyList()
+                    }
                 }
-                val histRes = repository.getOrderStatusHistory(orderId)
-                if (histRes.isSuccess) {
-                    statusHistory = histRes.getOrNull() ?: emptyList()
-                }
-                val assignRes = repository.getDeliveryAssignment(orderId)
-                val currentAssignment = if (assignRes.isSuccess) assignRes.getOrNull() else null
-                deliveryAssignment = currentAssignment
 
                 // Privacy & Accuracy: Only resolve delivery partner details if assignment has genuinely been accepted!
                 // If assignment is null or status == 'assigned' (not yet accepted), do NOT resolve partner details.
                 val isAccepted = currentAssignment?.isAccepted == true
-                if (isAccepted) {
+                if (isAccepted && !changed && deliveryPartner != null) {
+                    // Same partner as last poll; the rider's position is refreshed by its own poll.
+                } else if (isAccepted) {
                     val partnerId = currentAssignment?.deliveryPartnerId ?: fetchedOrder?.deliveryPartnerId
                     if (!partnerId.isNullOrBlank()) {
                         val partRes = repository.getDeliveryPartner(partnerId, orderId)
@@ -199,9 +216,9 @@ fun OrderDetailScreen(
                     deliveryPartner = null
                 }
 
-                // Resolve delivery address for map pin
+                // Resolve delivery address for map pin (an order's address does not change)
                 val addrId = fetchedOrder?.addressId
-                if (!addrId.isNullOrBlank()) {
+                if (!addrId.isNullOrBlank() && (!isSilent || deliveryAddress == null)) {
                     val addrRes = repository.getAddressById(addrId)
                     if (addrRes.isSuccess && addrRes.getOrNull() != null) {
                         deliveryAddress = addrRes.getOrNull()
@@ -219,7 +236,8 @@ fun OrderDetailScreen(
             // Resolve which orders the customer has already reviewed (for the delivered
             // "Rate this order" prompt — only show it if no review exists yet).
             val custId = order?.customerId
-            if (!custId.isNullOrBlank()) {
+            val isDelivered = order?.status?.lowercase() == "delivered"
+            if (!custId.isNullOrBlank() && (!isSilent || (isDelivered && orderId !in reviewedOrderIds))) {
                 val reviewedRes = repository.getReviewedOrderIds(custId)
                 if (reviewedRes.isSuccess) reviewedOrderIds = reviewedRes.getOrNull() ?: emptySet()
             }
@@ -308,17 +326,21 @@ fun OrderDetailScreen(
         }
     }
 
-    // Polling effect: Rule 8: poll every 15-20s while active to detect status changes & partner acceptance automatically
+    // Polling effect: every 30 s while the order is active AND this screen is on the phone's screen
+    // (it used to keep polling every 18 s in the background too). Coming back to the app reloads
+    // at once via the ON_RESUME observer above, and push notifications announce status changes.
     LaunchedEffect(orderId) {
         loadOrderData(isSilent = false)
         val activeStatuses = listOf("pending", "confirmed", "preparing", "ready", "out_for_delivery")
-        while (true) {
-            delay(18000) // Rule 8: Polls every 18 seconds (15-20s interval)
-            val currentStatus = order?.status?.lowercase()
-            if (currentStatus != null && !activeStatuses.contains(currentStatus)) {
-                break
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(30_000)
+                val currentStatus = order?.status?.lowercase()
+                if (currentStatus != null && !activeStatuses.contains(currentStatus)) {
+                    break
+                }
+                loadOrderData(isSilent = true)
             }
-            loadOrderData(isSilent = true)
         }
     }
 
@@ -366,11 +388,13 @@ fun OrderDetailScreen(
     // Driver location polling: Rule 8: re-fetch the delivery_partners row every 18s ONLY while partner has accepted
     LaunchedEffect(showLiveTracking, deliveryPartner?.id) {
         val partnerId = deliveryPartner?.id
-        while (showLiveTracking && !partnerId.isNullOrBlank()) {
-            delay(18000) // Rule 8: Poll partner position every 18 seconds (15-20s interval)
-            val partRes = repository.getDeliveryPartner(partnerId, orderId)
-            if (partRes.isSuccess && partRes.getOrNull() != null) {
-                deliveryPartner = partRes.getOrNull()
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (showLiveTracking && !partnerId.isNullOrBlank()) {
+                delay(120_000) // the server keeps the rider's location at most once per 5 minutes
+                val partRes = repository.getDeliveryPartner(partnerId, orderId)
+                if (partRes.isSuccess && partRes.getOrNull() != null) {
+                    deliveryPartner = partRes.getOrNull()
+                }
             }
         }
     }

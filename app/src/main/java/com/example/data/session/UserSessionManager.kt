@@ -80,6 +80,7 @@ class UserSessionManager(context: Context) {
             override fun onSessionExpired(message: String) {
                 this@UserSessionManager.notifySessionExpired(message)
             }
+            override fun getExpiresAtMs(): Long? = this@UserSessionManager.getExpiresAtMs()
         }
     }
 

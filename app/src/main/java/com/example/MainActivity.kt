@@ -55,6 +55,7 @@ import com.example.ui.theme.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
@@ -102,6 +103,20 @@ sealed class Screen(val route: String, val title: String) {
     object Auth : Screen("auth", "Account")
     object LocationOnboarding : Screen("location_onboarding", "Delivery Location")
     object Notifications : Screen("notifications", "Notifications")
+    object Market : Screen("market", "Marketplace")
+    object MarketDetail : Screen("market_listing/{listingId}", "Listing") {
+        fun createRoute(id: String) = "market_listing/$id"
+    }
+    object MarketSell : Screen("market_sell", "Sell")
+    object MarketPost : Screen("market_post", "New listing")
+    object MarketOffers : Screen("market_offers", "My offers")
+    object MarketApplications : Screen("market_applications", "My applications")
+    object MarketSaved : Screen("market_saved", "Saved")
+    object MarketDashboard : Screen("market_dashboard", "My dashboard")
+    object MarketMap : Screen("market_map", "City map")
+    object MarketCompare : Screen("market_compare/{items}", "Compare") {
+        fun createRoute(items: List<String>) = "market_compare/" + android.net.Uri.encode(items.joinToString(","))
+    }
 }
 
 class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
@@ -110,6 +125,8 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     private val pendingOpenOrders = mutableStateOf(false)
     // a helper / quote push opens that screen ("helper" or "quotes")
     private val pendingOpenScreen = mutableStateOf<String?>(null)
+    // a Marketplace link (https://sndmart.in/market/<id> shared on WhatsApp, or the website's "Open in app")
+    private val pendingMarketLink = mutableStateOf<com.example.ui.screens.market.MarketLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -142,6 +159,21 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                 val navController = rememberNavController()
                 val currentBackStack by navController.currentBackStackEntryAsState()
                 val currentDestination = currentBackStack?.destination?.route
+
+                // the Marketplace's own bottom bar: one copy of each tab, Home stays under the others
+                val goMarketTab: (com.example.ui.screens.market.MarketTab) -> Unit = { tab ->
+                    val route = when (tab) {
+                        com.example.ui.screens.market.MarketTab.Home -> Screen.Market.route
+                        com.example.ui.screens.market.MarketTab.Saved -> Screen.MarketSaved.route
+                        com.example.ui.screens.market.MarketTab.Sell -> Screen.MarketSell.route
+                        com.example.ui.screens.market.MarketTab.Offers -> Screen.MarketOffers.route
+                    }
+                    if (tab != com.example.ui.screens.market.MarketTab.Home && !sessionManager.isLoggedIn.value) navController.navigate(Screen.Auth.route)
+                    else navController.navigate(route) {
+                        popUpTo(Screen.Market.route)
+                        launchSingleTop = true
+                    }
+                }
 
                 val selectedCity by sessionManager.selectedCity.collectAsState()
                 val userId by sessionManager.userId.collectAsState()
@@ -185,15 +217,19 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     currentDestination?.let { Analytics.trackPageView(it) }
                 }
 
-                // Promotional offer state (backend-driven). Refreshed on city change + every minute so
-                // an admin change / expiry reflects within ~60s. Empty when no offer is active.
+                // Promotional offer state (backend-driven). Refreshed on city change, each time the app
+                // comes back to the front, and every 5 min while it is open (was every minute, even in
+                // the background). The ribbon/countdown still hide themselves at ends_at on the phone.
                 val foodPromo by repository.foodPromo.collectAsState()
                 val groceryPromo by repository.groceryPromo.collectAsState()
                 val promoState = remember(foodPromo, groceryPromo) { PromoState(food = foodPromo, grocery = groceryPromo) }
+                val promoLifecycleOwner = LocalLifecycleOwner.current
                 LaunchedEffect(selectedCity?.id) {
-                    while (true) {
-                        repository.refreshPromos(selectedCity?.id)
-                        delay(60_000)
+                    promoLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        while (true) {
+                            repository.refreshPromos(selectedCity?.id)
+                            delay(5 * 60_000L)
+                        }
                     }
                 }
                 var showCityPicker by remember { mutableStateOf(false) }
@@ -486,18 +522,21 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     }
                 }
 
-                // Periodic Single Device Session Check (every 2 minutes)
+                // Periodic Single Device Session Check (every 5 minutes, only while the app is open)
                 // Ensures that if the account is logged in on another device, this device
                 // is promptly logged out even if the user stays continuously on the same screen.
                 LaunchedEffect(userId) {
                     val currentUserId = userId ?: return@LaunchedEffect
+                    // Only while the app is on screen (was every 2 min, also in the background)
+                    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     while (isActive) {
-                        delay(2 * 60 * 1000L) // 2 minutes
+                        delay(5 * 60 * 1000L) // 5 minutes
                         try {
                             repository.checkStillActiveDevice()
                         } catch (e: Exception) {
                             android.util.Log.w("MainActivity", "Periodic session check failed: ${e.message}")
                         }
+                    }
                     }
                 }
 
@@ -565,11 +604,32 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val name = openScreenName ?: return@LaunchedEffect
                     if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
                     try {
-                        navController.navigate(if (name == "quotes") Screen.Quotes.route else Screen.Helper.route)
+                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_applications" -> Screen.MarketApplications.route; "market_sell" -> Screen.MarketSell.route; "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
                     pendingOpenScreen.value = null
+                }
+
+                // A Marketplace link opens that post (or the Marketplace screen it names), after login and location
+                val marketLink by pendingMarketLink
+                LaunchedEffect(marketLink, currentDestination, isNavGraphReady) {
+                    val link = marketLink ?: return@LaunchedEffect
+                    if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
+                    val route = when (link) {
+                        is com.example.ui.screens.market.MarketLink.Listing -> Screen.MarketDetail.createRoute(link.id)
+                        com.example.ui.screens.market.MarketLink.Offers -> Screen.MarketOffers.route
+                        com.example.ui.screens.market.MarketLink.Saved -> Screen.MarketSaved.route
+                        com.example.ui.screens.market.MarketLink.Map -> Screen.MarketMap.route
+                        com.example.ui.screens.market.MarketLink.Dashboard -> Screen.MarketDashboard.route
+                        com.example.ui.screens.market.MarketLink.Home -> Screen.Market.route
+                    }
+                    try {
+                        navController.navigate(route) { launchSingleTop = true }
+                    } catch (e: Exception) {
+                        android.util.Log.w("MainActivity", "Failed to open market link: ${e.message}")
+                    }
+                    pendingMarketLink.value = null
                 }
 
                 // Navigation if opened with deep link or notification extra
@@ -823,6 +883,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     },
                                     onNavigateToWallet = { navController.navigate(Screen.Wallet.route) },
                                     onNavigateToHelper = { navController.navigate(Screen.Helper.route) },
+                                    onNavigateToMarket = { navController.navigate(Screen.Market.route) },
                                     onNavigateToOrder = { id -> navController.navigate(Screen.OrderDetail.createRoute(id)) },
                                     onNavigateToStores = {
                                         navController.navigate(Screen.Stores.route) { popUpTo(Screen.Home.route) { inclusive = true } }
@@ -944,6 +1005,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onNavigateToWallet = { navController.navigate(Screen.Wallet.route) },
                                     onNavigateToReferEarn = { navController.navigate(Screen.ReferEarn.route) },
                                     onNavigateToAgentCode = { navController.navigate(Screen.AgentCode.route) },
+                                    onNavigateToMarket = { navController.navigate(Screen.Market.route) },
                                     onNavigateToEditProfile = { navController.navigate(Screen.EditProfile.route) },
                                     onNavigateToAddresses = { navController.navigate(Screen.AddressBook.route) },
                                     onNavigateToMyReviews = { navController.navigate(Screen.MyReviews.route) },
@@ -956,6 +1018,152 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                             popUpTo(0) { inclusive = true }
                                         }
                                     }
+                                )
+                            }
+
+                            composable(Screen.Market.route) {
+                                com.example.ui.screens.market.MarketScreen(
+                                    onTab = goMarketTab,
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onSell = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.route) else navController.navigate(Screen.Auth.route) },
+                                    onOffers = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketOffers.route) else navController.navigate(Screen.Auth.route) },
+                                    onSaved = { navController.navigate(Screen.MarketSaved.route) },
+                                    onMap = { navController.navigate(Screen.MarketMap.route) },
+                                    onDashboard = { navController.navigate(Screen.MarketDashboard.route) },
+                                    onCompare = { navController.navigate(Screen.MarketCompare.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+                            composable(Screen.MarketSaved.route) {
+                                com.example.ui.screens.market.MarketSavedScreen(
+                                    onTab = goMarketTab,
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+                            composable(Screen.MarketDashboard.route) {
+                                com.example.ui.screens.market.MarketDashboardScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+                            composable(
+                                Screen.MarketCompare.route,
+                                arguments = listOf(androidx.navigation.navArgument("items") { type = androidx.navigation.NavType.StringType })
+                            ) { entry ->
+                                val parts = entry.arguments?.getString("items").orEmpty().split(",").filter { it.isNotBlank() }.map { it.split("~") }
+                                com.example.ui.screens.market.MarketCompareScreen(
+                                    ids = parts.map { it[0] },
+                                    distances = parts.mapNotNull { p -> p.getOrNull(1)?.toDoubleOrNull()?.let { p[0] to it } }.toMap(),
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) }
+                                )
+                            }
+                            composable(Screen.MarketMap.route) {
+                                com.example.ui.screens.market.MarketMapScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    mapSlot = { pins, cLat, cLng ->
+                                        val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(cLat, cLng), 13f)
+                                        val mapProvider = com.example.data.maps.rememberMapProviderState(repository)
+                                        com.example.ui.components.map.SndmartMap(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            state = mapState,
+                                            mapProviderState = mapProvider,
+                                            markers = pins.map {
+                                                com.example.ui.components.map.SndmartMarker(
+                                                    id = it.id, position = com.example.ui.components.map.GeoLatLng(it.lat, it.lng), title = it.title, snippet = it.snippet,
+                                                    tint = if (it.featured) com.example.ui.components.map.MarkerTint.ORANGE else com.example.ui.components.map.MarkerTint.RED,
+                                                )
+                                            },
+                                            myLocationEnabled = true,
+                                            testTag = "market_city_map",
+                                        )
+                                    }
+                                )
+                            }
+                            composable(
+                                Screen.MarketDetail.route,
+                                arguments = listOf(androidx.navigation.navArgument("listingId") { type = androidx.navigation.NavType.StringType })
+                            ) { entry ->
+                                com.example.ui.screens.market.MarketDetailScreen(
+                                    listingId = entry.arguments?.getString("listingId").orEmpty(),
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                    onOffers = { navController.navigate(Screen.MarketOffers.route) },
+                                    onApplications = { navController.navigate(Screen.MarketApplications.route) },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    mapSlot = { lat, lng ->
+                                        val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
+                                        val mapProvider = com.example.data.maps.rememberMapProviderState(repository)
+                                        com.example.ui.components.map.SndmartMap(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            state = mapState,
+                                            mapProviderState = mapProvider,
+                                            markers = listOf(com.example.ui.components.map.SndmartMarker(id = "item", position = com.example.ui.components.map.GeoLatLng(lat, lng), title = "Around here")),
+                                            testTag = "market_detail_map",
+                                        )
+                                    }
+                                )
+                            }
+                            composable(Screen.MarketSell.route) {
+                                com.example.ui.screens.market.MarketSellScreen(
+                                    onTab = goMarketTab,
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onPost = { navController.navigate(Screen.MarketPost.route) },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+                            composable(Screen.MarketPost.route) {
+                                com.example.ui.screens.market.MarketPostScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onPosted = { navController.popBackStack() },
+                                    pinSlot = { lat, lng, onPick ->
+                                        val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
+                                        val mapProvider = com.example.data.maps.rememberMapProviderState(repository)
+                                        com.example.ui.components.map.SndmartMap(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            state = mapState,
+                                            mapProviderState = mapProvider,
+                                            markers = listOf(com.example.ui.components.map.SndmartMarker(
+                                                id = "pin", position = com.example.ui.components.map.GeoLatLng(lat, lng), title = "The item is here", draggable = true,
+                                                onDragEnd = { onPick(it.lat, it.lng) },
+                                            )),
+                                            onMapClick = { onPick(it.lat, it.lng) },
+                                            myLocationEnabled = true,
+                                            testTag = "market_pin_map",
+                                        )
+                                    }
+                                )
+                            }
+                            composable(Screen.MarketOffers.route) {
+                                com.example.ui.screens.market.MarketOffersScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                    onTab = goMarketTab,
+                                )
+                            }
+                            composable(Screen.MarketApplications.route) {
+                                com.example.ui.screens.market.MarketOffersScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                    startTab = 1,
+                                    onTab = goMarketTab,
                                 )
                             }
 
@@ -989,6 +1197,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                         navController.navigate(Screen.Home.route) { popUpTo(Screen.Stores.route) { inclusive = true } }
                                     },
                                     onOpenHelper = { navController.navigate(Screen.Helper.route) },
+                                    onOpenMarket = { navController.navigate(Screen.Market.route) },
                                     onOpenAddresses = { navController.navigate(Screen.AddressBook.route) },
                                     onNotAvailable = {
                                         navController.navigate(Screen.Home.route) { popUpTo(Screen.Stores.route) { inclusive = true } }
@@ -1291,6 +1500,11 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
         intent.getStringExtra("open_screen")?.takeIf { it.isNotBlank() }?.let { name ->
             intent.removeExtra("open_screen")
             pendingOpenScreen.value = name
+            return
+        }
+        intent.data?.let { uri -> com.example.ui.screens.market.MarketLink.parse(uri.scheme, uri.host, uri.pathSegments.orEmpty()) }?.let { link ->
+            pendingMarketLink.value = link
+            intent.data = null // a screen rotation must not open it again
             return
         }
         val orderIdFromExtra = intent.getStringExtra("order_id")

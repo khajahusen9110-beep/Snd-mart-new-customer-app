@@ -147,6 +147,16 @@ interface SupabaseApi {
         @Query("offset") offset: Int? = null
     ): Response<List<Product>>
 
+    // First items of many hotels in one request (hotel cards): products.limit applies to each vendor.
+    @GET("rest/v1/vendors")
+    suspend fun getVendorsTopProducts(
+        @Query("id") idFilter: String,
+        @Query("select") select: String = "id,products(id,vendor_id,name,image_url,price,is_featured,is_available,created_at)",
+        @Query("products.is_active") productsActive: String = "eq.true",
+        @Query("products.order") productsOrder: String = "is_featured.desc,created_at.desc",
+        @Query("products.limit") productsLimit: Int = 7
+    ): Response<List<VendorTopProducts>>
+
     // Featured grocery products (admin-starred), for the home "Featured Products" row.
     @GET("rest/v1/products")
     suspend fun getFeaturedGroceryProducts(
@@ -207,9 +217,12 @@ interface SupabaseApi {
         @Body item: CartItem
     ): Response<List<CartItem>>
 
+    // Moshi leaves out null fields, so cart rows can have different keys (one with a size, one
+    // without); PostgREST rejects such a bulk insert with HTTP 400 unless the columns are named.
     @POST("rest/v1/cart_items")
     suspend fun insertCartItemsBulk(
-        @Body items: List<CartItem>
+        @Body items: List<CartItem>,
+        @Query("columns") columns: String = "user_id,product_id,variant_id,vendor_id,city_id,quantity,custom_note,custom_photo_path,quote_id,quote_price"
     ): Response<ResponseBody>
 
     @Headers("Prefer: return=representation")
@@ -413,6 +426,18 @@ interface SupabaseApi {
     suspend fun getFoodHomeMeta(
         @Body body: Map<String, @JvmSuppressWildcards Any>
     ): Response<FoodHomeMeta>
+
+    // One dish photo per price tier, for the three budget cards on the Food home.
+    @POST("rest/v1/rpc/get_tier_photos")
+    suspend fun getTierPhotos(
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): Response<List<TierPhotoRow>>
+
+    // Today's Discounts: hotel dishes with a big discount, best first, at most 3 per hotel.
+    @POST("rest/v1/rpc/get_todays_discounts")
+    suspend fun getTodaysDiscounts(
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): Response<List<TodayDiscountRow>>
 
     // Hotel dishes priced ₹99 or under across the city, for the "99 Store" row.
     @POST("rest/v1/rpc/get_budget_food_products")
@@ -820,6 +845,14 @@ interface SupabaseApi {
         @Body body: Map<String, @JvmSuppressWildcards Any>
     ): Response<ResponseBody>
 
+    /** Several events in ONE request; `columns` lets rows leave out keys (missing = null). */
+    @Headers("Prefer: return=minimal")
+    @POST("rest/v1/analytics_events")
+    suspend fun insertAnalyticsEvents(
+        @Query("columns") columns: String,
+        @Body body: List<Map<String, @JvmSuppressWildcards Any>>
+    ): Response<ResponseBody>
+
     // --- STORES ---
 
     // Stores (local shops next to Food); additive.
@@ -891,6 +924,10 @@ interface SupabaseApi {
     @POST("functions/v1/helper-payment")
     suspend fun helperPayment(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
+    // Marketplace payments: kind unlock (buyer, to see the seller's number) or boost (seller, feature a post): create | verify | sync
+    @POST("functions/v1/market-payment")
+    suspend fun marketPayment(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     // The customer's reference photos for a booking (private bucket, own folder only)
     @POST("storage/v1/object/helper-task-photos/{path}")
     suspend fun uploadHelperPhoto(
@@ -902,5 +939,27 @@ interface SupabaseApi {
     suspend fun helperSignPhoto(
         @Path("path", encoded = true) path: String,
         @Body body: Map<String, @JvmSuppressWildcards Any?>
+    ): Response<ResponseBody>
+
+    // --- MARKETPLACE (generic, JSON handled in MarketRepository) ---
+
+    @POST("rest/v1/rpc/{fn}")
+    suspend fun mpRpc(@Path("fn") fn: String, @Body body: okhttp3.RequestBody): Response<ResponseBody>
+
+    @GET("rest/v1/{table}")
+    suspend fun mpGet(@Path("table") table: String, @QueryMap(encoded = true) query: Map<String, String>): Response<ResponseBody>
+
+    // Marketplace AI helper (translate, scam check)
+    @POST("functions/v1/market-ai")
+    suspend fun marketAi(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
+    @DELETE("rest/v1/{table}")
+    suspend fun mpDelete(@Path("table") table: String, @QueryMap(encoded = true) query: Map<String, String>): Response<ResponseBody>
+
+    @POST("rest/v1/{table}")
+    suspend fun mpInsert(
+        @Path("table") table: String,
+        @Header("Prefer") prefer: String,
+        @Body body: okhttp3.RequestBody
     ): Response<ResponseBody>
 }

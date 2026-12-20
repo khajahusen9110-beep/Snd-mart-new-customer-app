@@ -90,6 +90,7 @@ fun HomeScreen(
     onProceedToCheckout: (isHotel: Boolean) -> Unit = {},
     onNavigateToWallet: (() -> Unit)? = null,
     onNavigateToHelper: (() -> Unit)? = null,
+    onNavigateToMarket: (() -> Unit)? = null,
     onNavigateToStores: (() -> Unit)? = null,
     onNavigateToOrder: ((String) -> Unit)? = null,
     onNavigateToHelp: () -> Unit = {},
@@ -998,17 +999,25 @@ fun HomeScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
+            // In Food, the tabs slide away once the list is scrolled, so the list gets the whole screen (they come back at the top).
+            val tabsHidden by remember {
+                derivedStateOf { browsingMode == BrowsingMode.HOTELS && (hotelsListState.firstVisibleItemIndex > 0 || hotelsListState.firstVisibleItemScrollOffset > 160) }
+            }
+            AnimatedVisibility(visible = !tabsHidden) {
             HomeModeTabs(
                 foodSelected = browsingMode == BrowsingMode.HOTELS,
-                groceryTitle = "Grocery",
-                grocerySub = "Daily Needs",
+                groceryTitle = "Stores",
+                grocerySub = "Local shops",
                 groceryEnabled = serviceMode != "food_only",
                 foodEnabled = serviceMode != "grocery_only",
                 helperOn = helperOn,
                 onGrocery = { if (storesOn) onNavigateToStores?.invoke() else browsingMode = BrowsingMode.GROCERY },
                 onFood = { browsingMode = BrowsingMode.HOTELS },
-                onHelper = { onNavigateToHelper?.invoke() }
+                onHelper = { onNavigateToHelper?.invoke() },
+                marketCityId = homeCityId,
+                onMarket = onNavigateToMarket
             )
+            }
             HomePillSearch(
                 value = searchQuery,
                 onChange = { searchQuery = it },
@@ -1952,7 +1961,7 @@ fun MostOrderedFoodRow(
                 val fPromo = promoFor(PromoKind.FOOD)
                 Card(
                     modifier = Modifier
-                        .width(146.dp)
+                        .width(128.dp)
                         .clickable { onOpenHotel(product) },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -1963,7 +1972,7 @@ fun MostOrderedFoodRow(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(104.dp)
+                                .height(90.dp)
                                 .clip(RoundedCornerShape(12.dp))
                         ) {
                             ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
@@ -2874,7 +2883,7 @@ fun HotelCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
+                    .aspectRatio(2f)
             ) {
                 if (topItems.isNotEmpty()) {
                     HotelItemsCarousel(

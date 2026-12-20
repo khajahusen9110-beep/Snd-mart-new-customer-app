@@ -32,9 +32,19 @@ object HelperRepository {
             Result.failure(e)
         }
 
-    /** Null when it cannot be read: treat Quick Helper as off. */
-    suspend fun getConfig(cityId: String): HelperConfig? =
-        call("Could not load Quick Helper", { api.helperGetConfig(mapOf("p_city_id" to cityId)) }) { HelperConfig.from(JSONObject(it)) }.getOrNull()
+    private val configCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, HelperConfig>>()
+
+    /**
+     * Null when it cannot be read: treat Quick Helper as off. Kept for 5 minutes (the home screen
+     * asks every time it is shown); [force] reads it fresh, as the booking screen does.
+     */
+    suspend fun getConfig(cityId: String, force: Boolean = false): HelperConfig? {
+        val hit = configCache[cityId]
+        if (!force && hit != null && System.currentTimeMillis() - hit.first < 5 * 60_000L) return hit.second
+        val cfg = call("Could not load Quick Helper", { api.helperGetConfig(mapOf("p_city_id" to cityId)) }) { HelperConfig.from(JSONObject(it)) }.getOrNull()
+        if (cfg != null) configCache[cityId] = System.currentTimeMillis() to cfg
+        return cfg
+    }
 
     suspend fun create(
         cityId: String, addressId: String, categoryId: String, description: String, photoPaths: List<String>, minutes: Int,
