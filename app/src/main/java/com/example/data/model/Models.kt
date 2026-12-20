@@ -565,6 +565,8 @@ data class Order(
     @Json(name = "cashback_amount") val cashbackAmount: Double? = 0.0,
     @Json(name = "city_id") val cityId: String? = null,
     @Json(name = "delivery_type") val deliveryType: String? = null,
+    // 'vendor' = the shop delivers the order itself (own delivery); otherwise a Sndmart rider
+    @Json(name = "delivery_by") val deliveryBy: String? = null,
     @Json(name = "delivery_distance_km") val deliveryDistanceKm: Double? = null,
     @Json(name = "delivery_option_snapshot") val deliveryOptionSnapshot: Map<String, @JvmSuppressWildcards Any?>? = null,
     @Json(name = "placed_at") val placedAt: String? = null,

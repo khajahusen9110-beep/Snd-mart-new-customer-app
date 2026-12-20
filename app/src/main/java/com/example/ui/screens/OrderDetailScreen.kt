@@ -119,6 +119,7 @@ fun OrderDetailScreen(
     var deliveryAssignment by remember { mutableStateOf<DeliveryAssignment?>(null) }
     var deliveryPartner by remember { mutableStateOf<DeliveryPartner?>(null) }
     var deliveryAddress by remember { mutableStateOf<CustomerAddress?>(null) }
+    var ownDeliveryOtp by remember { mutableStateOf<String?>(null) }
 
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -170,10 +171,14 @@ fun OrderDetailScreen(
                 deliveryAssignment = currentAssignment
                 val pollKey = listOf(
                     fetchedOrder?.status, fetchedOrder?.updatedAt, fetchedOrder?.paymentStatus, fetchedOrder?.totalAmount,
-                    fetchedOrder?.deliveryPartnerId, currentAssignment?.status, currentAssignment?.deliveryPartnerId
+                    fetchedOrder?.deliveryPartnerId, currentAssignment?.status, currentAssignment?.deliveryPartnerId, fetchedOrder?.deliveryBy
                 ).joinToString("|")
                 val changed = !isSilent || !assignRes.isSuccess || pollKey != lastPollKey
                 if (assignRes.isSuccess) lastPollKey = pollKey
+
+                // The shop delivers this order itself: it has no rider, only an OTP for the shop's delivery person
+                ownDeliveryOtp = if (fetchedOrder?.deliveryBy == "vendor" && fetchedOrder.status.lowercase() in setOf("confirmed", "preparing", "ready", "out_for_delivery"))
+                    repository.getOwnDeliveryOtp(orderId) else null
 
                 if (changed && fetchedOrder?.status?.lowercase() == "cancelled") {
                     val cancelRes = repository.getOrderCancellation(orderId)
@@ -381,9 +386,10 @@ fun OrderDetailScreen(
         }
     }
 
+    val isOwnDelivery = order?.deliveryBy == "vendor"
     val isAssignmentAccepted = deliveryAssignment?.isAccepted == true
     val isOrderActive = order != null && listOf("pending", "confirmed", "preparing", "ready", "out_for_delivery").contains(order!!.status.lowercase())
-    val showLiveTracking = isOrderActive && isAssignmentAccepted && deliveryPartner != null
+    val showLiveTracking = isOrderActive && !isOwnDelivery && isAssignmentAccepted && deliveryPartner != null
 
     // Driver location polling: Rule 8: re-fetch the delivery_partners row every 18s ONLY while partner has accepted
     LaunchedEffect(showLiveTracking, deliveryPartner?.id) {
@@ -752,13 +758,49 @@ fun OrderDetailScreen(
                         }
                     }
 
+                    // 1b. Own delivery: the shop brings the order. The customer gives this code to the shop's delivery person.
+                    if (isOwnDelivery && isOrderActive && !ownDeliveryOtp.isNullOrBlank()) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().testTag("own_delivery_otp_card"),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = PastelPeach),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.2f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("DELIVERY OTP", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = NaturalPrimary, letterSpacing = 1.sp)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = ownDeliveryOtp!!,
+                                        fontSize = 34.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 8.sp,
+                                        color = NaturalPrimary
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        "Give this code to the shop's delivery person when you get your order. Do not share it before.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // 2. Delivery Partner / Live Tracking Section
                     // Mandatory Rule:
                     // - If assignment is null OR status == 'assigned' (not yet accepted):
                     //     Show neutral, honest search state: "Finding a delivery partner for your order..." (no name, no map, no ETA, no LIVE badge).
                     // - If assignment status is 'accepted', 'picked_up', or 'out_for_delivery':
                     //     Show the full Live Delivery Tracking section (driver name/phone/vehicle, live map, ETA countdown).
-                    if (isOrderActive) {
+                    if (isOrderActive && isOwnDelivery) {
+                        item { OwnDeliveryInfoCard() }
+                    } else if (isOrderActive) {
                         item {
                             if (isAssignmentAccepted) {
                                 if (deliveryPartner == null) {
@@ -1105,25 +1147,27 @@ fun OrderDetailScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    Text("Delivery Partner Rating", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        (1..5).forEach { star ->
-                            Icon(
-                                imageVector = if (star <= partnerRating) Icons.Default.Star else Icons.Outlined.StarBorder,
-                                contentDescription = "$star stars",
-                                tint = AmberAccent,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clickable { partnerRating = star }
-                            )
+                    if (!isOwnDelivery) {
+                        Text("Delivery Partner Rating", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (1..5).forEach { star ->
+                                Icon(
+                                    imageVector = if (star <= partnerRating) Icons.Default.Star else Icons.Outlined.StarBorder,
+                                    contentDescription = "$star stars",
+                                    tint = AmberAccent,
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clickable { partnerRating = star }
+                                )
+                            }
                         }
+                        OutlinedTextField(
+                            value = partnerComment,
+                            onValueChange = { partnerComment = it },
+                            label = { Text("Delivery Feedback") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
-                    OutlinedTextField(
-                        value = partnerComment,
-                        onValueChange = { partnerComment = it },
-                        label = { Text("Delivery Feedback") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             },
             confirmButton = {
@@ -1464,6 +1508,41 @@ fun LiveEtaCountdownBanner(
                         color = SuccessGreen
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Own delivery: the shop brings the order itself, so there is no rider to find or track. */
+@Composable
+fun OwnDeliveryInfoCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("own_delivery_info_card"),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(46.dp).background(NaturalPrimary.copy(alpha = 0.1f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.TwoWheeler, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(22.dp))
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "The shop will deliver your order",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "The shop's own delivery person will bring it to you. Keep the delivery OTP ready.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
             }
         }
     }

@@ -4235,6 +4235,15 @@ class SndmartRepository(
         }
     }
 
+    /** The OTP of an order the shop delivers itself. null when it is not shown (not an own-delivery order, wrong status) or on any problem. */
+    suspend fun getOwnDeliveryOtp(orderId: String): String? = try {
+        val res = api.customerOwnDeliveryOtp(mapOf("p_order_id" to orderId))
+        if (res.isSuccessful) {
+            val o = JSONObject(res.body()?.string() ?: "{}")
+            if (o.isNull("otp")) null else o.optString("otp").takeIf { it.isNotBlank() }
+        } else null
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+
     suspend fun getDeliveryPartner(partnerId: String, orderId: String? = null): Result<DeliveryPartner?> {
         // The rider comes without a phone number: first the order-based call, then the table (explicit columns, no phone)
         if (!orderId.isNullOrBlank()) {
