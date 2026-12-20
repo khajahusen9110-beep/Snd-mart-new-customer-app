@@ -419,23 +419,52 @@ fun OrderDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (order != null) {
-                // Rate Order Button (delivered + no review submitted yet for this order)
+                // Delivered: "Reorder" (puts the same items back in the cart, skipping what is no longer available)
+                // and "Rate Order" while no review has been given for this order
                 val hasReviewed = reviewSubmitted || reviewedOrderIds.contains(orderId)
-                if (order!!.status.lowercase() == "delivered" && !hasReviewed) {
+                val delivered = order!!.status.lowercase() == "delivered"
+                var reordering by remember { mutableStateOf(false) }
+                if (delivered && (orderItems.isNotEmpty() || !hasReviewed)) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shadowElevation = 8.dp,
                         color = MaterialTheme.colorScheme.surface
                     ) {
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp)
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Button(
+                            if (orderItems.isNotEmpty() && cityId != null) OutlinedButton(
+                                onClick = {
+                                    if (!reordering) {
+                                        reordering = true
+                                        coroutineScope.launch {
+                                            val r = repository.reorder(orderItems, cityId)
+                                            reordering = false
+                                            if (r.isSuccess) {
+                                                com.example.util.StoreFeedback.add()
+                                                onNavigateToCart()
+                                                snackbarHostState.showSnackbar(r.getOrNull().orEmpty().ifBlank { "Items added to your cart" })
+                                            } else {
+                                                com.example.util.StoreFeedback.error()
+                                                snackbarHostState.showSnackbar("Could not reorder. Please try again.")
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp).testTag("reorder_button"),
+                                shape = RoundedCornerShape(24.dp)
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (reordering) "Adding..." else "Reorder", fontWeight = FontWeight.Bold)
+                            }
+                            if (!hasReviewed) Button(
                                 onClick = { showReviewDialog = true },
                                 modifier = Modifier
-                                    .fillMaxWidth()
+                                    .weight(1f)
                                     .height(48.dp)
                                     .testTag("rate_order_button"),
                                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),

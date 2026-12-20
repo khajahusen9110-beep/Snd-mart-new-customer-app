@@ -196,6 +196,26 @@ object StoresRepository {
 
     fun rememberStore(vendorId: String) { storeVendors[vendorId] = true }
 
+    // ---------- Stores v2 ----------
+    /** Product ids the customer asked to hear about when back in stock; empty on any problem. */
+    suspend fun myStockAlerts(): Set<String> =
+        call("Alerts", { api.storeMyStockAlerts() }) { raw -> JSONArray(raw).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } }.getOrDefault(emptySet())
+
+    suspend fun setStockAlert(productId: String, on: Boolean): Result<Unit> =
+        call("Could not save", { api.storeNotifyMe(mapOf("p_product_id" to productId, "p_on" to on)) }) { }
+
+    /** Items from the customer's own delivered shop orders that are still on sale; empty on any problem. */
+    suspend fun buyAgain(): List<StoreQuickItem> =
+        call("Buy again", { api.storeBuyAgain(mapOf("p_limit" to 12)) }) { StoreQuickItem.listFrom(JSONArray(it)) }.getOrDefault(emptyList())
+
+    /** What people in the city order most from shops; empty on any problem. */
+    suspend fun trending(cityId: String): List<String> =
+        call("Trending", { api.storesTrending(mapOf("p_city_id" to cityId, "p_limit" to 8)) }) { raw -> JSONArray(raw).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())
+
+    /** "under_99" or "deals" from open shops in range; empty on any problem. */
+    suspend fun shelf(cityId: String, kind: String, loc: StoreLoc?): List<StoreQuickItem> =
+        call("Shelf", { api.storesShelf(buildMap { put("p_city_id", cityId); put("p_kind", kind); put("p_limit", 16); putAll(locArgs(loc)) }) }) { StoreQuickItem.listFrom(JSONArray(it)) }.getOrDefault(emptyList())
+
     /** The default saved address with a map pin, or any address with one; null = the list is not ranked by distance. */
     suspend fun customerLocation(repository: SndmartRepository): StoreLoc? {
         val uid = repository.sessionManager.getUserId()

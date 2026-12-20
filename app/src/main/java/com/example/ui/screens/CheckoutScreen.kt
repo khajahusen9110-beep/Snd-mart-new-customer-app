@@ -102,6 +102,8 @@ fun CheckoutScreen(
     var isStore by remember { mutableStateOf(false) }
     var storeCfg by remember { mutableStateOf<com.example.data.model.StoreDeliveryCfg?>(null) }
     var storeChoice by remember { mutableStateOf(com.example.data.model.StoreDeliveryChoice(false, null)) }
+    // Shops: what to do when an item is not available (sent to the shop at the top of the order note)
+    var missingChoice by remember { mutableStateOf(com.example.data.model.MissingItemChoice.CALL) }
     var storeLeadHours by remember { mutableIntStateOf(0) }
     val storeVendorId = if (isHotel) (repository.hotelCart.value.firstOrNull()?.vendorId ?: freshItems.firstOrNull { !it.product.vendorId.isNullOrBlank() }?.product?.vendorId) else null
     LaunchedEffect(isHotel, storeVendorId, effectiveCityId) {
@@ -783,7 +785,7 @@ fun CheckoutScreen(
                                     paymentMethod = selectedPaymentMethod,
                                     coupon = appliedCoupon,
                                     useWallet = walletApplied > 0.0,
-                                    cookingInstructions = cookingInstructions,
+                                    cookingInstructions = if (isStore) com.example.data.model.noteWithMissingChoice(cookingInstructions.take(400), missingChoice).orEmpty() else cookingInstructions,
                                     deliveryInstructions = deliveryInstructions,
                                     storeDelivery = if (isStore) storeChoice else null
                                 )
@@ -1142,6 +1144,7 @@ fun CheckoutScreen(
                         onChange = { storeChoice = it }
                     )
                 }
+                item { MissingItemChoiceCard(missingChoice, onChange = { missingChoice = it }) }
             }
             item {
                 if (!isStore) Card(
