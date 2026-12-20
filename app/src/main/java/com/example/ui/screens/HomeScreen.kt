@@ -67,6 +67,7 @@ import com.example.util.isVendorWithinOperatingHours
 import com.example.util.isWithinAnySlot
 import com.example.util.pickRotatingFoodCategories
 import com.example.util.vendorIdsForCategoryName
+import com.example.util.vegOnly
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -291,6 +292,8 @@ fun HomeScreen(
     // Price tier chosen from the "Restaurants for every budget" cards (null = all hotels).
     var selectedTierKey by rememberSaveable(homeCityId) { mutableStateOf<String?>(null) }
     val tierUi = rememberFoodTierUi(repository, homeCityId, selectedTierKey, searchQuery.isBlank())
+    // Food listing chips (Veg mode, Sort, Rating 4.0+, Open now, Nearby, Favourites), ratings and distances.
+    val foodListing = rememberFoodListingState(repository, homeCityId, if (tierUi.open) tierUi.hotels else hotels)
     // Back leaves a chosen price tier or dish category and returns to the food home (registered after
     // the groceries handler above, so it wins while a filter is open).
     BackHandler(enabled = browsingMode == BrowsingMode.HOTELS && (tierUi.open || !selectedFoodCategoryName.isNullOrEmpty())) {
@@ -1347,7 +1350,10 @@ fun HomeScreen(
                         hotels.filter { it.id in matchingVendorIds }
                     } ?: hotels
 
-                    if (filteredHotels.isEmpty() && dishResults.isEmpty() && !isDishResultsLoading) {
+                    // Veg mode hides dishes not marked veg in the dish search and the dish rows.
+                    val vegOn = foodListing.vegMode
+                    val shownDishes = dishResults.vegOnly(vegOn)
+                    if (filteredHotels.isEmpty() && shownDishes.isEmpty() && !isDishResultsLoading) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -1370,7 +1376,7 @@ fun HomeScreen(
                         ) {
                             // Food search: matching dishes shown directly, each with a quick Add.
                             if (searchQuery.isNotBlank()) {
-                                if (isDishResultsLoading && dishResults.isEmpty()) {
+                                if (isDishResultsLoading && shownDishes.isEmpty()) {
                                     item(key = "dish_results_loading") {
                                         Box(
                                             modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
@@ -1383,7 +1389,7 @@ fun HomeScreen(
                                             )
                                         }
                                     }
-                                } else if (dishResults.isNotEmpty()) {
+                                } else if (shownDishes.isNotEmpty()) {
                                     item(key = "dish_results_header") {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -1413,7 +1419,7 @@ fun HomeScreen(
                                             )
                                         }
                                     }
-                                    items(dishResults, key = { "dish_${it.id}" }) { dish ->
+                                    items(shownDishes, key = { "dish_${it.id}" }) { dish ->
                                         val qty = hotelCart.find { it.productId == dish.id }?.quantity ?: 0
                                         SearchDishCard(
                                             product = dish,
@@ -1443,7 +1449,7 @@ fun HomeScreen(
                                             HotelSectionHeader(title = "Restaurants")
                                         }
                                     }
-                                } else if (foodVeg != "all" || foodBudgetOnly || foodRatingOnly || foodOffersOnly) {
+                                } else if (vegOn || foodVeg != "all" || foodBudgetOnly || foodRatingOnly || foodOffersOnly) {
                                     item(key = "dish_results_empty_filtered") {
                                         Text(
                                             "No dishes match these filters — try loosening them.",
@@ -1494,8 +1500,18 @@ fun HomeScreen(
                                     }
                                 }
                             }
-                            // The "What's on your mind?" dish-category grid was removed from the food home.
                             bannerBlock()
+
+                            // "What's on your mind?" dish circles: tapping one shows the restaurants that serve it.
+                            if (searchQuery.isBlank() && !tierUi.open && displayedFoodCategories.isNotEmpty()) {
+                                item(key = "food_mind_categories") {
+                                    FoodMindCategories(
+                                        categories = displayedFoodCategories,
+                                        selectedName = selectedFoodCategoryName,
+                                        onSelect = { name -> selectedFoodCategoryName = name }
+                                    )
+                                }
+                            }
 
                             // Restaurants by budget -> Top Hotels; once a tier is chosen, a Luxury/Medium/Low switcher instead.
                             foodTierSection(
@@ -1510,7 +1526,8 @@ fun HomeScreen(
                                         coroutineScope.launch { hotelsListState.scrollToItem(0) }
                                     }
                                 },
-                                onOpenHotel = { v -> onNavigateToHotelMenu(v.id, v.name) }
+                                onOpenHotel = { v -> onNavigateToHotelMenu(v.id, v.name) },
+                                listing = foodListing
                             )
 
                             selectedFoodCategoryName?.let { name ->
@@ -1528,10 +1545,10 @@ fun HomeScreen(
                                 }
                             }
 
-                            if (searchQuery.isBlank() && !tierUi.open && homeSections.recentlyViewed && recentFood.isNotEmpty()) {
+                            if (searchQuery.isBlank() && !tierUi.open && homeSections.recentlyViewed && recentFood.vegOnly(vegOn).isNotEmpty()) {
                                 item(key = "food_recently_viewed") {
                                     MostOrderedFoodRow(
-                                        products = recentFood,
+                                        products = recentFood.vegOnly(vegOn),
                                         title = "👀 Recently Viewed",
                                         onOpenHotel = { prod ->
                                             onNavigateToHotelMenu(prod.vendorId ?: "", prod.soldVendorName ?: "Hotel")
@@ -1540,10 +1557,10 @@ fun HomeScreen(
                                 }
                             }
 
-                            if (searchQuery.isBlank() && !tierUi.open && homeSections.mostSelling && topFood.isNotEmpty()) {
+                            if (searchQuery.isBlank() && !tierUi.open && homeSections.mostSelling && topFood.vegOnly(vegOn).isNotEmpty()) {
                                 item(key = "food_most_ordered") {
                                     MostOrderedFoodRow(
-                                        products = topFood,
+                                        products = topFood.vegOnly(vegOn),
                                         onOpenHotel = { prod ->
                                             onNavigateToHotelMenu(prod.vendorId ?: "", prod.soldVendorName ?: "Hotel")
                                         }
@@ -1551,10 +1568,10 @@ fun HomeScreen(
                                 }
                             }
 
-                            if (searchQuery.isBlank() && !tierUi.open && budgetFood.isNotEmpty()) {
+                            if (searchQuery.isBlank() && !tierUi.open && budgetFood.vegOnly(vegOn).isNotEmpty()) {
                                 item(key = "food_99_store") {
                                     MostOrderedFoodRow(
-                                        products = budgetFood,
+                                        products = budgetFood.vegOnly(vegOn),
                                         title = "💸 99 Store",
                                         onOpenHotel = { prod ->
                                             onNavigateToHotelMenu(prod.vendorId ?: "", prod.soldVendorName ?: "Hotel")
@@ -1563,30 +1580,20 @@ fun HomeScreen(
                                 }
                             }
 
-                            // 4 sections, in this order: Featured+Open, Open, Featured+Closed,
-                            // Closed. filteredHotels is already sorted by Vendor.sortTier (see
-                            // HotelComparator), so grouping by tier preserves that order and the
-                            // alphabetical order within each tier.
                             if (tierUi.open) {
                                 item(key = "tier_heading") { HotelSectionHeader(title = tierUi.heading) }
                             }
-                            HotelListSections.forEach { section ->
-                                val sectionHotels = filteredHotels.filter { it.sortTier == section.tier }
-                                if (sectionHotels.isNotEmpty()) {
-                                    item(key = "hotel_section_${section.tier}") {
-                                        HotelSectionHeader(title = section.title)
-                                    }
-                                    items(sectionHotels, key = { it.id }) { hotel ->
-                                        HotelCard(
-                                            vendor = hotel,
-                                            repository = repository,
-                                            onClick = {
-                                                onNavigateToHotelMenu(hotel.id, hotel.name)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
+                            // Sticky filter chips, then the restaurant cards (grouped Featured+Open, Open,
+                            // Featured+Closed, Closed while no chip is on; one sorted list once one is).
+                            restaurantListing(
+                                hotels = filteredHotels,
+                                state = foodListing,
+                                repository = repository,
+                                city = selectedCity,
+                                offerText = homeExtras.coupon?.let { couponHeadline(it) },
+                                showFilterBar = true,
+                                onOpen = { v -> onNavigateToHotelMenu(v.id, v.name) }
+                            )
 
                             if (hasMoreHotels && !tierUi.open) {
                                 item {
@@ -2728,15 +2735,6 @@ fun GroceryVariantPickerSheet(
     }
 }
 
-private data class HotelListSection(val tier: Int, val title: String)
-
-// Order matches Vendor.sortTier exactly: Featured+Open, Open, Featured+Closed, Closed.
-private val HotelListSections = listOf(
-    HotelListSection(0, "Featured Hotels – Open Now"),
-    HotelListSection(1, "Open Hotels"),
-    HotelListSection(2, "Featured Hotels – Closed"),
-    HotelListSection(3, "Closed Hotels")
-)
 
 @Composable
 private fun HotelSectionHeader(title: String) {
@@ -3153,81 +3151,18 @@ fun CouponPopup(
     val walletUsePercent by androidx.compose.runtime.produceState<Double?>(null, coupon.id) {
         value = if (coupon.isCashback) repository?.getMyWallet()?.getOrNull()?.maxUsePercent else null
     }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            modifier = Modifier
-                .fillMaxWidth(0.88f)
-                .testTag("coupon_popup_dialog")
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Default.LocalOffer,
-                    contentDescription = null,
-                    tint = Color(0xFFEF6C00),
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Special Offer For You!",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = com.example.util.couponTerms(coupon, walletUsePercent),
-                    fontSize = 14.sp,
-                    color = TextSecondary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFFFF3E0),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onCopyCode(coupon.code) }
-                        .testTag("copy_coupon_code_button")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = coupon.code,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp,
-                            letterSpacing = 1.sp,
-                            color = Color(0xFFEF6C00)
-                        )
-                        Icon(
-                            Icons.Default.ContentCopy,
-                            contentDescription = "Copy",
-                            tint = Color(0xFFEF6C00),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("coupon_popup_dismiss_button")
-                ) {
-                    Text("Start Shopping")
-                }
-            }
-        }
-    }
+    // Celebration popup: confetti, chime (only when the phone isn't on silent), the deal in large
+    // type and the code in a ticket with Copy. Same test tags as before.
+    val fullTerms = com.example.util.couponTerms(coupon, walletUsePercent)
+    val headline = com.example.util.couponHeadline(coupon)
+    OfferCelebrationDialog(
+        headline = headline,
+        terms = fullTerms.removePrefix(headline).removePrefix(" · ").ifBlank { "On your next order" },
+        code = coupon.code,
+        onCopyCode = onCopyCode,
+        onDismiss = onDismiss,
+        ctaLabel = "Start ordering"
+    )
 }
 
 @Composable
