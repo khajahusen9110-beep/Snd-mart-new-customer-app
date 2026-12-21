@@ -476,7 +476,21 @@ fun MarketPostScreen(
     var needSelfie by remember { mutableStateOf(true) }
     var needVideo by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) { MarketRepository.categories().onSuccess { cats = it } }
+    // Local work is paid by the day; a voice post from Jobs fills the form (the person checks it before posting)
+    var localIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var voiceDraft by remember { mutableStateOf<VoiceJobDraft?>(null) }
+    LaunchedEffect(Unit) {
+        MarketRepository.categories().onSuccess { cats = it }
+        localIds = MarketRepository.jobTypes().filterValues { it == "local" }.keys
+    }
+    LaunchedEffect(cats) {
+        if (cats.isEmpty() || voiceDraft != null) return@LaunchedEffect
+        VoiceJobDraft.take()?.let { d ->
+            voiceDraft = d
+            cats.firstOrNull { it.id == d.categoryId }?.let { c -> parentId = c.parentId; catId = c.id }
+            title = d.title; desc = d.description; d.price?.let { price = it }
+        }
+    }
     LaunchedEffect(city?.id) {
         city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm; needSelfie = it.requirePlaceSelfie; needVideo = it.requireListingVideo } }
         deviceFix = currentFix(context)
@@ -493,7 +507,8 @@ fun MarketPostScreen(
     LaunchedEffect(catId) {
         values.clear(); fields = emptyList()
         // rent and salary are normally per month; things that are sold have one price
-        period = if (cat != null && !isSale && (isRent || isJob)) "month" else "once"
+        period = if (catId != null && catId in localIds) "day" else if (cat != null && !isSale && (isRent || isJob)) "month" else "once"
+        voiceDraft?.takeIf { it.categoryId != null && it.categoryId == catId }?.let { d -> period = d.period; values.putAll(d.values) }
         catId?.let { id -> MarketRepository.fields(id).onSuccess { fields = it } }
     }
     val pinAt = pin ?: deviceFix?.let { it.lat to it.lng }
