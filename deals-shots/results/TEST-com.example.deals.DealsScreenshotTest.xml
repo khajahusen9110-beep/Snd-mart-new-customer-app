@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.deals.DealsScreenshotTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-21T03:17:35.042Z" hostname="runnervmee2he" time="9.21">
+  <properties/>
+  <testcase name="c_category_list" classname="com.example.deals.DealsScreenshotTest" time="7.387"/>
+  <testcase name="e_detail_product" classname="com.example.deals.DealsScreenshotTest" time="0.394"/>
+  <testcase name="d_detail_coupon" classname="com.example.deals.DealsScreenshotTest" time="0.37"/>
+  <testcase name="b_home_shelves" classname="com.example.deals.DealsScreenshotTest" time="0.532"/>
+  <testcase name="a_home_top" classname="com.example.deals.DealsScreenshotTest" time="0.448"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
