@@ -95,7 +95,9 @@ fun HomeScreen(
     onNavigateToStores: (() -> Unit)? = null,
     onNavigateToOrder: ((String) -> Unit)? = null,
     onNavigateToHelp: () -> Unit = {},
-    onNavigateToReferEarn: () -> Unit = {}
+    onNavigateToReferEarn: () -> Unit = {},
+    /** Opened from a tile on the all-in-one home: only this section, no Grocery/Food/Market/Deals tabs; back goes home. */
+    onExitSection: (() -> Unit)? = null
 ) {
     // One null-safe read of the city id, reused everywhere below (dozens of repeated safe calls made the
     // Kotlin compiler run out of memory on this very large function).
@@ -190,7 +192,7 @@ fun HomeScreen(
 
     // Intercept back navigation when on the Hotels tab to return to the Home screen (Grocery view)
     // — only when Grocery is actually available in this city.
-    BackHandler(enabled = browsingMode == BrowsingMode.HOTELS && serviceMode != "food_only") {
+    BackHandler(enabled = browsingMode == BrowsingMode.HOTELS && serviceMode != "food_only" && onExitSection == null) {
         browsingMode = BrowsingMode.GROCERY
     }
 
@@ -956,13 +958,14 @@ fun HomeScreen(
                 onBell = { onNavigateToNotifications?.invoke() },
                 onWhatsApp = { openSupportWhatsApp(homeContext) },
                 leading = if (browsingMode == BrowsingMode.HOTELS &&
-                    (serviceMode != "food_only" || tierUi.open || !selectedFoodCategoryName.isNullOrEmpty())
+                    (onExitSection != null || serviceMode != "food_only" || tierUi.open || !selectedFoodCategoryName.isNullOrEmpty())
                 ) {
                     {
                         IconButton(
                             onClick = {
                                 if (tierUi.open) selectedTierKey = null
                                 else if (!selectedFoodCategoryName.isNullOrEmpty()) selectedFoodCategoryName = null
+                                else if (onExitSection != null) onExitSection()
                                 else browsingMode = BrowsingMode.GROCERY
                             },
                             modifier = Modifier.size(42.dp).testTag("hotels_back_button")
@@ -1004,7 +1007,7 @@ fun HomeScreen(
             val tabsHidden by remember {
                 derivedStateOf { browsingMode == BrowsingMode.HOTELS && (hotelsListState.firstVisibleItemIndex > 0 || hotelsListState.firstVisibleItemScrollOffset > 160) }
             }
-            AnimatedVisibility(visible = !tabsHidden) {
+            AnimatedVisibility(visible = !tabsHidden && onExitSection == null) {
             HomeModeTabs(
                 foodSelected = browsingMode == BrowsingMode.HOTELS,
                 groceryTitle = "Stores",
