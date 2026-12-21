@@ -78,6 +78,11 @@ data class VoiceJobDraft(
     }
 }
 
+/** Sample data for screenshots and tests. */
+data class JobsSample(
+    val cats: List<MarketCategory>, val jobTypes: Map<String, String>, val listings: List<MarketListing>, val govt: List<GovtJob>,
+)
+
 private val GOVT_SCOPES = listOf(
     null to "All", "karnataka" to "Karnataka", "central" to "Central", "railway" to "Railway", "police" to "Police",
     "bank" to "Bank", "teacher" to "Teacher", "defence" to "Defence",
@@ -93,6 +98,9 @@ fun JobsScreen(
     onPostWork: () -> Unit,
     onRequireLogin: () -> Unit,
     onReport: () -> Unit = {},
+    /** For tests and screenshots: show these instead of loading (null = load from the server). */
+    sample: JobsSample? = null,
+    startTab: JobsTab? = null,
 ) = MarketTheme {
     val city by sessionManager.selectedCity.collectAsState()
     val userId by sessionManager.userId.collectAsState()
@@ -101,7 +109,7 @@ fun JobsScreen(
     val snackbar = remember { SnackbarHostState() }
     val haptics = rememberHaptics()
 
-    var tab by remember { mutableStateOf(JobsRequest.take() ?: JobsTab.Local) }
+    var tab by remember { mutableStateOf(startTab ?: JobsRequest.take() ?: JobsTab.Local) }
     var cats by remember { mutableStateOf<List<MarketCategory>>(emptyList()) }
     var jobTypes by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var listings by remember { mutableStateOf<List<MarketListing>>(emptyList()) }
@@ -118,6 +126,7 @@ fun JobsScreen(
     var calling by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        if (sample != null) { cats = sample.cats; jobTypes = sample.jobTypes; return@LaunchedEffect }
         MarketRepository.categories().onSuccess { cats = it }
         jobTypes = MarketRepository.jobTypes()
         if (fix == null) fix = currentFix(context)
@@ -128,6 +137,7 @@ fun JobsScreen(
     val privateCats = jobCats.filter { jobTypes[it.id] != "local" }
 
     LaunchedEffect(city?.id, tab, govtScope, jobsParent?.id, subCat, reload, fix) {
+        if (sample != null) { listings = sample.listings; govt = sample.govt.filter { govtScope == null || it.scope == govtScope }; loading = false; return@LaunchedEffect }
         val id = city?.id ?: return@LaunchedEffect
         loading = true; error = null
         if (tab == JobsTab.Government) {
@@ -410,7 +420,7 @@ internal fun isOfficialLink(url: String): Boolean {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GovtJobSheet(g: GovtJob, onDismiss: () -> Unit, onReport: () -> Unit) {
+internal fun GovtJobSheet(g: GovtJob, onDismiss: () -> Unit, onReport: () -> Unit) {
     val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Mk.Canvas) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = MkGutter).padding(bottom = 32.dp)) {
@@ -486,9 +496,9 @@ private val LANGS = listOf("kn-IN" to "ಕನ್ನಡ", "hi-IN" to "हिं�
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun VoicePostSheet(localCats: List<MarketCategory>, onDismiss: () -> Unit, onTypeInstead: () -> Unit, onUse: (VoiceJobDraft) -> Unit) {
+internal fun VoicePostSheet(localCats: List<MarketCategory>, onDismiss: () -> Unit, onTypeInstead: () -> Unit, onUse: (VoiceJobDraft) -> Unit, startHeard: String? = null) {
     var lang by remember { mutableStateOf("kn-IN") }
-    var heard by remember { mutableStateOf<String?>(null) }
+    var heard by remember { mutableStateOf(startHeard) }
     var failed by remember { mutableStateOf<String?>(null) }
     val draft = remember(heard, localCats) { heard?.let { parseVoiceJob(it, localCats) } }
     val listen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -555,14 +565,19 @@ internal fun parseVoiceJob(said: String, localCats: List<MarketCategory>): Voice
     val t = said.lowercase(Locale.ROOT)
     val nums = Regex("""\d{1,5}""").findAll(t).map { it.value.toInt() }.toList()
     val pay = nums.filter { it in 100..5000 }.maxOrNull()
-    val people = nums.firstOrNull { it in 1..60 && it != pay }
-        ?: when {
-            listOf("ibbaru", "ಇಬ್ಬರು", "do log", "दो लोग", "two").any { it in t } -> 2
-            listOf("mooru", "ಮೂವರು", "teen", "तीन", "three").any { it in t } -> 3
-            listOf("naalku", "ನಾಲ್ವರು", "char", "चार", "four").any { it in t } -> 4
-            listOf("aidu", "ಐದು", "paanch", "पांच", "five").any { it in t } -> 5
-            else -> null
-        }
+    // "6 people" / "6 jana" first, then number words ("ibbaru" = 2), then a small number that is not a ward or house number
+    val counted = Regex("""(\d{1,2})\s*(people|persons|workers|jana|ಜನ|log|लोग|kooli|ಕೂಲಿ)""").find(t)?.groupValues?.get(1)?.toInt()
+    val word = when {
+        listOf("ibbaru", "ಇಬ್ಬರು", "do log", "दो लोग", "two").any { it in t } -> 2
+        listOf("mooru", "ಮೂವರು", "teen", "तीन", "three").any { it in t } -> 3
+        listOf("naalku", "ನಾಲ್ವರು", "char", "चार", "four").any { it in t } -> 4
+        listOf("aidu", "ಐದು", "paanch", "पांच", "five").any { it in t } -> 5
+        else -> null
+    }
+    val loose = Regex("""(ward|no\.?|#|ವಾರ್ಡ್|वार्ड)?\s*(\d{1,2})(?!\d)""").findAll(t)
+        .firstOrNull { m -> m.groupValues[1].isEmpty() && m.groupValues[2].toInt() in 1..60 && m.groupValues[2].toInt() != pay }
+        ?.groupValues?.get(2)?.toInt()
+    val people = counted ?: word ?: loose
     val whenWord = when {
         listOf("naale", "ನಾಳೆ", "kal", "कल", "tomorrow").any { it in t } -> "Tomorrow"
         listOf("ivattu", "ಇವತ್ತು", "ಇಂದು", "aaj", "आज", "today").any { it in t } -> "Today"
