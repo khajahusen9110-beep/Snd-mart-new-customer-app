@@ -34,7 +34,7 @@ import com.example.data.model.StoreMenu
 import com.example.data.model.StoreRatingSummary
 import com.example.ui.theme.*
 
-private val Brand = Color(0xFF6D3AD9)
+private val Brand = NaturalPrimary
 private val Green = Color(0xFF1A9A49)
 
 /** Wide photo of the shop with the open / closed chip on it (a soft purple block when the shop has no photo). */
@@ -67,9 +67,12 @@ fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
                     Spacer(Modifier.width(10.dp))
                 }
                 Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.Filled.Verified, "Verified shop", tint = Green, modifier = Modifier.size(22.dp))
+                if (m.isVerified) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Filled.Verified, "Verified by SND Mart", tint = Brand, modifier = Modifier.size(22.dp).testTag("store_verified"))
+                }
             }
+            if (m.isVerified) Text("Checked by SND Mart", fontSize = 12.sp, color = Brand, fontWeight = FontWeight.SemiBold)
             if (m.categoryName != null) Text(m.categoryName, fontSize = 14.sp, color = TextSecondary)
             val stars = rating?.takeIf { it.count >= MIN_REVIEWS_FOR_STARS && it.avg != null }
             if (stars != null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -89,7 +92,8 @@ fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
 @Composable
 fun StoreInfoStrip(m: StoreMenu, deliveryFee: Double? = null) {
     val cells = buildList {
-        add(Triple(Icons.Filled.AccessTime, if (m.isOpen) "Open now" else "Closed now", if (m.isOpen) "Taking orders" else "Back soon"))
+        val opens = if (m.isOpen) null else com.example.data.model.opensLabel(m.open)
+        add(Triple(Icons.Filled.AccessTime, if (m.isOpen) "Open now" else "Closed now", if (m.isOpen) "Taking orders" else opens?.removePrefix("Opens ")?.removePrefix("Usually opens ")?.replaceFirstChar { it.uppercase() } ?: "Opens later"))
         if (m.prepMinutes != null) add(Triple(Icons.Filled.Inventory2, "Packs in", "~${m.prepMinutes} min"))
         add(Triple(Icons.Filled.TwoWheeler, "Delivery", if (deliveryFee != null) "₹${if (deliveryFee % 1.0 == 0.0) "%.0f".format(deliveryFee) else "%.2f".format(deliveryFee)}" else "Available"))
     }
@@ -134,14 +138,16 @@ fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> U
 
 /** Sticky bottom bar: Checkout, once the cart has this shop's items. (No Call button: customers do not call shops; the shop number is not shown.) */
 @Composable
-fun StoreBottomBar(phone: String?, cartCount: Int, cartTotal: Double, onCheckout: () -> Unit) {
-    val ctx = LocalContext.current
+fun StoreBottomBar(cartCount: Int, cartTotal: Double, note: String? = null, onCheckout: () -> Unit) {
     if (cartCount == 0) return
     Surface(shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 10.dp, modifier = Modifier.fillMaxWidth().padding(10.dp)) {
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (cartCount > 0) Surface(shape = RoundedCornerShape(16.dp), color = Brand, modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onCheckout).testTag("store_checkout_bar")) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$cartCount item${if (cartCount > 1) "s" else ""} • ${rupee(cartTotal)}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text("$cartCount item${if (cartCount > 1) "s" else ""} • ${rupee(cartTotal)}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                        if (note != null) Text(note, color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, maxLines = 1)
+                    }
                     Text("Checkout", color = Color.White, fontWeight = FontWeight.ExtraBold)
                     Icon(Icons.Filled.ChevronRight, null, tint = Color.White)
                 }

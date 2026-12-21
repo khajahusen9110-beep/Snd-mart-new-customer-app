@@ -131,12 +131,38 @@ data class PendingReview(val orderId: String, val vendorName: String, val orderN
 const val MIN_REVIEWS_FOR_STARS = 3
 
 /** Rating, review count and the free-delivery note of a shop card; nothing is invented (the server sends none when there is none). */
-data class StoreCardInfo(val storeId: String, val avgRating: Double?, val reviewCount: Int, val freeDelivery: Boolean, val freeOver: Double?, val popular: Boolean = false, val logoUrl: String? = null) {
+data class StoreCardInfo(
+    val storeId: String, val avgRating: Double?, val reviewCount: Int, val freeDelivery: Boolean, val freeOver: Double?, val popular: Boolean = false, val logoUrl: String? = null,
+    /** set by a City Admin after checking the shop (never assumed) */
+    val verified: Boolean = false,
+    /** minutes the shop needs to pack an order */
+    val prepMinutes: Int? = null,
+    /** when a closed shop opens again (null: not known) */
+    val open: StoreOpenInfo = StoreOpenInfo.UNKNOWN,
+    /** up to 4 products with a photo, for the strip on the card */
+    val topProducts: List<StoreThumb> = emptyList()
+) {
     companion object {
         fun mapFrom(a: JSONArray): Map<String, StoreCardInfo> = (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
-            StoreCardInfo(o.getString("store_id"), o.dOrNull("avg_rating"), o.optInt("review_count", 0), o.optBoolean("free_delivery", false), o.dOrNull("free_over"), o.optBoolean("popular", false), o.sOrNull("logo_url"))
+            val tp = o.optJSONArray("top_products") ?: JSONArray()
+            StoreCardInfo(o.getString("store_id"), o.dOrNull("avg_rating"), o.optInt("review_count", 0), o.optBoolean("free_delivery", false), o.dOrNull("free_over"), o.optBoolean("popular", false), o.sOrNull("logo_url"),
+                verified = o.optBoolean("verified", false), prepMinutes = if (o.isNull("prep_minutes")) null else o.optInt("prep_minutes"),
+                open = StoreOpenInfo.from(o),
+                topProducts = (0 until tp.length()).map { k -> tp.getJSONObject(k).let { t -> StoreThumb(t.getString("id"), t.optString("name"), t.sOrNull("image_url"), t.optDouble("price", 0.0)) } })
         }.associateBy { it.storeId }
+    }
+}
+
+/** One small product photo on a shop card. */
+data class StoreThumb(val id: String, val name: String, val imageUrl: String?, val price: Double)
+
+/** Open / closed state from the server: "open", "closed" (with the next opening time when known) or "city_closed". */
+data class StoreOpenInfo(val state: String?, val opensAtIso: String?, val usual: Boolean) {
+    val cityClosed: Boolean get() = state == "city_closed"
+    companion object {
+        val UNKNOWN = StoreOpenInfo(null, null, false)
+        fun from(o: JSONObject) = StoreOpenInfo(o.sOrNull("open_state"), o.sOrNull("opens_at"), o.optBoolean("opens_usual", false))
     }
 }
 
@@ -171,7 +197,8 @@ data class StoreMenuProduct(
     /** Smallest order (default 1) and the extra charge per piece for customising */
     val minOrderQty: Int = 1, val customExtraCharge: Double = 0.0,
     /** The shop quotes the price: the customer asks first */
-    val needsQuote: Boolean = false
+    val needsQuote: Boolean = false,
+    val nameKn: String? = null, val brand: String? = null, val description: String? = null
 ) {
     val discountPercent: Int get() = if (mrp != null && mrp > price && !hasVariants) Math.round(((mrp - price) * 100 / mrp)).toInt() else 0
     val availableVariants: List<StoreVariant> get() = variants.filter { it.isAvailable }
@@ -184,7 +211,10 @@ data class StoreVariant(val id: String, val label: String, val price: Double, va
 
 data class StoreMenu(
     val id: String, val name: String, val bannerUrl: String?, val address: String?, val categoryName: String?, val isOpen: Boolean, val prepMinutes: Int?,
-    val categories: List<Pair<String, String>>, val products: List<StoreMenuProduct>, val phone: String? = null, val logoUrl: String? = null
+    val categories: List<Pair<String, String>>, val products: List<StoreMenuProduct>, val logoUrl: String? = null,
+    /** set by a City Admin after checking the shop */
+    val isVerified: Boolean = false,
+    val open: StoreOpenInfo = StoreOpenInfo.UNKNOWN
 ) {
     companion object {
         fun from(o: JSONObject): StoreMenu {
@@ -192,7 +222,8 @@ data class StoreMenu(
             val cats = o.optJSONArray("categories") ?: JSONArray()
             val prods = o.optJSONArray("products") ?: JSONArray()
             return StoreMenu(
-                id = s.getString("id"), name = s.optString("name"), bannerUrl = s.sOrNull("banner_url"), address = s.sOrNull("address"), phone = s.sOrNull("phone"), logoUrl = s.sOrNull("logo_url"),
+                id = s.getString("id"), name = s.optString("name"), bannerUrl = s.sOrNull("banner_url"), address = s.sOrNull("address"), logoUrl = s.sOrNull("logo_url"),
+                isVerified = s.optBoolean("is_verified", false), open = StoreOpenInfo.from(s),
                 categoryName = s.sOrNull("category_name"), isOpen = s.optBoolean("is_open", false), prepMinutes = if (s.isNull("prep_minutes")) null else s.optInt("prep_minutes"),
                 categories = (0 until cats.length()).map { cats.getJSONObject(it).let { c -> c.getString("id") to c.optString("name") } },
                 products = (0 until prods.length()).map { i ->
@@ -202,6 +233,7 @@ data class StoreMenu(
                         isCustomizable = p.optBoolean("is_customizable", false), allowNote = p.optBoolean("custom_allow_note", true), allowPhoto = p.optBoolean("custom_allow_photo", false),
                         noteLabel = p.sOrNull("custom_note_label"), customRequired = p.optBoolean("custom_required", false), leadHours = p.optInt("custom_lead_hours", 0),
                         minOrderQty = maxOf(1, p.optInt("min_order_qty", 1)), customExtraCharge = p.optDouble("custom_extra_charge", 0.0), needsQuote = p.optBoolean("needs_quote", false),
+                        nameKn = p.sOrNull("name_kn"), brand = p.sOrNull("brand"), description = p.sOrNull("description"),
                         variants = (p.optJSONArray("variants") ?: JSONArray()).let { va -> (0 until va.length()).map { k -> va.getJSONObject(k).let { v -> StoreVariant(v.getString("id"), v.optString("label"), v.optDouble("price", 0.0), v.optBoolean("is_available", true)) } } })
                 }
             )
