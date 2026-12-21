@@ -4539,6 +4539,26 @@ class SndmartRepository(
     }
 
     /** Applies a friend's referral code to the caller's own account (one-time, before first order). */
+    /**
+     * Deletes the signed-in customer's own account on the server (Play Store requirement).
+     * The server refuses while an order or helper booking is in progress and for business
+     * accounts, and its message says why. On success every login session is already ended on the
+     * server, so the caller only has to clear this device (see ProfileScreen).
+     */
+    suspend fun deleteMyAccount(): Result<Unit> {
+        if (!SupabaseClient.isKeyConfigured()) return Result.failure(Exception("Service not configured"))
+        return try {
+            val res = api.deleteMyAccount(mapOf("p_confirm" to "DELETE", "p_source" to "android"))
+            if (!res.isSuccessful) {
+                return Result.failure(Exception(SupabaseClient.parseErrorMessage(res)))
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Result.failure(e)
+        }
+    }
+
     suspend fun applyReferralCode(code: String): Result<Unit> {
         if (!SupabaseClient.isKeyConfigured()) return Result.failure(Exception("Service not configured"))
         return try {

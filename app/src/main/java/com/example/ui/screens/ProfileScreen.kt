@@ -77,6 +77,10 @@ fun ProfileScreen(
     val offersScope = rememberCoroutineScope()
     var showLogoutDialog by remember { mutableStateOf(false) }
     var isLoggingOut by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var isDeleting by remember { mutableStateOf(false) }
+    var deleteUnderstood by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -336,6 +340,25 @@ fun ProfileScreen(
                     }
                 }
             }
+
+            if (isLoggedIn) {
+                item {
+                    TextButton(
+                        onClick = {
+                            deleteError = null
+                            deleteUnderstood = false
+                            showDeleteDialog = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("delete_account_button")
+                    ) {
+                        Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Delete my account", color = TextSecondary, fontSize = 14.sp)
+                    }
+                }
+            }
         }
     }
 
@@ -386,6 +409,35 @@ fun ProfileScreen(
                     enabled = !isLoggingOut
                 ) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+    if (showDeleteDialog) {
+        DeleteAccountDialog(
+            understood = deleteUnderstood,
+            isDeleting = isDeleting,
+            error = deleteError,
+            onUnderstoodChange = { deleteUnderstood = it },
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                coroutineScope.launch {
+                    isDeleting = true
+                    deleteError = null
+                    val result = repository.deleteMyAccount()
+                    if (result.isSuccess) {
+                        // The server has already ended every session; clear this device.
+                        repository.resetInMemoryCart()
+                        PushTokenManager.forgetRegistration(SndmartApp.instance)
+                        sessionManager.logout()
+                        isDeleting = false
+                        showDeleteDialog = false
+                        onLogoutSuccess()
+                    } else {
+                        isDeleting = false
+                        deleteError = result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() }
+                            ?: "Could not delete your account. Please try again."
+                    }
                 }
             }
         )
