@@ -64,4 +64,12 @@ class SectionTextTest {
     assertEquals("Sell an item", postButtonText("item"))
     assertEquals("Post a property", postButtonText("property"))
   }
+
+  @Test fun lakh_prices() {
+    assertEquals("₹28 lakh", lakhPrice(2_800_000.0, "once"))
+    assertEquals("₹3.95 lakh", lakhPrice(395_000.0, "once"))
+    assertEquals("₹1.2 crore", lakhPrice(12_000_000.0, "once"))
+    assertNull(lakhPrice(95_000.0, "once"))
+    assertNull(lakhPrice(150_000.0, "month"))
+  }
 }

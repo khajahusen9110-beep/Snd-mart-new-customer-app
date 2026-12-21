@@ -282,7 +282,8 @@ private fun ItemGridCard(l: MarketListing, fav: Boolean, onFav: () -> Unit, onCl
                 if (l.hasVideo) MkTag("Video", Tone.Dark, Modifier.align(Alignment.BottomStart).padding(8.dp), icon = Icons.Rounded.PlayArrow)
             }
             Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                PriceText(l.price, l.period, style = MkType.Price.copy(fontSize = 17.sp))
+                lakhPrice(l.price, l.period)?.let { Text(it, style = MkType.Price.copy(fontSize = 17.sp), color = Mk.Ink, maxLines = 1) }
+                    ?: PriceText(l.price, l.period, style = MkType.Price.copy(fontSize = 17.sp))
                 Text(l.title, style = MkType.Label, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 itemFacts(l)?.let { Text(it, style = MkType.Caption, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 val where = listOfNotNull(l.distanceKm?.let { distanceText(it) } ?: l.locality?.takeIf { it.isNotBlank() }, postedAgo(l.publishedAt).ifBlank { null }).joinToString(" · ")
@@ -482,7 +483,8 @@ private fun PropertyRowCard(l: MarketListing, fav: Boolean, modifier: Modifier =
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        PriceText(l.price, l.period, style = MkType.Price.copy(fontSize = 18.sp))
+                        lakhPrice(l.price, l.period)?.let { Text(it, style = MkType.Price.copy(fontSize = 18.sp), color = Mk.Ink, maxLines = 1) }
+                            ?: PriceText(l.price, l.period, style = MkType.Price.copy(fontSize = 18.sp))
                         Text(propertyFacts(l) ?: l.title, style = MkType.Label, color = Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     HeartButton(fav, onFav, Modifier.offset(x = 6.dp, y = (-6).dp))

@@ -174,3 +174,10 @@ internal val SECOND_HAND_QUICK = listOf(
     QuickChip("Under ₹10,000", maxPrice = 10_000.0),
     QuickChip("Under ₹50,000", maxPrice = 50_000.0),
 )
+
+/** Big sale prices the way people say them: ₹28 lakh, ₹3.95 lakh, ₹1.2 crore. null = show the normal price. */
+internal fun lakhPrice(price: Double, period: String): String? {
+    if (period != "once" || price < 100_000) return null
+    fun trim(v: Double) = ("%.2f".format(java.util.Locale.US, v)).trimEnd('0').trimEnd('.')
+    return if (price >= 10_000_000) "₹${trim(price / 10_000_000)} crore" else "₹${trim(price / 100_000)} lakh"
+}
