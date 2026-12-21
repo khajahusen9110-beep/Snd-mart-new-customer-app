@@ -885,6 +885,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 val hubCity by sessionManager.selectedCity.collectAsState()
                                 val hubStores = rememberStoresConfig(hubCity?.id)
                                 val hubHelper = rememberHelperEnabled(hubCity?.id)
+                                val hubDeals = com.example.ui.screens.rememberDealsEnabled()
                                 val hubMode = hubCity?.serviceMode ?: "both"
                                 val hubMarketOn by produceState<Boolean>(true, hubCity?.id) {
                                     value = hubCity?.id?.let { com.example.data.repository.MarketRepository.settings(it).getOrNull()?.enabled } ?: true
@@ -899,7 +900,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                         food = hubMode != "grocery_only",
                                         stores = hubMode != "food_only",
                                         storesAreShops = hubStores.enabled,
-                                        deals = false, // switched on by the Online Deals update
+                                        deals = hubDeals, // only while Online Deals is ON
                                         market = hubMarketOn,
                                         helper = hubHelper,
                                     ),
@@ -909,7 +910,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                                 com.example.ui.screens.hub.HubSection.Food -> openFood(BrowsingMode.HOTELS)
                                                 com.example.ui.screens.hub.HubSection.Stores ->
                                                     if (hubStores.enabled) navController.navigate(Screen.Stores.route) { launchSingleTop = true } else openFood(BrowsingMode.GROCERY)
-                                                com.example.ui.screens.hub.HubSection.Deals -> openFood(BrowsingMode.GROCERY)
+                                                com.example.ui.screens.hub.HubSection.Deals -> navController.navigate(Screen.Deals.route)
                                                 com.example.ui.screens.hub.HubSection.Jobs -> navController.navigate(Screen.Jobs.route)
                                                 com.example.ui.screens.hub.HubSection.Property -> navController.navigate(Screen.MarketSection.createRoute("property"))
                                                 com.example.ui.screens.hub.HubSection.SecondHand -> navController.navigate(Screen.MarketSection.createRoute("item"))
