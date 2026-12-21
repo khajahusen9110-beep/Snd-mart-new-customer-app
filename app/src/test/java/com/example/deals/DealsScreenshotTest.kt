@@ -1,6 +1,7 @@
 package com.example.deals
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -50,6 +51,13 @@ class DealsScreenshotTest {
       add(object : Interceptor {
         override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
           val key = chain.request.data.toString()
+          if (key.startsWith("https://images.unsplash.com/")) {
+            // the real category photos, downloaded by the screenshot run (missing locally: drawn shapes below)
+            val name = key.substringBefore('?').substringAfterLast('/')
+            javaClass.classLoader?.getResourceAsStream("deals_photos/$name.jpg")?.use { BitmapFactory.decodeStream(it) }?.let {
+              return SuccessResult(BitmapDrawable(ctx.resources, it), chain.request, DataSource.DISK)
+            }
+          }
           val bmp = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
           val c = Canvas(bmp)
           val p = Paint(Paint.ANTI_ALIAS_FLAG)
