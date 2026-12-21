@@ -85,6 +85,10 @@ fun AuthScreen(
     // Resend OTP countdown timer
     var resendCooldownSeconds by remember { mutableIntStateOf(30) }
     var resendTrigger by remember { mutableIntStateOf(0) }
+    // The last number an OTP went to, and when. The server allows one OTP per number every 30 seconds, so going
+    // back to edit the number and pressing Continue again within 30 s must not ask for a new one (it would fail).
+    var lastOtpPhone by remember { mutableStateOf<String?>(null) }
+    var lastOtpAtMillis by remember { mutableLongStateOf(0L) }
 
     // Verified session cache for name-collection step
     var verifiedUserId by remember { mutableStateOf("") }
@@ -96,7 +100,8 @@ fun AuthScreen(
     // Timer effect for Resend OTP
     LaunchedEffect(authStep, resendTrigger) {
         if (authStep == AuthStep.OTP_VERIFY) {
-            resendCooldownSeconds = 30
+            val elapsed = ((System.currentTimeMillis() - lastOtpAtMillis) / 1000L).toInt()
+            resendCooldownSeconds = (OTP_COOLDOWN_SECONDS - elapsed).coerceIn(0, OTP_COOLDOWN_SECONDS)
             while (resendCooldownSeconds > 0) {
                 delay(1000L)
                 resendCooldownSeconds--
@@ -131,6 +136,15 @@ fun AuthScreen(
             return
         }
         val e164Phone = PhoneUtils.toE164(mobileNumber)
+        if (isLoading) return
+        // Same number, OTP sent less than 30 s ago: show the OTP screen again instead of asking for another one.
+        if (e164Phone == lastOtpPhone && System.currentTimeMillis() - lastOtpAtMillis < OTP_COOLDOWN_SECONDS * 1000L) {
+            errorMessage = null
+            otpCode = ""
+            authStep = AuthStep.OTP_VERIFY
+            resendTrigger++
+            return
+        }
 
         coroutineScope.launch {
             isLoading = true
@@ -138,14 +152,15 @@ fun AuthScreen(
             val result = repository.signInWithPhoneOtp(e164Phone)
             isLoading = false
             if (result.isSuccess) {
+                lastOtpPhone = e164Phone
+                lastOtpAtMillis = System.currentTimeMillis()
                 authStep = AuthStep.OTP_VERIFY
                 otpCode = ""
-                resendCooldownSeconds = 30
                 resendTrigger++
                 snackbarHostState.showSnackbar("OTP sent to $e164Phone")
             } else {
-                val err = result.exceptionOrNull()?.message ?: "Failed to send OTP. Please check your number."
-                Log.e("AuthScreen", "signInWithOtp error: $err")
+                val err = friendlyOtpError(result.exceptionOrNull()?.message, "Failed to send OTP. Please check your number.")
+                Log.e("AuthScreen", "signInWithOtp error: ${result.exceptionOrNull()?.message}")
                 errorMessage = err
             }
         }
@@ -162,12 +177,13 @@ fun AuthScreen(
             val result = repository.signInWithPhoneOtp(e164Phone)
             isLoading = false
             if (result.isSuccess) {
-                resendCooldownSeconds = 30
+                lastOtpPhone = e164Phone
+                lastOtpAtMillis = System.currentTimeMillis()
                 resendTrigger++
                 snackbarHostState.showSnackbar("OTP resent to $e164Phone")
             } else {
-                val err = result.exceptionOrNull()?.message ?: "Failed to resend OTP."
-                Log.e("AuthScreen", "resendOtp error: $err")
+                val err = friendlyOtpError(result.exceptionOrNull()?.message, "Failed to resend OTP.")
+                Log.e("AuthScreen", "resendOtp error: ${result.exceptionOrNull()?.message}")
                 errorMessage = err
             }
         }
@@ -572,7 +588,8 @@ fun AuthScreen(
 
                     Spacer(modifier = Modifier.height(28.dp))
 
-                    // Terms disclaimer
+                    // Terms disclaimer, with the two documents one tap away (they open on sndmart.in)
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                     Text(
                         text = "By continuing, you agree to Sndmart's Terms of Service and Privacy Policy.",
                         style = MaterialTheme.typography.labelSmall,
@@ -580,6 +597,14 @@ fun AuthScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
+                    Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { uriHandler.openUri(com.example.util.SupportConstants.TERMS_URL) }, modifier = Modifier.testTag("auth_terms_link")) {
+                            Text("Terms of Service", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        }
+                        TextButton(onClick = { uriHandler.openUri(com.example.util.SupportConstants.PRIVACY_URL) }, modifier = Modifier.testTag("auth_privacy_link")) {
+                            Text("Privacy Policy", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
 
                 AuthStep.OTP_VERIFY -> {
@@ -894,4 +919,22 @@ fun OtpCodeInput(
             }
         }
     )
+}
+
+/** The server sends one OTP per number every 30 seconds. */
+private const val OTP_COOLDOWN_SECONDS = 30
+
+/**
+ * Supabase Auth reports a refused or failed OTP send from the SMS hook as
+ * "Service currently unavailable due to hook" (HTTP 500), which means nothing to a customer.
+ */
+internal fun friendlyOtpError(raw: String?, fallback: String): String {
+    val msg = raw?.trim().orEmpty()
+    if (msg.isEmpty()) return fallback
+    val lower = msg.lowercase()
+    return when {
+        "due to hook" in lower || "http 500" in lower ->
+            "Could not send the OTP just now. Please wait 30 seconds and try again."
+        else -> msg
+    }
 }
