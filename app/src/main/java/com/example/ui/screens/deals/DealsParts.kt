@@ -199,13 +199,11 @@ internal fun DealTile(d: DealCard, color: Color, onOpen: (DealCard) -> Unit, mod
             Spacer(Modifier.height(8.dp))
             Text(d.storeName, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Dl.Muted, maxLines = 1)
             Text(d.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Dl.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp, modifier = Modifier.heightIn(min = 32.dp))
+            // price and tag rows always keep their space, so cards in one row are the same height
             Spacer(Modifier.height(4.dp))
-            PriceLine(d)
-            val tags = d.couponCode != null || DealText.endsLabel(d.endsOn) != null
-            if (tags) {
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { CouponTag(d.couponCode); if (d.couponCode == null) EndsChip(d.endsOn) }
-            }
+            Box(Modifier.heightIn(min = 22.dp), contentAlignment = Alignment.CenterStart) { PriceLine(d) }
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.heightIn(min = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { CouponTag(d.couponCode); if (d.couponCode == null) EndsChip(d.endsOn) }
         }
     }
 }
@@ -226,9 +224,9 @@ internal fun DealGridCard(d: DealCard, color: Color, onOpen: (DealCard) -> Unit,
             Text(d.storeName, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Dl.Muted, maxLines = 1)
             Text(d.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Dl.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp, modifier = Modifier.heightIn(min = 32.dp))
             Spacer(Modifier.height(4.dp))
-            PriceLine(d)
+            Box(Modifier.heightIn(min = 22.dp), contentAlignment = Alignment.CenterStart) { PriceLine(d) }
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { CouponTag(d.couponCode); EndsChip(d.endsOn) }
+            Row(Modifier.heightIn(min = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { CouponTag(d.couponCode); EndsChip(d.endsOn) }
         }
     }
 }

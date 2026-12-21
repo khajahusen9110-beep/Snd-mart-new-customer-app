@@ -115,8 +115,15 @@ object DealsJson {
 object DealText {
     fun rupees(v: Double?): String? {
         if (v == null || v <= 0) return null
-        val f = java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "IN")).apply { maximumFractionDigits = if (v % 1.0 == 0.0) 0 else 2 }
-        return "₹" + f.format(v)
+        // Indian grouping (1,29,999) by hand, so it looks the same on every phone
+        val whole = kotlin.math.floor(v).toLong()
+        val paise = kotlin.math.round((v - whole) * 100).toInt()
+        val digits = whole.toString()
+        val grouped = if (digits.length <= 3) digits else {
+            val head = digits.dropLast(3)
+            head.reversed().chunked(2).joinToString(",").reversed() + "," + digits.takeLast(3)
+        }
+        return "₹" + grouped + if (paise > 0) "." + paise.toString().padStart(2, '0') else ""
     }
 
     /** null when there is no end date or it is more than a week away. */
