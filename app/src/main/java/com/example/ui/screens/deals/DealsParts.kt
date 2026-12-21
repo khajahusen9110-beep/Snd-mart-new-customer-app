@@ -163,9 +163,19 @@ internal fun Modifier.dashedBorder(color: Color, radius: Dp): Modifier = drawBeh
 @Composable
 internal fun DealArt(d: DealCard, color: Color, modifier: Modifier = Modifier, headlineSize: Int = 22) {
     Box(modifier.clip(RoundedCornerShape(12.dp))) {
+        val scene = d.scenePhoto
         if (d.imageUrl != null) {
             Box(Modifier.fillMaxSize().background(Color.White))
             AsyncImage(model = d.imageUrl, contentDescription = d.title, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(8.dp))
+        } else if (scene != null) {
+            // store cover or category photo, full-bleed, with the discount on a shade of the category colour
+            Box(Modifier.fillMaxSize().background(color))
+            AsyncImage(model = dealPhotoSized(scene, if (headlineSize > 30) 900 else 480), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.04f), 0.5f to color.deep(0.55f), 1f to color.deep(0.92f))))
+            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Text(DealText.headline(d), color = Color.White, fontWeight = FontWeight.Black, fontSize = headlineSize.sp, lineHeight = (headlineSize + 2).sp, maxLines = 1)
+                Text(if (d.isCoupon) "with coupon" else "on ${d.storeName}", color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         } else {
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.78f).compositeDark()))))
             // soft rings for depth
@@ -181,6 +191,9 @@ internal fun DealArt(d: DealCard, color: Color, modifier: Modifier = Modifier, h
 }
 
 private fun Color.compositeDark(): Color = Color(red * 0.72f, green * 0.72f, blue * 0.72f, 1f)
+
+/** The colour darkened a lot, at some opacity: the shade laid over a photo so white text stays readable. */
+private fun Color.deep(alpha: Float): Color = Color(red * 0.45f, green * 0.45f, blue * 0.45f, alpha)
 
 // ------------------------------------------------------------------------------------------------ cards
 
@@ -239,7 +252,13 @@ internal fun FeaturedCard(d: DealCard, color: Color, onOpen: (DealCard) -> Unit,
             .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.7f).compositeDark())))
             .clickable { onOpen(d) }.testTag("featured_${d.id}")
     ) {
-        Box(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(60.dp, 0.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)))
+        val scene = d.scenePhoto
+        if (scene != null) {
+            AsyncImage(model = dealPhotoSized(scene, 900), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to color.deep(0.95f), 0.5f to color.deep(0.75f), 1f to Color.Black.copy(alpha = 0.08f))))
+        } else {
+            Box(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(60.dp, 0.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)))
+        }
         if (d.imageUrl != null) {
             AsyncImage(model = d.imageUrl, contentDescription = null, contentScale = ContentScale.Fit,
                 modifier = Modifier.align(Alignment.CenterEnd).size(118.dp).padding(end = 10.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(6.dp))
@@ -290,8 +309,14 @@ internal fun CategoryGrid(categories: List<DealCategory>, onPick: (DealCategory)
                         Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { onPick(c) }.padding(vertical = 4.dp).testTag("deal_cat_${c.id}"),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(catColor(c.color).copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
-                            Icon(categoryIcon(c.icon), null, tint = catColor(c.color), modifier = Modifier.size(27.dp))
+                        if (c.imageUrl != null) {
+                            Box(Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)).background(catColor(c.color).copy(alpha = 0.13f))) {
+                                AsyncImage(model = dealPhotoSized(c.imageUrl, 200), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            }
+                        } else {
+                            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(catColor(c.color).copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+                                Icon(categoryIcon(c.icon), null, tint = catColor(c.color), modifier = Modifier.size(27.dp))
+                            }
                         }
                         Spacer(Modifier.height(5.dp))
                         Text(c.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Dl.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
