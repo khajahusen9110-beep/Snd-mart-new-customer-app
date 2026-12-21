@@ -110,6 +110,8 @@ fun MarketScreen(
     onRequireLogin: () -> Unit = {},
     /** Moves between the Marketplace's own tabs (Home, Saved, Sell, Offers). null = no bottom bar. */
     onTab: ((MarketTab) -> Unit)? = null,
+    /** "property" or "item": the screen shows only that section (opened from its own tile on the app home). */
+    section: String? = null,
 ) = MarketTheme {
     val city by sessionManager.selectedCity.collectAsState()
     val userIdNow by sessionManager.userId.collectAsState()
@@ -154,7 +156,12 @@ fun MarketScreen(
         val id = city?.id ?: return@LaunchedEffect
         settings = MarketRepository.settings(id).getOrNull()
         counts = MarketRepository.categoryCounts(id)
-        MarketRepository.categories().onSuccess { all -> allCats = all; cats = all.filter { it.parentId == null } }
+        MarketRepository.categories().onSuccess { all ->
+            allCats = all
+            cats = all.filter { it.parentId == null && (section == null || it.kind == section) }
+            // a section with one main category (Property) opens straight on it, so its types show at once
+            if (section != null && catId == null) cats.singleOrNull()?.let { catId = it.id }
+        }
         fix = currentFix(context)
     }
     val searchText = listOf(query.trim(), quick.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
@@ -164,7 +171,7 @@ fun MarketScreen(
         if (!refreshing) loading = true
         error = null
         MarketRepository.nearby(id, fix?.lat, fix?.lng, filter.radiusKm, subCat ?: catId, searchText, filter.serverSort(fix != null), 0, if (showAll) 50 else 20, filter.toArgs())
-            .onSuccess { items = it.first }
+            .onSuccess { r -> items = r.first.filter { section == null || it.kind == null || it.kind == section } }
             .onFailure { error = it.message }
         loading = false; refreshing = false
     }
@@ -189,7 +196,7 @@ fun MarketScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(topBarScroll.nestedScrollConnection),
         topBar = {
-            MkTopBar("Marketplace", onBack, subtitle = city?.name, scroll = topBarScroll) {
+            MkTopBar(sectionTitle(section), onBack, subtitle = city?.name, scroll = topBarScroll) {
                 // the shortcuts live up here, so the screen starts with categories and posts
                 IconButton(onClick = onMap) { Icon(Icons.Outlined.Map, "City map", tint = Mk.Ink) }
                 if (onTab == null) IconButton(onClick = { needLogin(onSaved) }) { Icon(Icons.Outlined.FavoriteBorder, "Saved", tint = Mk.Ink) }
@@ -347,6 +354,13 @@ fun MarketScreen(
         onDismiss = { showFilters = false },
         onApply = { f, sub -> filter = f; subCat = sub; showFilters = false },
     )
+}
+
+internal fun sectionTitle(section: String?): String = when (section) {
+    "property" -> "Property"
+    "item" -> "Second-hand"
+    "job" -> "Jobs"
+    else -> "Marketplace"
 }
 
 /** What a brand-new city sees: no posts yet, so the screen explains what to post and makes the first post easy. */

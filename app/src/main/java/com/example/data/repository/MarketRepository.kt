@@ -88,6 +88,8 @@ data class MarketListing(
     /** owner / broker / employer / individual */
     val sellerType: String? = null,
     val expiresAt: String? = null,
+    /** The post's own (leaf) category, so Jobs can tell local work from private jobs. */
+    val categoryId: String? = null,
 )
 
 data class MarketDetail(
@@ -133,6 +135,13 @@ data class MarketSellerCard(
 )
 
 data class MarketBlocked(val id: String, val name: String)
+
+/** A government job the Sndmart team posted. Dates are yyyy-MM-dd. */
+data class GovtJob(
+    val id: String, val title: String, val department: String, val scope: String, val posts: Int?, val applyFrom: String?, val lastDate: String,
+    val examText: String?, val ageText: String?, val educationText: String?, val feeText: String?, val officialUrl: String, val officialHost: String,
+    val checkedAt: String?,
+)
 
 data class MarketSeller(val status: String, val displayName: String, val rejectionReason: String?)
 
@@ -208,6 +217,9 @@ object MarketRepository {
         "NAME_REQUIRED" to "Enter your name.",
         "BAD_STATUS" to "Could not change this application.",
         "NOT_YET" to "You can renew this post a few days before it ends.",
+        "CONTACT_LIMIT" to "You called many posts today. Try again tomorrow.",
+        "NOT_LOCAL_WORK" to "This job uses Apply. Open it and tap Apply.",
+        "NOT_FOUND" to "This post is not there any more.",
     )
 
     private fun friendly(raw: String, fallback: String, code: Int): String {
@@ -370,6 +382,7 @@ object MarketRepository {
                     lat = o.dbl("lat"), lng = o.dbl("lng"), featured = o.optBoolean("featured"),
                     rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
                     kind = o.str("listing_kind"), photoCount = o.optInt("photo_count", if (path != null) 1 else 0), sellerType = o.str("seller_type"),
+                    categoryId = o.str("category_id"),
                 )
             }
             items to total
@@ -735,6 +748,39 @@ object MarketRepository {
         rpc("mp_offer_location", "p_offer_id" to offerId).mapCatching { raw ->
             val o = JSONArray(raw).optJSONObject(0) ?: throw Exception("Location is not available.")
             o.getDouble("lat") to o.getDouble("lng")
+        }
+
+    // ----------------------------------------------------------------------------- Jobs: local work and government jobs
+
+    /** job category id -> "local" or "private". Empty before the market sections SQL has run (then every job is private). */
+    suspend fun jobTypes(): Map<String, String> =
+        get("mp_categories", "select" to "id,job_type", "listing_kind" to "eq.job").map { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.mapNotNull { o -> o.str("job_type")?.let { o.getString("id") to it } }.toMap()
+        }.getOrNull().orEmpty()
+
+    /** The poster's name, phone and WhatsApp for a live local-work post (the server logs it, 40 a day). */
+    suspend fun localJobContact(listingId: String): Result<Triple<String?, String, String>> =
+        rpc("mp_local_job_contact", "p_listing_id" to listingId).mapCatching { raw ->
+            val o = JSONArray(raw).optJSONObject(0) ?: throw Exception("This post is not there any more.")
+            val phone = o.str("phone") ?: throw Exception("The number is not available.")
+            Triple(o.str("name"), phone, o.str("whatsapp") ?: phone)
+        }.recoverCatching { e ->
+            if (e.message?.let { m -> m.contains("HTTP 404") || m.contains("find the function") || m.contains("PGRST202") } == true) throw Exception("Calling from here comes with the next Sndmart update.") else throw e
+        }
+
+    /** Live government jobs for the city (the Sndmart team posts them, each with its official link). */
+    suspend fun govtJobs(cityId: String, scope: String? = null): Result<List<GovtJob>> =
+        rpc("mp_govt_jobs_feed", "p_city_id" to cityId, "p_scope" to scope, "p_limit" to 60).map { raw ->
+            val a = JSONArray(raw)
+            (0 until a.length()).map { a.getJSONObject(it) }.mapNotNull { o ->
+                val url = o.str("official_url") ?: return@mapNotNull null
+                GovtJob(
+                    id = o.getString("id"), title = o.optString("title"), department = o.optString("department"), scope = o.optString("scope"),
+                    posts = if (o.isNull("posts")) null else o.optInt("posts"), applyFrom = o.str("apply_from"), lastDate = o.optString("last_date"),
+                    examText = o.str("exam_text"), ageText = o.str("age_text"), educationText = o.str("education_text"), feeText = o.str("fee_text"),
+                    officialUrl = url, officialHost = o.optString("official_host"), checkedAt = o.str("checked_at"),
+                )
+            }
         }
 
     suspend fun renew(listingId: String): Result<Unit> = rpc("mp_renew_listing", "p_listing_id" to listingId).map { }
