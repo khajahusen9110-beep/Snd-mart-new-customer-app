@@ -115,8 +115,13 @@ sealed class Screen(val route: String, val title: String) {
     object MarketDetail : Screen("market_listing/{listingId}", "Listing") {
         fun createRoute(id: String) = "market_listing/$id"
     }
-    object MarketSell : Screen("market_sell", "Sell")
-    object MarketPost : Screen("market_post", "New listing")
+    // section = property / item / job when opened from that section's page; auto = go straight to the post form
+    object MarketSell : Screen("market_sell?section={section}&auto={auto}", "Sell") {
+        fun createRoute(section: String? = null, auto: Boolean = false) = "market_sell?section=${section.orEmpty()}&auto=$auto"
+    }
+    object MarketPost : Screen("market_post?section={section}", "New listing") {
+        fun createRoute(section: String? = null) = "market_post?section=${section.orEmpty()}"
+    }
     object MarketOffers : Screen("market_offers", "My offers")
     object MarketApplications : Screen("market_applications", "My applications")
     object MarketSaved : Screen("market_saved", "Saved")
@@ -180,7 +185,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val route = when (tab) {
                         com.example.ui.screens.market.MarketTab.Home -> Screen.Market.route
                         com.example.ui.screens.market.MarketTab.Saved -> Screen.MarketSaved.route
-                        com.example.ui.screens.market.MarketTab.Sell -> Screen.MarketSell.route
+                        com.example.ui.screens.market.MarketTab.Sell -> Screen.MarketSell.createRoute()
                         com.example.ui.screens.market.MarketTab.Offers -> Screen.MarketOffers.route
                     }
                     if (tab != com.example.ui.screens.market.MarketTab.Home && !sessionManager.isLoggedIn.value) navController.navigate(Screen.Auth.route)
@@ -619,7 +624,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val name = openScreenName ?: return@LaunchedEffect
                     if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
                     try {
-                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_applications" -> Screen.MarketApplications.route; "market_sell" -> Screen.MarketSell.route; "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
+                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_applications" -> Screen.MarketApplications.route; "market_sell" -> Screen.MarketSell.createRoute(); "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
@@ -960,7 +965,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onPostWork = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.route) else navController.navigate(Screen.Auth.route) },
+                                    onPostWork = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.createRoute("job", auto = true)) else navController.navigate(Screen.Auth.route) },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) },
                                     onReport = { navController.navigate(Screen.HelpSupport.createRoute()) },
                                 )
@@ -970,12 +975,30 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 route = Screen.MarketSection.route,
                                 arguments = listOf(navArgument("kind") { type = NavType.StringType })
                             ) { entry ->
-                                com.example.ui.screens.market.MarketScreen(
+                                val sectionKind = entry.arguments?.getString("kind")
+                                val sellIn: () -> Unit = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.createRoute(sectionKind, auto = true)) else navController.navigate(Screen.Auth.route) }
+                                // Property and Second-hand have their own pages; anything else keeps the Marketplace page
+                                if (sectionKind == "item") com.example.ui.screens.market.SecondHandScreen(
                                     sessionManager = sessionManager,
-                                    section = entry.arguments?.getString("kind"),
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onSell = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.route) else navController.navigate(Screen.Auth.route) },
+                                    onSell = sellIn,
+                                    onSaved = { navController.navigate(Screen.MarketSaved.route) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                ) else if (sectionKind == "property") com.example.ui.screens.market.PropertyScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onSell = sellIn,
+                                    onSaved = { navController.navigate(Screen.MarketSaved.route) },
+                                    onMap = { navController.navigate(Screen.MarketMap.route) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                ) else com.example.ui.screens.market.MarketScreen(
+                                    sessionManager = sessionManager,
+                                    section = sectionKind,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onSell = sellIn,
                                     onOffers = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketOffers.route) else navController.navigate(Screen.Auth.route) },
                                     onSaved = { navController.navigate(Screen.MarketSaved.route) },
                                     onMap = { navController.navigate(Screen.MarketMap.route) },
@@ -1184,7 +1207,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     sessionManager = sessionManager,
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onSell = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.route) else navController.navigate(Screen.Auth.route) },
+                                    onSell = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.createRoute()) else navController.navigate(Screen.Auth.route) },
                                     onOffers = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketOffers.route) else navController.navigate(Screen.Auth.route) },
                                     onSaved = { navController.navigate(Screen.MarketSaved.route) },
                                     onMap = { navController.navigate(Screen.MarketMap.route) },
@@ -1271,19 +1294,33 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     }
                                 )
                             }
-                            composable(Screen.MarketSell.route) {
+                            composable(
+                                Screen.MarketSell.route,
+                                arguments = listOf(
+                                    navArgument("section") { type = NavType.StringType; nullable = true; defaultValue = null },
+                                    navArgument("auto") { type = NavType.BoolType; defaultValue = false },
+                                ),
+                            ) { entry ->
+                                val sellSection = entry.arguments?.getString("section")?.takeIf { it.isNotBlank() }
                                 com.example.ui.screens.market.MarketSellScreen(
-                                    onTab = goMarketTab,
+                                    // a section's own Sell page has no Marketplace tabs
+                                    onTab = if (sellSection == null) goMarketTab else null,
                                     sessionManager = sessionManager,
+                                    section = sellSection,
+                                    autoPost = entry.arguments?.getBoolean("auto") == true,
                                     onBack = { navController.popBackStack() },
-                                    onPost = { navController.navigate(Screen.MarketPost.route) },
+                                    onPost = { navController.navigate(Screen.MarketPost.createRoute(sellSection)) },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) }
                                 )
                             }
-                            composable(Screen.MarketPost.route) {
+                            composable(
+                                Screen.MarketPost.route,
+                                arguments = listOf(navArgument("section") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                            ) { entry ->
                                 com.example.ui.screens.market.MarketPostScreen(
                                     sessionManager = sessionManager,
+                                    section = entry.arguments?.getString("section")?.takeIf { it.isNotBlank() },
                                     onBack = { navController.popBackStack() },
                                     onPosted = { navController.popBackStack() },
                                     pinSlot = { lat, lng, onPick ->

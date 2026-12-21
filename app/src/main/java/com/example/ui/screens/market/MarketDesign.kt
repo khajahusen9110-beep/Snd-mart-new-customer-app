@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -527,6 +528,12 @@ internal fun categoryIcon(name: String?, kind: String? = null): ImageVector {
     val n = name.orEmpty().lowercase()
     return when {
         "job" in n || kind == "job" || "staff" in n || "helper" in n || "driver" in n -> Icons.Outlined.WorkOutline
+        "tractor" in n || "farm" in n || "harvest" in n -> Icons.Outlined.Agriculture
+        "cycle" in n && "motor" !in n -> Icons.Outlined.PedalBike
+        "book" in n || "study" in n -> Icons.AutoMirrored.Outlined.MenuBook
+        "kids" in n || "baby" in n -> Icons.Outlined.ChildCare
+        "sport" in n || "fitness" in n -> Icons.Outlined.SportsCricket
+        "kitchen" in n -> Icons.Outlined.Kitchen
         "plot" in n || "land" in n -> Icons.Outlined.Landscape
         "pg" in n || "hostel" in n || "room" in n -> Icons.Outlined.Bed
         "shop" in n || "commercial" in n || "office" in n -> Icons.Outlined.Storefront
@@ -534,8 +541,9 @@ internal fun categoryIcon(name: String?, kind: String? = null): ImageVector {
         "bike" in n || "two-wheel" in n || "scooter" in n -> Icons.Outlined.TwoWheeler
         "car" in n || "vehicle" in n -> Icons.Outlined.DirectionsCar
         "mobile" in n || "phone" in n || "tablet" in n -> Icons.Outlined.PhoneAndroid
-        "laptop" in n || "tech" in n || "camera" in n -> Icons.Outlined.Laptop
-        "appliance" in n || "fridge" in n || "furniture" in n -> Icons.Outlined.Kitchen
+        "laptop" in n || "tech" in n || "camera" in n || "electronic" in n || "gadget" in n -> Icons.Outlined.Laptop
+        "furniture" in n || "sofa" in n -> Icons.Outlined.Chair
+        "appliance" in n || "fridge" in n -> Icons.Outlined.Kitchen
         kind == "property" -> Icons.Outlined.Home
         else -> Icons.Outlined.Sell
     }
