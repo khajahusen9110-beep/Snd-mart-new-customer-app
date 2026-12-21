@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -179,10 +180,15 @@ fun MarketSellScreen(
     onOpenListing: (String) -> Unit,
     onRequireLogin: () -> Unit,
     onTab: ((MarketTab) -> Unit)? = null,
+    /** property / item / job when opened from that section's own Sell button. */
+    section: String? = null,
+    /** Opened from a section's Sell button: a seller who can post goes straight to the post form. */
+    autoPost: Boolean = false,
 ) = MarketTheme {
     val userId by sessionManager.userId.collectAsState()
     val city by sessionManager.selectedCity.collectAsState()
     val phone by sessionManager.userPhone.collectAsState()
+    var autoPostDone by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf<MarketSettings?>(null) }
     var applicants by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
@@ -202,10 +208,13 @@ fun MarketSellScreen(
             if (mine.any { it.kind == "job" }) applicants = MarketRepository.applicantCounts()
         }
         loaded = true
+        // from a section's Sell button: a seller who can post skips this page once
+        val st = seller?.status
+        if (autoPost && !autoPostDone && st != null && st !in setOf("pending", "rejected", "blocked")) { autoPostDone = true; onPost() }
     }
 
     Scaffold(
-        topBar = { MkTopBar("Sell on Sndmart", onBack) },
+        topBar = { MkTopBar(postButtonText(section).let { if (section == null) "Sell on Sndmart" else it }, onBack) },
         bottomBar = { if (onTab != null) MarketBottomBar(MarketTab.Sell, onTab) },
         containerColor = Mk.Canvas,
     ) { pad ->
@@ -218,7 +227,7 @@ fun MarketSellScreen(
                 s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Sndmart support if you think this is a mistake.", Modifier.align(Alignment.Center))
                 else -> LazyColumn(contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item("post") {
-                        MkPrimaryButton("Post a new listing", onPost, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
+                        MkPrimaryButton(if (section == null) "Post a new listing" else postButtonText(section), onPost, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
                         error?.let { Spacer(Modifier.height(8.dp)); MkNotice(it, Tone.Danger) }
                     }
                     item("head") { MkSectionHeader("My listings", Modifier.padding(top = 8.dp), sub = if (mine.isNotEmpty()) "${mine.size} ${if (mine.size == 1) "post" else "posts"}" else null) }
@@ -433,6 +442,8 @@ private fun StepBar(step: Int, onGo: (Int) -> Unit) {
 @Composable
 fun MarketPostScreen(
     sessionManager: UserSessionManager, onBack: () -> Unit, onPosted: () -> Unit,
+    /** property / item / job: only that section's categories are offered (opened from its own page). null = all. */
+    section: String? = null,
     /** Draws a map where the seller can tap to move the item's pin (the app passes its normal map; tests pass nothing). */
     pinSlot: @Composable (lat: Double, lng: Double, onPick: (Double, Double) -> Unit) -> Unit = { _, _, _ -> },
 ) = MarketTheme {
@@ -495,7 +506,9 @@ fun MarketPostScreen(
         city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm; needSelfie = it.requirePlaceSelfie; needVideo = it.requireListingVideo } }
         deviceFix = currentFix(context)
     }
-    val parents = cats.filter { it.parentId == null }
+    val parents = cats.filter { it.parentId == null && (section == null || it.kind == section) }
+    // a section with one main category (Property, Jobs) opens straight on its types
+    LaunchedEffect(parents.size) { if (parentId == null && section != null) parents.singleOrNull()?.let { parentId = it.id } }
     val children = cats.filter { it.parentId == parentId }
     val cat = cats.firstOrNull { it.id == catId }
     val isItem = cat?.kind == "item"
@@ -602,7 +615,7 @@ fun MarketPostScreen(
         topBar = {
             Column {
                 MkTopBar(
-                    "New listing", onBack = { if (step > 0 && result == null && !busy) step-- else onBack() },
+                    postButtonText(section), onBack = { if (step > 0 && result == null && !busy) step-- else onBack() },
                     subtitle = if (result == null) "Step ${step + 1} of 4 · ${STEP_NAMES[step]}" else null,
                 )
                 if (result == null) StepBar(step) { if (!busy) step = it }
@@ -648,8 +661,19 @@ fun MarketPostScreen(
                 when (s) {
                     // ---------------------------------------------------------------- 1. what is it
                     0 -> {
-                        Text("What are you posting?", style = MkType.H1, color = Mk.Ink)
-                        MkNotice("Stand near the item or property when you post. Your phone location must match.", Tone.Info, icon = Icons.Outlined.MyLocation)
+                        Text(
+                            when (section) { "item" -> "What are you selling?"; "property" -> "What kind of property?"; "job" -> "What kind of job?"; else -> "What are you posting?" },
+                            style = MkType.H1, color = Mk.Ink,
+                        )
+                        MkNotice(
+                            when (section) {
+                                "item" -> "Stand near the item when you post. Your phone location must match."
+                                "property" -> "Stand at the property when you post. Your phone location must match."
+                                "job" -> "Post from your shop or work place. Your phone location must match."
+                                else -> "Stand near the item or property when you post. Your phone location must match."
+                            },
+                            Tone.Info, icon = Icons.Outlined.MyLocation,
+                        )
                         parents.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 pair.forEach { p ->
@@ -969,4 +993,12 @@ internal fun endsSoonText(expiresAt: String?, status: String, now: java.time.Ins
         hours < 72 -> "Ends in ${hours / 24} days. Renew it to keep it."
         else -> null
     }
+}
+
+/** The title of the post form and its button, for the section it was opened from. */
+internal fun postButtonText(section: String?): String = when (section) {
+    "item" -> "Sell an item"
+    "property" -> "Post a property"
+    "job" -> "Post a job"
+    else -> "New listing"
 }

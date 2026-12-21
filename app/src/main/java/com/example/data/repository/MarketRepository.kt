@@ -57,7 +57,7 @@ data class MarketUnlock(val required: Boolean, val amount: Double, val paid: Boo
 
 class MarketPayOrder(val keyId: String, val amountPaise: Long, val currency: String, val razorpayOrderId: String)
 
-data class MarketCategory(val id: String, val parentId: String?, val name: String, val kind: String, val minPrice: Double, val imageUrl: String? = null)
+data class MarketCategory(val id: String, val parentId: String?, val name: String, val kind: String, val minPrice: Double, val imageUrl: String? = null, val slug: String? = null)
 
 data class MarketListing(
     val id: String,
@@ -90,6 +90,10 @@ data class MarketListing(
     val expiresAt: String? = null,
     /** The post's own (leaf) category, so Jobs can tell local work from private jobs. */
     val categoryId: String? = null,
+    /** When it went live (ISO time), for "3 h ago". */
+    val publishedAt: String? = null,
+    /** The post's details (bhk, poster_type, year, km_driven...), when the server sends them. */
+    val attrs: Map<String, String> = emptyMap(),
 )
 
 data class MarketDetail(
@@ -310,14 +314,15 @@ object MarketRepository {
 
     suspend fun categories(): Result<List<MarketCategory>> {
         // Works even before the "category pictures" SQL has been run (then there are no pictures).
-        val withImg = get("mp_categories", "select" to "id,parent_id,name_en,listing_kind,min_price,sort_order,image_path", "order" to "sort_order.asc")
+        val withImg = get("mp_categories", "select" to "id,parent_id,slug,name_en,listing_kind,min_price,sort_order,image_path", "order" to "sort_order.asc")
         val res = if (withImg.isSuccess) withImg
-        else get("mp_categories", "select" to "id,parent_id,name_en,listing_kind,min_price,sort_order", "order" to "sort_order.asc")
+        else get("mp_categories", "select" to "id,parent_id,slug,name_en,listing_kind,min_price,sort_order", "order" to "sort_order.asc")
         return res.map { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map {
                 MarketCategory(
                     it.getString("id"), it.str("parent_id"), it.optString("name_en"), it.optString("listing_kind"), it.optDouble("min_price", 0.0),
                     it.str("image_path")?.let { p -> SupabaseConfig.getStoragePublicUrl("mp-listing-media", p) },
+                    slug = it.str("slug"),
                 )
             }
         }
@@ -351,6 +356,8 @@ object MarketRepository {
     suspend fun nearby(
         cityId: String, lat: Double?, lng: Double?, radiusKm: Double, categoryId: String?, query: String, sort: String, offset: Int, limit: Int = 20,
         filter: MarketFilterArgs? = null,
+        /** property / item / job: only that section's posts. Older servers do not know it; then the app filters itself. */
+        kind: String? = null,
     ): Result<Pair<List<MarketListing>, Long>> {
         val base = arrayOf<Pair<String, Any?>>(
             "p_city_id" to cityId, "p_lat" to lat, "p_lng" to lng, "p_radius_km" to radiusKm,
@@ -362,7 +369,12 @@ object MarketRepository {
             "p_attrs" to filter.attrs.takeIf { it.isNotEmpty() }?.let { m -> JSONObject().also { j -> m.forEach { (k, v) -> j.put(k, JSONArray(v.toList())) } } },
             "p_seller_type" to filter.sellerType,
         )
-        val res = rpc("mp_nearby_listings", *args)
+        var kindOnServer = kind != null
+        var res = rpc("mp_nearby_listings", *(if (kind != null) args + arrayOf<Pair<String, Any?>>("p_listing_kind" to kind) else args))
+        if (res.isFailure && kind != null && res.exceptionOrNull()?.message?.contains("internet") != true) {
+            kindOnServer = false
+            res = rpc("mp_nearby_listings", *args)
+        }
         if (res.isFailure && args.size > base.size && res.exceptionOrNull()?.message?.contains("internet") != true) return Result.failure(Exception("Filters will work after the next Sndmart update. Clear them to see all posts."))
         return res.map { raw ->
             val a = JSONArray(raw)
@@ -383,8 +395,10 @@ object MarketRepository {
                     rating = o.dbl("seller_rating"), ratingCount = o.optInt("seller_rating_count"),
                     kind = o.str("listing_kind"), photoCount = o.optInt("photo_count", if (path != null) 1 else 0), sellerType = o.str("seller_type"),
                     categoryId = o.str("category_id"),
+                    publishedAt = o.str("published_at"),
+                    attrs = o.optJSONObject("attributes")?.let { j -> j.keys().asSequence().mapNotNull { k -> j.opt(k)?.toString()?.takeIf { v -> v.isNotBlank() && v != "null" }?.let { k to it } }.toMap() } ?: emptyMap(),
                 )
-            }
+            }.let { all -> if (kind != null && !kindOnServer) all.filter { it.kind == null || it.kind == kind } else all }
             items to total
         }
     }

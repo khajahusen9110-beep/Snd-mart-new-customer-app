@@ -187,7 +187,7 @@ private fun SectionGrid(t: HubTiles, images: Map<String, String>, onOpen: (HubSe
         if (t.deals) add(Tile(HubSection.Deals, "🏷️", "Deals", "Online offers", Color(0xFFFDE7EC), "NEW"))
         if (t.market) {
             add(Tile(HubSection.Jobs, "💼", "Jobs", "Work near you", Color(0xFFDDEFFC), "NEW"))
-            add(Tile(HubSection.Property, "🏠", "Property", "Rent, PG, plots", Color(0xFFFFF2D6)))
+            add(Tile(HubSection.Property, "🏠", "Property", "Rent, buy, plots", Color(0xFFFFF2D6)))
             add(Tile(HubSection.SecondHand, "♻️", "Second-hand", "Buy & sell", Color(0xFFE9E3FF)))
         }
         if (t.helper) add(Tile(HubSection.Helper, "🧰", "Helper", "Quick help", Color(0xFFE0E2EC)))
@@ -505,19 +505,17 @@ private fun MarketPreview(kind: String, cityId: String?, sample: List<MarketList
     var state by remember(cityId) { mutableStateOf<Preview<MarketListing>>(sample?.let { Preview.Ready(it) } ?: Preview.Loading) }
     LaunchedEffect(cityId) {
         if (sample != null || cityId == null) return@LaunchedEffect
-        val all = MarketRepository.categories().getOrNull().orEmpty()
-        // Property has one main category; Second-hand has several (vehicles, mobiles, furniture...)
-        val parent = all.filter { it.parentId == null && it.kind == kind }.singleOrNull()
+        // only this section's posts (Property, or Second-hand with its many groups)
         val fix = LastFix.value
-        val list = MarketRepository.nearby(cityId, fix?.lat, fix?.lng, 30.0, parent?.id, "", if (fix != null) "nearest" else "newest", 0, if (parent == null) 30 else 10)
-            .getOrNull()?.first.orEmpty().filter { it.kind == kind }
+        val list = MarketRepository.nearby(cityId, fix?.lat, fix?.lng, 30.0, null, "", if (fix != null) "nearest" else "newest", 0, 10, kind = kind)
+            .getOrNull()?.first.orEmpty().filter { it.kind == null || it.kind == kind }
         state = Preview.Ready(list.take(6), list.size)
     }
     val title = if (kind == "property") "Property" else "Second-hand"
     val section = if (kind == "property") HubSection.Property else HubSection.SecondHand
     val s = state
     Column {
-        HubSectionHead(title, if (kind == "property") "Rent, PG, plots and houses" else "Buy and sell in your city", "See all") { actions.openSection(section) }
+        HubSectionHead(title, if (kind == "property") "Rent, buy, PG and plots" else "Buy and sell in your city", "See all") { actions.openSection(section) }
         when {
             s is Preview.Loading -> PreviewSkeletonRow()
             s is Preview.Ready && s.items.isEmpty() -> InviteCard(
