@@ -1253,7 +1253,8 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onOpenNotifications = { navController.navigate(Screen.Notifications.route) },
                                     onOpenWallet = { navController.navigate(Screen.Wallet.route) },
                                     onOpenReferEarn = { navController.navigate(Screen.ReferEarn.route) },
-                                    onOpenHelp = { navController.navigate(Screen.HelpSupport.createRoute()) }
+                                    onOpenHelp = { navController.navigate(Screen.HelpSupport.createRoute()) },
+                                    onOpenCart = { navController.navigate(Screen.Checkout.createRoute(true, null)) }
                                 )
                             }
 
@@ -1266,7 +1267,8 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     cityId = selectedCity?.id,
                                     categoryId = entry.arguments?.getString("categoryId").orEmpty(),
                                     onBack = { navController.popBackStack() },
-                                    onOpenStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) }
+                                    onOpenStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
+                                    onOpenCart = { navController.navigate(Screen.Checkout.createRoute(true, null)) }
                                 )
                             }
 

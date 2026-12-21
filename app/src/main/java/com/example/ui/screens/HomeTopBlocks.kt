@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
@@ -176,7 +177,9 @@ fun HomePillSearch(
     modifier: Modifier = Modifier,
     filterActive: Boolean = false,
     onFilter: (() -> Unit)? = null,
-    tag: String = "home_search_input"
+    tag: String = "home_search_input",
+    /** Mic button for voice search, shown while nothing is typed */
+    onVoice: (() -> Unit)? = null
 ) {
     OutlinedTextField(
         value = value,
@@ -188,6 +191,7 @@ fun HomePillSearch(
         trailingIcon = {
             when {
                 value.isNotEmpty() -> IconButton(onClick = { onChange("") }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search", tint = TextMuted) }
+                onVoice != null -> IconButton(onClick = onVoice, modifier = Modifier.testTag("voice_search")) { Icon(Icons.Filled.Mic, contentDescription = "Search by voice", tint = NaturalPrimary) }
                 onFilter != null -> IconButton(onClick = onFilter) { Icon(Icons.Filled.Tune, contentDescription = "Filters", tint = if (filterActive) NaturalPrimary else TextPrimary) }
             }
         },

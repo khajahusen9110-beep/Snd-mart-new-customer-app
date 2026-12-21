@@ -30,7 +30,7 @@ class StoreHeaderScreenshotTest {
 
   @Test fun store_header() {
     val m = StoreMenu("1", "new bakery", null, "Main Road, Sindhanur", "Bakery & Cakes", true, 20,
-      listOf("c1" to "Cakes", "c2" to "Cookies"), emptyList<StoreMenuProduct>(), "9999999999")
+      listOf("c1" to "Cakes", "c2" to "Cookies"), emptyList<StoreMenuProduct>(), isVerified = true)
     val rating = StoreRatingSummary(4.6, 10, mapOf(1 to 0, 2 to 1, 3 to 0, 4 to 1, 5 to 8), emptyList())
     composeTestRule.setContent {
       SndmartTheme {
@@ -39,7 +39,7 @@ class StoreHeaderScreenshotTest {
           StoreInfoCard(m, rating)
           StoreInfoStrip(m)
           StoreCategoryTiles(m, null) {}
-          StoreBottomBar("9999999999", 2, 640.0) {}
+          StoreBottomBar(2, 640.0) {}
         }
       }
     }
