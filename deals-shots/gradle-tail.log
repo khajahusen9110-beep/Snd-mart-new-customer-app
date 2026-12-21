@@ -1,3 +1,20 @@
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:912:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:913:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:914:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
+- To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
 w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/main/java/com/example/data/model/Models.kt:915:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to property.
 - To opt in to applying to both value parameter and property, add '-Xannotation-default-target=param-property' to your compiler arguments.
 - To keep applying to the value parameter only, use the '@param:' annotation target.
@@ -152,7 +169,6 @@ w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
 Exception in thread "AWT-EventQueue-0" java.lang.NullPointerException: Cannot invoke "ksp.com.intellij.openapi.application.Application.getService(java.lang.Class)" because the return value of "ksp.com.intellij.openapi.application.ApplicationManager.getApplication()" is null
-> Task :app:kspDebugUnitTestKotlin
 	at ksp.com.intellij.openapi.fileEditor.FileDocumentManager.getInstance(FileDocumentManager.java:35)
 	at ksp.com.intellij.openapi.fileTypes.BinaryFileTypeDecompilers.lambda$notifyDecompilerSetChange$1(BinaryFileTypeDecompilers.java:29)
 	at java.desktop/java.awt.event.InvocationEvent.dispatch(InvocationEvent.java:318)
@@ -168,6 +184,7 @@ Exception in thread "AWT-EventQueue-0" java.lang.NullPointerException: Cannot in
 	at java.desktop/java.awt.EventDispatchThread.pumpEvents(EventDispatchThread.java:109)
 	at java.desktop/java.awt.EventDispatchThread.pumpEvents(EventDispatchThread.java:101)
 	at java.desktop/java.awt.EventDispatchThread.run(EventDispatchThread.java:90)
+> Task :app:kspDebugUnitTestKotlin
 
 > Task :app:compileDebugUnitTestKotlin
 w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/src/test/java/com/example/GreetingScreenshotTest.kt:322:46 'val Icons.Outlined.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ReceiptLong.
@@ -175,26 +192,9 @@ w: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/
 
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
-
 > Task :app:testDebugUnitTest
-
-DealsModelsUnitTest > texts FAILED
-    org.junit.ComparisonFailure at DealsModelsUnitTest.kt:37
-
-9 tests completed, 1 failed
-
-> Task :app:testDebugUnitTest FAILED
 > Task :app:finalizeTestRoborazziDebug
 
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:testDebugUnitTest'.
-> There were failing tests. See the report at: file:///home/runner/work/Snd-mart-new-customer-app/Snd-mart-new-customer-app/app/build/reports/tests/testDebugUnitTest/index.html
-
-* Try:
-> Run with --scan to get full insights from a Build Scan (powered by Develocity).
-
-BUILD FAILED in 4m 11s
+BUILD SUCCESSFUL in 3m 59s
 35 actionable tasks: 35 executed
 Configuration cache entry stored.
