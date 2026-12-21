@@ -3,8 +3,9 @@ package com.example.ui.screens.market
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -509,21 +511,21 @@ private fun PropertyRowCard(l: MarketListing, fav: Boolean, modifier: Modifier =
 
 // ================================================================================================ shared parts
 
-/** A picture tile with a short name under it (Mobiles, Bikes, Rent, PG...). Tap again to clear. */
+/** A picture tile with a short name under it (Mobiles, Bikes, Rent, PG...). The whole tile is one button. Tap again to clear. */
 @Composable
 private fun EmojiTile(emoji: String, label: String, imageUrl: String?, selected: Boolean, count: Long?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            onClick = onClick, interactionSource = src, shape = MkShape.Lg,
-            color = if (selected) Mk.BrandSoft else Mk.Surface,
-            border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Mk.Brand else Mk.Line),
-            modifier = Modifier.size(62.dp).pressScale(src, 0.94f),
+    Column(
+        modifier.clip(MkShape.Md).selectable(selected = selected, interactionSource = src, indication = null, role = Role.Tab, onClick = onClick).padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(62.dp).pressScale(src, 0.94f).clip(MkShape.Lg).background(if (selected) Mk.BrandSoft else Mk.Surface)
+                .border(if (selected) 2.dp else 1.dp, if (selected) Mk.Brand else Mk.Line, MkShape.Lg),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (imageUrl != null) ListingImage(imageUrl, null, Icons.Outlined.Sell, Modifier.matchParentSize())
-                else Text(emoji, fontSize = 28.sp)
-            }
+            if (imageUrl != null) ListingImage(imageUrl, null, Icons.Outlined.Sell, Modifier.matchParentSize())
+            else Text(emoji, fontSize = 28.sp)
         }
         Spacer(Modifier.height(6.dp))
         Text(
