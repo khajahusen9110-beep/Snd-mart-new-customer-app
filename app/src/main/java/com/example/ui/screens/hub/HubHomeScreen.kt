@@ -88,13 +88,17 @@ fun HubHomeScreen(
     val addressLabel by session.defaultAddressLabel.collectAsState()
     val unread by session.unreadNotificationCount.collectAsState()
     val cityId = city?.id
+    // photos the city admin set for the tiles; until they load (or when none is set) the tiles show their icon
+    val tileImages by produceState(preview?.tileImages ?: emptyMap(), cityId, preview) {
+        if (preview == null) value = MarketRepository.hubTileImages(cityId)
+    }
 
     // the app's own bottom bar (Home, Cart, Orders, Profile) sits under this screen
     Scaffold(containerColor = Mk.Canvas, contentWindowInsets = WindowInsets(0)) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize().testTag("hub_home"), contentPadding = PaddingValues(bottom = 24.dp)) {
             item("header") { HubHeader(addressLabel ?: "Choose your address", city?.name, unread > 0, actions) }
             item("search") { HubSearchBar(actions.openSearch, Modifier.padding(horizontal = MkGutter).padding(top = 4.dp)) }
-            item("grid") { SectionGrid(tiles, actions.openSection, Modifier.padding(top = 18.dp)) }
+            item("grid") { SectionGrid(tiles, tileImages, actions.openSection, Modifier.padding(top = 18.dp)) }
             item("soon") { ComingSoonStrip(Modifier.padding(horizontal = MkGutter).padding(top = 14.dp)) }
             item("offers") { OffersRow(repository, cityId, preview?.banners, actions, Modifier.padding(top = 20.dp)) }
             if (userId != null || preview != null) item("forYou") { ForYou(repository, userId, preview, actions) }
@@ -123,7 +127,12 @@ data class HubPreviewData(
     val govt: List<GovtJob> = emptyList(),
     val property: List<MarketListing> = emptyList(),
     val secondHand: List<MarketListing> = emptyList(),
+    /** Section key (food, jobs, second_hand ...) to photo address. */
+    val tileImages: Map<String, String> = emptyMap(),
 )
+
+/** The key City Admin uses for this section's photo. */
+internal val HubSection.photoKey: String get() = if (this == HubSection.SecondHand) "second_hand" else name.lowercase()
 
 /** One "Order again" card: the shop or hotel of a past order. */
 data class Reorder(val vendorId: String, val name: String, val isStore: Boolean, val lastTotal: Double)
@@ -171,7 +180,7 @@ private fun HubSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private data class Tile(val section: HubSection, val emoji: String, val title: String, val sub: String, val bg: Color, val tag: String? = null)
 
 @Composable
-private fun SectionGrid(t: HubTiles, onOpen: (HubSection) -> Unit, modifier: Modifier = Modifier) {
+private fun SectionGrid(t: HubTiles, images: Map<String, String>, onOpen: (HubSection) -> Unit, modifier: Modifier = Modifier) {
     val list = buildList {
         if (t.food) add(Tile(HubSection.Food, "🍛", "Food", "Hotels near you", Color(0xFFFFE6DC)))
         if (t.stores) add(Tile(HubSection.Stores, "🛒", if (t.storesAreShops) "Stores" else "Grocery", "Kirana, sabzi", Color(0xFFE3F5E8)))
@@ -186,7 +195,7 @@ private fun SectionGrid(t: HubTiles, onOpen: (HubSection) -> Unit, modifier: Mod
     Column(modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         list.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
-                row.forEach { tile -> SectionTile(tile, Modifier.weight(1f)) { onOpen(tile.section) } }
+                row.forEach { tile -> SectionTile(tile, images[tile.section.photoKey], Modifier.weight(1f)) { onOpen(tile.section) } }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -194,10 +203,14 @@ private fun SectionGrid(t: HubTiles, onOpen: (HubSection) -> Unit, modifier: Mod
 }
 
 @Composable
-private fun SectionTile(t: Tile, modifier: Modifier, onClick: () -> Unit) {
+private fun SectionTile(t: Tile, photo: String?, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clip(MkShape.Md).clickable(onClick = onClick).padding(vertical = 2.dp).testTag("hub_tile_${t.section.name.lowercase()}"), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center) {
-            Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(t.bg), contentAlignment = Alignment.Center) { Text(t.emoji, fontSize = 30.sp) }
+            Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(t.bg), contentAlignment = Alignment.Center) {
+                // the icon stays underneath, so it shows while the photo loads and if it cannot be loaded
+                Text(t.emoji, fontSize = 30.sp)
+                if (photo != null) AsyncImage(photo, t.title, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            }
             if (t.tag != null) Text(
                 t.tag, color = Color.White, fontSize = 9.sp, style = MkType.Micro,
                 modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp).clip(RoundedCornerShape(6.dp)).background(Mk.Heart).padding(horizontal = 5.dp, vertical = 1.dp),

@@ -783,6 +783,24 @@ object MarketRepository {
             }
         }
 
+    /**
+     * Photos for the home section tiles, by section key (food, stores, deals, jobs, property, second_hand, helper).
+     * A photo set for this city wins over the every-city one. Empty when none is set or the server does not have them yet.
+     */
+    suspend fun hubTileImages(cityId: String?): Map<String, String> {
+        val q = if (cityId != null) arrayOf("select" to "section,image_url,city_id", "or" to "(city_id.is.null,city_id.eq.$cityId)")
+        else arrayOf("select" to "section,image_url,city_id", "city_id" to "is.null")
+        val rows = get("hub_tile_images", *q).getOrNull() ?: return emptyMap()
+        val all = mutableMapOf<String, String>()
+        val own = mutableMapOf<String, String>()
+        for (i in 0 until rows.length()) {
+            val o = rows.getJSONObject(i)
+            val url = o.str("image_url")?.takeIf { it.startsWith("https://") } ?: continue
+            if (o.isNull("city_id")) all[o.optString("section")] = url else own[o.optString("section")] = url
+        }
+        return all + own
+    }
+
     suspend fun renew(listingId: String): Result<Unit> = rpc("mp_renew_listing", "p_listing_id" to listingId).map { }
 
     // ----------------------------------------------------------------------------- uploads
