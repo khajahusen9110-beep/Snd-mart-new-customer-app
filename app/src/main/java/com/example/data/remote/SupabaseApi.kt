@@ -903,6 +903,22 @@ interface SupabaseApi {
     @POST("rest/v1/rpc/get_store_menu")
     suspend fun storeGetMenu(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
 
+    // Stores v2: "Notify me", "Buy again", trending searches and the home shelves (login only)
+    @POST("rest/v1/rpc/store_notify_me")
+    suspend fun storeNotifyMe(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
+    @POST("rest/v1/rpc/store_my_stock_alerts")
+    suspend fun storeMyStockAlerts(@Body body: Map<String, @JvmSuppressWildcards Any?> = emptyMap()): Response<ResponseBody>
+
+    @POST("rest/v1/rpc/store_buy_again")
+    suspend fun storeBuyAgain(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
+    @POST("rest/v1/rpc/stores_trending")
+    suspend fun storesTrending(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
+    @POST("rest/v1/rpc/stores_shelf")
+    suspend fun storesShelf(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
+
     // Quick Helper
     @POST("rest/v1/rpc/helper_get_config")
     suspend fun helperGetConfig(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<ResponseBody>
