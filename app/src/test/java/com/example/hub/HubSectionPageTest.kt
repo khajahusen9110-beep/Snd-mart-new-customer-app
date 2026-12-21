@@ -76,7 +76,7 @@ class HubSectionPageTest {
     @Test fun foodFromHomeTileShowsOnlyFood() {
         var exits = 0
         food { exits++ }
-        assertEquals(0, rule.onAllNodesWithText("Market").fetchSemanticsNodes().size) // no old section tabs
+        assertEquals(0, rule.onAllNodesWithTag("home_mode_toggle").fetchSemanticsNodes().size) // no old section tabs
         rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/hub/11_food_from_home_tile.png")
         rule.onNodeWithTag("hotels_back_button").performClick()
         settle()
@@ -85,6 +85,6 @@ class HubSectionPageTest {
 
     @Test fun foodOpenedElsewhereKeepsTheTabs() {
         food(null)
-        assert(rule.onAllNodesWithText("Market").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(1, rule.onAllNodesWithTag("home_mode_toggle").fetchSemanticsNodes().size)
     }
 }
