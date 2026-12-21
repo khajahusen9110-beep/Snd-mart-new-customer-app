@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.deals.DealsModelsUnitTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:57:29.829Z" hostname="runnervmee2he" time="7.786">
+  <properties/>
+  <testcase name="badColourFallsBackToPurple" classname="com.example.deals.DealsModelsUnitTest" time="4.926"/>
+  <testcase name="parsesHome" classname="com.example.deals.DealsModelsUnitTest" time="0.076"/>
+  <testcase name="texts" classname="com.example.deals.DealsModelsUnitTest" time="0.075"/>
+  <testcase name="switchedOff" classname="com.example.deals.DealsModelsUnitTest" time="0.06"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
