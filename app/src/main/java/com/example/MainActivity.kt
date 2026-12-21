@@ -104,6 +104,14 @@ sealed class Screen(val route: String, val title: String) {
     object LocationOnboarding : Screen("location_onboarding", "Delivery Location")
     object Notifications : Screen("notifications", "Notifications")
     object Market : Screen("market", "Marketplace")
+    object Deals : Screen("deals", "Online Deals")
+    object DealsList : Screen("deals_list?cat={cat}&store={store}&q={q}&title={title}&ending={ending}", "Deals") {
+        fun createRoute(a: com.example.ui.screens.deals.DealsListArgs) = "deals_list?cat=${android.net.Uri.encode(a.category.orEmpty())}&store=${android.net.Uri.encode(a.storeId.orEmpty())}" +
+            "&q=${android.net.Uri.encode(a.query.orEmpty())}&title=${android.net.Uri.encode(a.title)}&ending=${a.ending}"
+    }
+    object DealDetail : Screen("deal/{dealId}", "Deal") {
+        fun createRoute(id: String) = "deal/$id"
+    }
     object MarketDetail : Screen("market_listing/{listingId}", "Listing") {
         fun createRoute(id: String) = "market_listing/$id"
     }
@@ -884,6 +892,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onNavigateToWallet = { navController.navigate(Screen.Wallet.route) },
                                     onNavigateToHelper = { navController.navigate(Screen.Helper.route) },
                                     onNavigateToMarket = { navController.navigate(Screen.Market.route) },
+                                    onNavigateToDeals = { navController.navigate(Screen.Deals.route) },
                                     onNavigateToOrder = { id -> navController.navigate(Screen.OrderDetail.createRoute(id)) },
                                     onNavigateToStores = {
                                         navController.navigate(Screen.Stores.route) { popUpTo(Screen.Home.route) { inclusive = true } }
@@ -1021,6 +1030,42 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 )
                             }
 
+                            composable(Screen.Deals.route) {
+                                com.example.ui.screens.deals.DealsHomeScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onOpenDeal = { navController.navigate(Screen.DealDetail.createRoute(it)) },
+                                    onOpenList = { navController.navigate(Screen.DealsList.createRoute(it)) }
+                                )
+                            }
+                            composable(
+                                Screen.DealsList.route,
+                                arguments = listOf("cat", "store", "q", "title", "ending").map { k ->
+                                    androidx.navigation.navArgument(k) { type = androidx.navigation.NavType.StringType; defaultValue = "" }
+                                }
+                            ) { entry ->
+                                val a = entry.arguments
+                                com.example.ui.screens.deals.DealsListScreen(
+                                    args = com.example.ui.screens.deals.DealsListArgs(
+                                        category = a?.getString("cat")?.takeIf { it.isNotBlank() },
+                                        storeId = a?.getString("store")?.takeIf { it.isNotBlank() },
+                                        query = a?.getString("q")?.takeIf { it.isNotBlank() },
+                                        title = a?.getString("title")?.takeIf { it.isNotBlank() } ?: "Deals",
+                                        ending = a?.getString("ending") == "true"
+                                    ),
+                                    onBack = { navController.popBackStack() },
+                                    onOpenDeal = { navController.navigate(Screen.DealDetail.createRoute(it)) }
+                                )
+                            }
+                            composable(
+                                Screen.DealDetail.route,
+                                arguments = listOf(androidx.navigation.navArgument("dealId") { type = androidx.navigation.NavType.StringType })
+                            ) { entry ->
+                                com.example.ui.screens.deals.DealDetailScreen(
+                                    dealId = entry.arguments?.getString("dealId").orEmpty(),
+                                    onBack = { navController.popBackStack() },
+                                    onOpenDeal = { navController.navigate(Screen.DealDetail.createRoute(it)) }
+                                )
+                            }
                             composable(Screen.Market.route) {
                                 com.example.ui.screens.market.MarketScreen(
                                     onTab = goMarketTab,
@@ -1198,6 +1243,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     },
                                     onOpenHelper = { navController.navigate(Screen.Helper.route) },
                                     onOpenMarket = { navController.navigate(Screen.Market.route) },
+                                    onOpenDeals = { navController.navigate(Screen.Deals.route) },
                                     onOpenAddresses = { navController.navigate(Screen.AddressBook.route) },
                                     onNotAvailable = {
                                         navController.navigate(Screen.Home.route) { popUpTo(Screen.Stores.route) { inclusive = true } }

@@ -73,7 +73,8 @@ fun StoresScreen(
     onOpenReferEarn: () -> Unit = {},
     onOpenHelp: () -> Unit = {},
     onOpenMarket: (() -> Unit)? = null,
-    onOpenCart: () -> Unit = {}
+    onOpenCart: () -> Unit = {},
+    onOpenDeals: (() -> Unit)? = null
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     remember { com.example.data.local.StorePrefs.load(ctx); true }
@@ -208,7 +209,7 @@ fun StoresScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
         ) {
-            item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket) }
+            item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket, onDeals = onOpenDeals) }
             item { HomePillSearch(value = text, onChange = { text = it }, hint = "Search products in nearby shops", tag = "stores_search", onVoice = { voiceOpen = true }) }
             if (!searching) item { SearchSuggestions(recent, trending, onPick = { text = it; query = it }, onClearRecent = { com.example.data.local.StorePrefs.clearRecent(ctx) }) }
             item { com.example.remote.RemoteBlocksStrip("stores", onScreen = { com.example.remote.RemoteActions.open(it) }, modifier = Modifier.offset(x = (-16).dp)) }
