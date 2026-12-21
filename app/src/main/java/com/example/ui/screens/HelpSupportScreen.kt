@@ -101,6 +101,19 @@ fun HelpSupportScreen(
                 testTag = "help_email_button"
             )
 
+            // Privacy Policy and Terms (open on the website)
+            SupportOptionCard(
+                icon = Icons.Default.Policy,
+                iconTint = TextSecondary,
+                iconBg = PastelSand,
+                title = "Privacy Policy & Terms",
+                subtitle = "How we use your data, and the rules for using Sndmart",
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportConstants.PRIVACY_URL)))
+                },
+                testTag = "help_privacy_button"
+            )
+
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 "Our support team is available 9 AM – 9 PM, all days.",
