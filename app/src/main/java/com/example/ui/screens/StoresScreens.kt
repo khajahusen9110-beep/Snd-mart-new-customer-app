@@ -89,7 +89,8 @@ fun StoresScreen(
     onOpenWallet: () -> Unit = {},
     onOpenReferEarn: () -> Unit = {},
     onOpenHelp: () -> Unit = {},
-    onOpenMarket: (() -> Unit)? = null
+    onOpenMarket: (() -> Unit)? = null,
+    onOpenDeals: (() -> Unit)? = null
 ) {
     val cfg by produceState<StoresConfig?>(null, cityId) { value = StoresRepository.getConfig(cityId, force = true) }
     var loc by remember { mutableStateOf<StoreLoc?>(null) }
@@ -196,7 +197,7 @@ fun StoresScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
         ) {
-            item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket) }
+            item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket, onDeals = onOpenDeals) }
             item { com.example.remote.RemoteBlocksStrip("stores", onScreen = { com.example.remote.RemoteActions.open(it) }, modifier = Modifier.offset(x = (-16).dp)) }
             item {
                 Surface(shape = RoundedCornerShape(14.dp), color = SurfaceLight, border = BorderStroke(1.dp, OutlineSoft), modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenQuotes).testTag("my_quotes_entry")) {
