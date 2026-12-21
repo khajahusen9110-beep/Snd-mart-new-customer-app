@@ -125,6 +125,13 @@ sealed class Screen(val route: String, val title: String) {
     object MarketCompare : Screen("market_compare/{items}", "Compare") {
         fun createRoute(items: List<String>) = "market_compare/" + android.net.Uri.encode(items.joinToString(","))
     }
+    // The all-in-one home: every section's tile and a short look at each; Food/Grocery live on "home" now
+    object Hub : Screen("hub", "Home")
+    object HubSearch : Screen("hub_search", "Search")
+    object Jobs : Screen("jobs", "Jobs")
+    object MarketSection : Screen("market_section/{kind}", "Market") {
+        fun createRoute(kind: String) = "market_section/$kind"
+    }
 }
 
 class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
@@ -674,13 +681,14 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     if (!canShowGlobalCityPicker) {
                         showCityPicker = false
                         showLocationDialog = false
-                    } else if (selectedCity == null && !showLocationDialog && currentDestination == Screen.Home.route) {
+                    } else if (selectedCity == null && !showLocationDialog && (currentDestination == Screen.Home.route || currentDestination == Screen.Hub.route)) {
                         showCityPicker = true
                     }
                 }
 
                 // Bottom bar visible only on top-level tabs
                 val isTopLevelDestination = currentDestination in listOf(
+                    Screen.Hub.route,
                     Screen.Home.route,
                     Screen.Cart.route,
                     Screen.Orders.route,
@@ -731,25 +739,25 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                         )
 
                                 NavigationBarItem(
-                                    selected = (currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route),
+                                    selected = (currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route),
                                     onClick = {
-                                        if (currentDestination != Screen.Stores.route) navController.navigate(Screen.Home.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        // Home always goes back to the all-in-one home (Food and Stores are sections inside it)
+                                        if (currentDestination != Screen.Hub.route) navController.navigate(Screen.Hub.route) {
+                                            popUpTo(Screen.Hub.route) { inclusive = true }
                                             launchSingleTop = true
-                                            restoreState = true
                                         }
                                     },
                                     icon = {
-Box(Modifier.navIconScale((currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route))) {
+Box(Modifier.navIconScale((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route))) {
                                         Icon(
-                                            if ((currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) Icons.Filled.Storefront else Icons.Outlined.Storefront,
+                                            if ((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) Icons.Filled.Storefront else Icons.Outlined.Storefront,
                                             contentDescription = "Home"
                                         )
                                     }
                                     },
-                                    label = { Text("Home", fontWeight = if ((currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
+                                    label = { Text("Home", fontWeight = if ((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
                                     colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator((currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)).testTag("nav_item_home")
+                                    modifier = Modifier.navTopIndicator((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)).testTag("nav_item_home")
                                 )
 
                                 NavigationBarItem(
@@ -860,7 +868,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 if (!sessionManager.hasSavedSession()) {
                                     Screen.Auth.route
                                 } else if (sessionManager.selectedCity.value != null && (verifiedHasAddress ?: sessionManager.hasSavedAddress())) {
-                                    Screen.Home.route
+                                    Screen.Hub.route
                                 } else {
                                     Screen.LocationOnboarding.route
                                 }
@@ -873,6 +881,109 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 startDestination = startDestination,
                                 modifier = Modifier.weight(1f)
                             ) {
+                            composable(Screen.Hub.route) {
+                                val hubCity by sessionManager.selectedCity.collectAsState()
+                                val hubStores = rememberStoresConfig(hubCity?.id)
+                                val hubHelper = rememberHelperEnabled(hubCity?.id)
+                                val hubMode = hubCity?.serviceMode ?: "both"
+                                val hubMarketOn by produceState<Boolean>(true, hubCity?.id) {
+                                    value = hubCity?.id?.let { com.example.data.repository.MarketRepository.settings(it).getOrNull()?.enabled } ?: true
+                                }
+                                fun openFood(mode: BrowsingMode) {
+                                    HomeRequest.mode = mode
+                                    navController.navigate(Screen.Home.route) { launchSingleTop = true }
+                                }
+                                com.example.ui.screens.hub.HubHomeScreen(
+                                    repository = repository,
+                                    tiles = com.example.ui.screens.hub.HubTiles(
+                                        food = hubMode != "grocery_only",
+                                        stores = hubMode != "food_only",
+                                        storesAreShops = hubStores.enabled,
+                                        deals = false, // switched on by the Online Deals update
+                                        market = hubMarketOn,
+                                        helper = hubHelper,
+                                    ),
+                                    actions = com.example.ui.screens.hub.HubActions(
+                                        openSection = { s ->
+                                            when (s) {
+                                                com.example.ui.screens.hub.HubSection.Food -> openFood(BrowsingMode.HOTELS)
+                                                com.example.ui.screens.hub.HubSection.Stores ->
+                                                    if (hubStores.enabled) navController.navigate(Screen.Stores.route) { launchSingleTop = true } else openFood(BrowsingMode.GROCERY)
+                                                com.example.ui.screens.hub.HubSection.Deals -> openFood(BrowsingMode.GROCERY)
+                                                com.example.ui.screens.hub.HubSection.Jobs -> navController.navigate(Screen.Jobs.route)
+                                                com.example.ui.screens.hub.HubSection.Property -> navController.navigate(Screen.MarketSection.createRoute("property"))
+                                                com.example.ui.screens.hub.HubSection.SecondHand -> navController.navigate(Screen.MarketSection.createRoute("item"))
+                                                com.example.ui.screens.hub.HubSection.Helper -> navController.navigate(Screen.Helper.route)
+                                            }
+                                        },
+                                        openSearch = { navController.navigate(Screen.HubSearch.route) },
+                                        openHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
+                                        openStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
+                                        openListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                        openGovtJobs = {
+                                            com.example.ui.screens.market.JobsRequest.tab = com.example.ui.screens.market.JobsTab.Government
+                                            navController.navigate(Screen.Jobs.route)
+                                        },
+                                        openApplications = { navController.navigate(Screen.MarketApplications.route) },
+                                        openAddress = { navController.navigate(Screen.AddressBook.route) },
+                                        openNotifications = { navController.navigate(Screen.Notifications.route) },
+                                        openProfile = {
+                                            navController.navigate(Screen.Profile.route) {
+                                                popUpTo(Screen.Hub.route) { saveState = true }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                    ),
+                                )
+                            }
+
+                            composable(Screen.HubSearch.route) {
+                                val searchCity by sessionManager.selectedCity.collectAsState()
+                                val searchStores = rememberStoresConfig(searchCity?.id)
+                                com.example.ui.screens.hub.HubSearchScreen(
+                                    repository = repository,
+                                    storesOn = searchStores.enabled,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
+                                    onOpenStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onOpenGovtJobs = {
+                                        com.example.ui.screens.market.JobsRequest.tab = com.example.ui.screens.market.JobsTab.Government
+                                        navController.navigate(Screen.Jobs.route)
+                                    },
+                                )
+                            }
+
+                            composable(Screen.Jobs.route) {
+                                com.example.ui.screens.market.JobsScreen(
+                                    sessionManager = sessionManager,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onPostWork = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.route) else navController.navigate(Screen.Auth.route) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
+                                    onReport = { navController.navigate(Screen.HelpSupport.createRoute()) },
+                                )
+                            }
+
+                            composable(
+                                route = Screen.MarketSection.route,
+                                arguments = listOf(navArgument("kind") { type = NavType.StringType })
+                            ) { entry ->
+                                com.example.ui.screens.market.MarketScreen(
+                                    sessionManager = sessionManager,
+                                    section = entry.arguments?.getString("kind"),
+                                    onBack = { navController.popBackStack() },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onSell = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.route) else navController.navigate(Screen.Auth.route) },
+                                    onOffers = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketOffers.route) else navController.navigate(Screen.Auth.route) },
+                                    onSaved = { navController.navigate(Screen.MarketSaved.route) },
+                                    onMap = { navController.navigate(Screen.MarketMap.route) },
+                                    onDashboard = { navController.navigate(Screen.MarketDashboard.route) },
+                                    onCompare = { navController.navigate(Screen.MarketCompare.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
+
                             composable(Screen.Home.route) {
                                 val defaultAddressLabel by sessionManager.defaultAddressLabel.collectAsState()
                                 HomeScreen(
@@ -907,7 +1018,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     repository = repository,
                                     sessionManager = sessionManager,
                                     onComplete = {
-                                        navController.navigate(Screen.Home.route) {
+                                        navController.navigate(Screen.Hub.route) {
                                             popUpTo(Screen.LocationOnboarding.route) { inclusive = true }
                                         }
                                     }
@@ -974,7 +1085,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                         // through — never on a payment-method click or form submit.
                                         Analytics.trackEvent("order_placed", mapOf("order_id" to orderId, "amount" to amount))
                                         navController.navigate(Screen.OrderDetail.createRoute(orderId)) {
-                                            popUpTo(Screen.Home.route)
+                                            popUpTo(Screen.Hub.route)
                                         }
                                     },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) }
@@ -1371,7 +1482,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     repository = repository,
                                     sessionManager = sessionManager,
                                     onNavigateToHome = {
-                                        navController.navigate(Screen.Home.route) {
+                                        navController.navigate(Screen.Hub.route) {
                                             popUpTo(Screen.Auth.route) { inclusive = true }
                                         }
                                     },
