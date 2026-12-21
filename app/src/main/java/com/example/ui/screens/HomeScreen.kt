@@ -91,6 +91,7 @@ fun HomeScreen(
     onNavigateToWallet: (() -> Unit)? = null,
     onNavigateToHelper: (() -> Unit)? = null,
     onNavigateToMarket: (() -> Unit)? = null,
+    onNavigateToDeals: (() -> Unit)? = null,
     onNavigateToStores: (() -> Unit)? = null,
     onNavigateToOrder: ((String) -> Unit)? = null,
     onNavigateToHelp: () -> Unit = {},
@@ -1015,7 +1016,8 @@ fun HomeScreen(
                 onFood = { browsingMode = BrowsingMode.HOTELS },
                 onHelper = { onNavigateToHelper?.invoke() },
                 marketCityId = homeCityId,
-                onMarket = onNavigateToMarket
+                onMarket = onNavigateToMarket,
+                onDeals = onNavigateToDeals
             )
             }
             HomePillSearch(
