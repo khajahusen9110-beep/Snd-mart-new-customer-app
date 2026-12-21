@@ -987,7 +987,10 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
 
                             composable(Screen.Home.route) {
                                 val defaultAddressLabel by sessionManager.defaultAddressLabel.collectAsState()
+                                // opened from a tile on the all-in-one home: show only that section, back returns there
+                                val homeFromHub = androidx.compose.runtime.saveable.rememberSaveable { navController.previousBackStackEntry?.destination?.route == Screen.Hub.route }
                                 HomeScreen(
+                                    onExitSection = if (homeFromHub) ({ navController.popBackStack(); Unit }) else null,
                                     repository = repository,
                                     selectedCity = selectedCity,
                                     deliveryAddressLabel = defaultAddressLabel,
@@ -1338,7 +1341,9 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
 
                             composable(Screen.Stores.route) {
                                 val storesHelperOn = rememberHelperEnabled(selectedCity?.id)
+                                val storesFromHub = androidx.compose.runtime.saveable.rememberSaveable { navController.previousBackStackEntry?.destination?.route == Screen.Hub.route }
                                 StoresScreen(
+                                    showModeTabs = !storesFromHub,
                                     repository = repository,
                                     cityId = selectedCity?.id,
                                     cityName = selectedCity?.name,
