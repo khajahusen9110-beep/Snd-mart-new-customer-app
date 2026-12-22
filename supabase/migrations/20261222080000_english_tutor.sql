@@ -1,5 +1,5 @@
 -- English speaking app: learner profile, AI tutor calls and the mistake notebook.
--- NOT applied yet: needs the owner's yes before it goes to the live database.
+-- Applied to the live Sndmart database on 22 Dec 2026 (~07:18 UTC) on the owner's yes.
 
 create table if not exists public.en_learners (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -45,9 +45,9 @@ alter table public.en_calls enable row level security;
 alter table public.en_mistakes enable row level security;
 
 -- Learners read their own rows. The plan and paid minutes are written only by the server (service role).
-create policy en_learners_read_own on public.en_learners for select to authenticated using (user_id = auth.uid());
-create policy en_calls_read_own on public.en_calls for select to authenticated using (user_id = auth.uid());
-create policy en_mistakes_read_own on public.en_mistakes for select to authenticated using (user_id = auth.uid());
+create policy en_learners_read_own on public.en_learners for select to authenticated using (user_id = (select auth.uid()));
+create policy en_calls_read_own on public.en_calls for select to authenticated using (user_id = (select auth.uid()));
+create policy en_mistakes_read_own on public.en_mistakes for select to authenticated using (user_id = (select auth.uid()));
 
 -- Seconds of AI calling the learner has used today (India time). Used by the token function.
 create or replace function public.en_seconds_used_today(p_user uuid)
