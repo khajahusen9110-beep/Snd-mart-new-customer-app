@@ -72,7 +72,8 @@ fun CallScreen(
     onHint: () -> Unit,
     onHelp: () -> Unit,
     onToggleCaptions: () -> Unit,
-    onEnd: () -> Unit
+    onEnd: () -> Unit,
+    modeLabel: String? = null
 ) {
     Box(Modifier.fillMaxSize().background(En.callBackground)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -85,6 +86,10 @@ fun CallScreen(
                     "%d:%02d left today".format(secondsLeft / 60, secondsLeft % 60),
                     style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f)
                 )
+            }
+            if (modeLabel != null) {
+                Spacer(Modifier.height(8.dp))
+                Pill(modeLabel, color = Color.White.copy(alpha = 0.12f), textColor = Color.White)
             }
             Spacer(Modifier.weight(0.4f))
             VoiceOrb(orb, loudness, size = 260.dp)

@@ -72,6 +72,10 @@ import com.example.english.ui.TutorChoiceScreen
 import com.example.english.ui.WelcomeScreen
 import com.example.english.ui.WordCardScreen
 import com.example.english.voice.CallTopics
+import com.example.english.voice.LiveTutorSession
+import com.example.english.voice.TutorCallRequest
+import com.example.english.voice.TutorStart
+import com.example.english.voice.TutorTokenClient
 import com.example.english.voice.OrbState
 import com.example.english.voice.PlacementQuestions
 import com.example.english.voice.SpeakingScorer
@@ -219,7 +223,11 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
                 }
                 composable(R2.Main) { MainTabs(nav, learner(), prefs) }
                 composable(R2.Call) {
-                    CallRoute(learner(), prefs, onEnd = { s -> lastSummary = s; nav.navigate(R2.Summary) { popUpTo(R2.Main) } })
+                    CallRoute(
+                        learner(), prefs, accessToken = { sessionManager.getAccessToken() },
+                        onEnd = { s -> lastSummary = s; nav.navigate(R2.Summary) { popUpTo(R2.Main) } },
+                        onNoMinutes = { nav.navigate(R2.Plans) { popUpTo(R2.Main) } }
+                    )
                 }
                 composable(R2.Summary) {
                     val reveal = remember { Animatable(0f) }
@@ -358,9 +366,109 @@ private fun PlacementTestRoute(language: HelpLanguage, tutor: TutorVoiceChoice, 
     )
 }
 
-/** v1 AI call: scripted, on-phone. Same screen will be driven by the LiveKit + Sarvam tutor. */
+private enum class CallMode { Checking, Live, Practice }
+
+/**
+ * Starts a real AI tutor call (LiveKit room + Sarvam voice agent) when the learner is logged in and the
+ * tutor is switched on. Otherwise it falls back to the on-phone practice call, so the button always works.
+ */
 @Composable
-private fun CallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, onEnd: (CallSummary) -> Unit) {
+private fun CallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken: () -> String?, onEnd: (CallSummary) -> Unit, onNoMinutes: () -> Unit) {
+    val context = LocalContext.current
+    var mode by remember { mutableStateOf(CallMode.Checking) }
+    var ready by remember { mutableStateOf<TutorStart.Ready?>(null) }
+    var micAllowed by remember { mutableStateOf(hasMic(context)) }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it; if (!it) mode = CallMode.Practice }
+    LaunchedEffect(micAllowed) {
+        if (!micAllowed) { askMic.launch(Manifest.permission.RECORD_AUDIO); return@LaunchedEffect }
+        val req = TutorCallRequest(
+            name = learner.name, helpLanguage = learner.language.code, level = learner.level.number, step = learner.step,
+            goal = learner.goal.name, tutor = if (learner.tutor == TutorVoiceChoice.Male) "male" else "female"
+        )
+        when (val r = TutorTokenClient.start(accessToken(), req)) {
+            is TutorStart.Ready -> { ready = r; mode = CallMode.Live }
+            TutorStart.NoMinutes -> onNoMinutes()
+            is TutorStart.Unavailable -> mode = CallMode.Practice
+        }
+    }
+    when (mode) {
+        CallMode.Checking -> CallScreen(
+            learner.tutor, learner.language, learner.freeCallSecondsLeft, OrbState.Thinking, 0f,
+            listOf(Turn(true, "Connecting to ${learner.tutor.tutorName}…")), "", null, null, true,
+            {}, {}, {}, {}, { onEnd(CallSummary(0, 0, 0, 0, Demo.learner.scores, emptyList(), emptyList(), 0)) }
+        )
+        CallMode.Live -> LiveCallRoute(learner, prefs, ready!!, onEnd)
+        CallMode.Practice -> ScriptedCallRoute(learner, prefs, onEnd)
+    }
+}
+
+@Composable
+private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: TutorStart.Ready, onEnd: (CallSummary) -> Unit) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val feedback = LocalEnFeedback.current
+    val scope = rememberCoroutineScope()
+    val session = remember { LiveTutorSession(context, scope) }
+    val orb by session.orb.collectAsState()
+    val loud by session.loudness.collectAsState()
+    val turns by session.turns.collectAsState()
+    val live by session.liveCaption.collectAsState()
+    val correction by session.correction.collectAsState()
+    val ended by session.ended.collectAsState()
+    var seconds by remember { mutableIntStateOf(ready.seconds) }
+    var muted by remember { mutableStateOf(false) }
+    var captions by remember { mutableStateOf(true) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val startedAt = remember { System.currentTimeMillis() }
+    var finished by remember { mutableStateOf(false) }
+
+    fun finish() {
+        if (finished) return
+        finished = true
+        session.end()
+        feedback.play(Moment.CallEnd, view)
+        val spent = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+        prefs.freeSecondsUsedToday = prefs.freeSecondsUsedToday + spent
+        val said = turns.filter { !it.fromTutor }.map { it.text }
+        val words = said.sumOf { it.split(" ").count { w -> w.isNotBlank() } }
+        val est = SpeakingScorer.estimate(said, (spent / 2).coerceAtLeast(1))
+        val xp = 10 + words / 2
+        prefs.xp = prefs.xp + xp
+        prefs.lastDay = System.currentTimeMillis() / 86_400_000L
+        if (spent > 30) prefs.streak = prefs.streak + 1
+        onEnd(CallSummary(spent / 60, spent % 60, words, 0,
+            linkedMapOf("Fluency" to est.fluency, "Grammar" to est.grammar, "Words" to est.words, "Clarity" to est.clarity),
+            session.corrections.toList(), emptyList(), xp))
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { session.connect(ready.url, ready.token) }
+            .onSuccess { feedback.play(Moment.CallConnect, view) }
+            .onFailure { failed = true }
+    }
+    LaunchedEffect(Unit) { while (seconds > 0) { delay(1000); seconds-- } }
+    LaunchedEffect(correction) { if (correction != null) { feedback.play(Moment.Pop, view); delay(9000); session.dismissCorrection() } }
+    LaunchedEffect(ended) { if (ended && !finished) finish() }
+    DisposableEffect(Unit) { onDispose { if (!finished) session.end() } }
+
+    if (failed) { ScriptedCallRoute(learner, prefs, onEnd); return }
+
+    CallScreen(
+        tutor = learner.tutor, language = learner.language, secondsLeft = seconds, orb = if (muted) OrbState.Idle else orb, loudness = loud,
+        lastTurns = turns, liveCaption = live, correction = correction, hint = hint, captionsOn = captions,
+        onMic = { muted = !muted; scope.launch { session.setMicMuted(muted) } },
+        onHint = { hint = when (learner.goal) { Goal.Interview -> "I am a hard-working person. For example…"; else -> "I usually… / Last week I…" } },
+        onHelp = { hint = learner.language.stuckHint },
+        onToggleCaptions = { captions = !captions },
+        onEnd = { finish() },
+        modeLabel = if (muted) "Mic paused" else null
+    )
+}
+
+/** On-phone practice call (no internet or tutor not switched on): Android voice + speech recognition, scripted topics. */
+@Composable
+private fun ScriptedCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, onEnd: (CallSummary) -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val feedback = LocalEnFeedback.current
@@ -446,6 +554,7 @@ private fun CallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, onEnd: (Cal
         onHint = { hint = when (learner.goal) { Goal.Interview -> "I am a hard-working person. For example…"; else -> "I usually… / Last week I…" } },
         onHelp = { hint = learner.language.stuckHint },
         onToggleCaptions = { captions = !captions },
-        onEnd = { finish() }
+        onEnd = { finish() },
+        modeLabel = "Practice mode · on this phone"
     )
 }

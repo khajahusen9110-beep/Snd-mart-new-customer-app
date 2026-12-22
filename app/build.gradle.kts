@@ -154,6 +154,7 @@ dependencies {
   implementation(libs.places)
   implementation(libs.osmdroid.android)
   implementation(libs.retrofit)
+  implementation(libs.livekit.android)
   implementation(libs.razorpay.checkout)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

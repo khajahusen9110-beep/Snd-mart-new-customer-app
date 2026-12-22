@@ -1,0 +1,316 @@
+"""English speaking tutor: the voice agent behind the app's "Call Meera / Arjun" button.
+
+The app asks the Supabase function `english-tutor-token` for a LiveKit token. That function
+checks the learner's free minutes and dispatches this agent into a fresh room with metadata:
+    {user_id, name, help_language, level, step, goal, tutor, seconds, mistakes: [...]}
+
+For each call the agent:
+  1. talks with Sarvam STT -> LLM -> Sarvam TTS, at the learner's level,
+  2. shows at most one gentle correction per turn as a card in the app
+     (text stream topic "tutor.correction"), never interrupting the learner,
+  3. brings back mistakes from earlier calls until the learner says them right,
+  4. ends kindly when the learner's minutes for today are used up,
+  5. after the call saves the call and new mistakes to Supabase.
+
+Run it with:
+    python tutor.py dev        (local test)
+    python tutor.py start      (production, or deploy to LiveKit Cloud agents)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+import httpx
+from dotenv import load_dotenv
+from livekit import api
+from livekit.agents import (
+    Agent,
+    AgentServer,
+    AgentSession,
+    JobContext,
+    JobProcess,
+    RunContext,
+    function_tool,
+    get_job_context,
+    room_io,
+)
+from livekit.plugins import noise_cancellation, sarvam, silero
+from livekit.plugins.turn_detector.multilingual import MultilingualModel
+
+load_dotenv()
+logger = logging.getLogger("english-tutor")
+
+AGENT_NAME = os.environ.get("AGENT_NAME", "english-tutor")
+
+LEVELS = [
+    ("Shuruaat", "Pre-A1", "Use only very common words and very short sentences (3-6 words). Speak slowly."),
+    ("Basic", "A1", "Use simple present and past, everyday words, sentences up to 8 words."),
+    ("Daily talk", "A2", "Everyday topics, simple past and future, sentences up to 12 words."),
+    ("Confident", "B1", "Opinions and stories, present perfect, if-sentences, linking words."),
+    ("Fluent", "B2", "Natural speed, office topics, interrupt politely sometimes to build confidence."),
+    ("Professional", "C1", "HR rounds, presentations, tone and persuasion."),
+    ("Expert", "C2", "Debate, storytelling, precise and idiomatic English."),
+]
+
+LANGUAGE_NAMES = {
+    "kn-IN": "Kannada", "hi-IN": "Hindi", "te-IN": "Telugu", "ta-IN": "Tamil", "ml-IN": "Malayalam",
+    "mr-IN": "Marathi", "bn-IN": "Bengali", "gu-IN": "Gujarati", "pa-IN": "Punjabi", "od-IN": "Odia",
+}
+
+GOAL_TOPICS = {
+    "Interview": "job interview practice: tell me about yourself, strengths, why this job, salary talk",
+    "Office": "office life: meetings, asking a manager for leave, explaining a problem, customer calls",
+    "Daily": "daily life: shops, bus and auto, family, food, weekend plans",
+    "Study": "college life: subjects, viva questions, presentations, future plans",
+    "Business": "running a shop: greeting customers, prices, offers, suppliers, complaints",
+    "Confidence": "light friendly chat about the learner's day, likes and town",
+}
+
+# Sarvam Bulbul v4 Flash English "edtech" voices, made for teaching.
+VOICES = {"female": "aparna_en_edtech", "male": "kalpit_en_edtech"}
+TUTOR_NAMES = {"female": "Meera", "male": "Arjun"}
+
+
+def build_instructions(m: dict[str, Any]) -> str:
+    level = max(0, min(int(m.get("level", 0)), len(LEVELS) - 1))
+    lname, cefr, style = LEVELS[level]
+    lang = LANGUAGE_NAMES.get(m.get("help_language", ""), "their home language")
+    tutor = TUTOR_NAMES.get(m.get("tutor", "female"), "Meera")
+    name = (m.get("name") or "").strip() or "friend"
+    goal = GOAL_TOPICS.get(m.get("goal", "Daily"), GOAL_TOPICS["Daily"])
+    mistakes = [x for x in m.get("mistakes", []) if isinstance(x, dict)][:5]
+
+    lines = [
+        f"You are {tutor}, a warm, patient English speaking tutor on a voice call in an Indian app.",
+        f"The learner is {name}. They speak {lang} at home and are learning to SPEAK English.",
+        f"Their level: {level} ({lname}, CEFR {cefr}). {style}",
+        f"Today's topic area: {goal}.",
+        "",
+        "How to talk:",
+        "- This is a voice call. Every reply is 1 or 2 short sentences, at most about 25 words.",
+        "- Ask ONE simple question at a time, then wait. Let the learner do most of the talking.",
+        "- Never interrupt. Silence is fine; if they seem stuck, offer two easy words to start with.",
+        "- Praise effort in a few words, sincerely, not every turn.",
+        f"- If they say a word or a sentence in {lang} or mix languages, say the English version slowly"
+        " and ask them to try saying it.",
+        "- Speak only English aloud (the voice can only speak English). Explanations in the learner's"
+        " language go only in the correction card's native_why field.",
+        "- Indian English is good English. Never comment on accent unless a word is hard to understand.",
+        "",
+        "Corrections:",
+        "- At most ONE correction per learner turn, only for a mistake that matters (grammar, wrong word,"
+        " or a sentence that would confuse a listener). Ignore tiny slips.",
+        "- To correct, call the show_correction tool FIRST (it shows a card in the app), then answer"
+        " naturally and continue the conversation. Do not read the whole correction aloud; just say"
+        " the better sentence once, kindly, like: \"Nice! We say: I went to Raichur.\"",
+        f"- native_why is one short sentence in {lang} script explaining the rule simply.",
+        "",
+        "Safety and scope:",
+        "- Stay on English practice. Do not ask for phone numbers, addresses, money or other private details.",
+        "- If the learner sounds very upset or unsafe, be kind, slow down, and suggest they talk to"
+        " someone they trust; do not continue drills.",
+        "- When the learner wants to stop, say a warm goodbye and call end_practice.",
+    ]
+    if mistakes:
+        lines += [
+            "",
+            "Mistakes from earlier calls to practise today (create a natural chance for each, praise when right):",
+        ]
+        for x in mistakes:
+            lines.append(f"- They said \"{x.get('said', '')}\"; better: \"{x.get('better', '')}\"")
+    return "\n".join(lines)
+
+
+class Db:
+    """Tiny PostgREST client with the service key. Missing keys = nothing is saved (local testing)."""
+
+    def __init__(self) -> None:
+        self.url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+        self.key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.url and self.key)
+
+    async def insert(self, table: str, rows: list[dict[str, Any]] | dict[str, Any]) -> None:
+        if not self.enabled or not rows:
+            return
+        async with httpx.AsyncClient(timeout=15) as c:
+            r = await c.post(
+                f"{self.url}/rest/v1/{table}", json=rows,
+                headers={"apikey": self.key, "Authorization": f"Bearer {self.key}",
+                         "Content-Type": "application/json", "Prefer": "return=minimal"},
+            )
+            if r.status_code >= 300:
+                logger.warning("insert into %s failed: %s %s", table, r.status_code, r.text[:300])
+
+    async def rpc(self, fn: str, args: dict[str, Any]) -> None:
+        if not self.enabled:
+            return
+        async with httpx.AsyncClient(timeout=15) as c:
+            r = await c.post(
+                f"{self.url}/rest/v1/rpc/{fn}", json=args,
+                headers={"apikey": self.key, "Authorization": f"Bearer {self.key}", "Content-Type": "application/json"},
+            )
+            if r.status_code >= 300:
+                logger.warning("rpc %s failed: %s %s", fn, r.status_code, r.text[:300])
+
+
+class Tutor(Agent):
+    def __init__(self, meta: dict[str, Any]) -> None:
+        super().__init__(instructions=build_instructions(meta))
+        self.meta = meta
+        self.corrections: list[dict[str, str]] = []
+
+    async def on_enter(self) -> None:
+        name = (self.meta.get("name") or "").strip()
+        level = int(self.meta.get("level", 0))
+        hello = f"Hi {name}!" if name else "Hi!"
+        if level <= 1:
+            opener = f"{hello} I'm {TUTOR_NAMES.get(self.meta.get('tutor', 'female'), 'Meera')}. How are you today?"
+        else:
+            opener = f"{hello} Good to talk again. What's new with you today?"
+        await self.session.say(opener, allow_interruptions=True)
+
+    @function_tool
+    async def show_correction(self, context: RunContext, said: str, better: str, why: str, native_why: str = "") -> str:
+        """Show one gentle correction card in the learner's app.
+
+        Args:
+            said: what the learner said (short)
+            better: the natural English sentence
+            why: one short reason in simple English
+            native_why: the same reason in one short sentence in the learner's home language script
+        """
+        card = {"said": said[:200], "better": better[:200], "why": why[:200], "native_why": native_why[:200]}
+        self.corrections.append(card)
+        try:
+            room = get_job_context().room
+            await room.local_participant.send_text(json.dumps(card, ensure_ascii=False), topic="tutor.correction")
+        except Exception as exc:  # the card is a nice-to-have; the call goes on
+            logger.warning("could not send correction card: %s", exc)
+        return "Card shown. Now say the better sentence once, kindly, and continue the conversation."
+
+    @function_tool
+    async def end_practice(self, context: RunContext) -> str:
+        """End the call after a warm goodbye, when the learner wants to stop."""
+        ctx = get_job_context()
+
+        async def close() -> None:
+            await asyncio.sleep(4)
+            await ctx.api.room.delete_room(api.DeleteRoomRequest(room=ctx.room.name))
+
+        asyncio.create_task(close())
+        return "Say a short warm goodbye now."
+
+
+def prewarm(proc: JobProcess) -> None:
+    proc.userdata["vad"] = silero.VAD.load()
+
+
+server = AgentServer(setup_fnc=prewarm)
+
+
+def read_metadata(ctx: JobContext) -> dict[str, Any]:
+    meta: dict[str, Any] = {}
+    for raw in (ctx.job.metadata, ctx.room.metadata):
+        if raw:
+            try:
+                meta.update(json.loads(raw))
+            except json.JSONDecodeError:
+                pass
+    return meta
+
+
+def build_llm():
+    if os.environ.get("LLM_PROVIDER", "sarvam").lower() == "openai":
+        from livekit.plugins import openai
+
+        return openai.LLM(model=os.environ.get("OPENAI_MODEL", "gpt-4.1-mini"))
+    return sarvam.LLM(model=os.environ.get("SARVAM_LLM_MODEL", "sarvam-105b"))
+
+
+@server.rtc_session(agent_name=AGENT_NAME)
+async def entrypoint(ctx: JobContext) -> None:
+    await ctx.connect()
+    meta = read_metadata(ctx)
+    participant = await ctx.wait_for_participant()
+    seconds = max(30, min(int(meta.get("seconds", 180)), 60 * 60))
+    started = time.time()
+    db = Db()
+
+    session = AgentSession(
+        vad=ctx.proc.userdata["vad"],
+        # codemix: English words stay in English, Kannada / Hindi ... words come in their own script,
+        # so the tutor sees exactly where the learner switched language
+        stt=sarvam.STT(language=meta.get("help_language") or "unknown", model="saaras:v4", mode="codemix"),
+        llm=build_llm(),
+        tts=sarvam.TTS(target_language_code="en-IN", model="bulbul:v4-flash",
+                       speaker=VOICES.get(meta.get("tutor", "female"), VOICES["female"]),
+                       pace=0.9 if int(meta.get("level", 0)) <= 1 else 1.0),
+        # beginners pause a lot: the multilingual turn detector waits for a real end of turn
+        turn_handling={"turn_detection": MultilingualModel()},
+    )
+    tutor = Tutor(meta)
+
+    async def after_call() -> None:
+        transcript = [
+            {"role": item.role, "text": item.text_content}
+            for item in session.history.items
+            if getattr(item, "type", "") == "message" and item.text_content
+        ]
+        user_id = meta.get("user_id")
+        if not user_id:
+            return
+        await db.insert("en_calls", {
+            "user_id": user_id,
+            "room": ctx.room.name,
+            "started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
+            "seconds": int(time.time() - started),
+            "help_language": meta.get("help_language"),
+            "level": meta.get("level"),
+            "transcript": transcript,
+            "corrections": tutor.corrections,
+        })
+        paid_used = int(time.time() - started) - int(meta.get("free_seconds", 0))
+        if paid_used > 0:
+            await db.rpc("en_use_paid_seconds", {"p_user": user_id, "p_seconds": paid_used})
+        await db.insert("en_mistakes", [
+            {"user_id": user_id, "said": c["said"], "better": c["better"], "why": c["why"], "native_why": c.get("native_why")}
+            for c in tutor.corrections
+        ])
+
+    ctx.add_shutdown_callback(after_call)
+
+    async def time_limit() -> None:
+        await asyncio.sleep(max(seconds - 15, 15))
+        handle = session.say("We're almost out of time for today. You did really well. Let's talk again tomorrow!",
+                             allow_interruptions=False)
+        await handle.wait_for_playout()
+        await asyncio.sleep(2)
+        await ctx.api.room.delete_room(api.DeleteRoomRequest(room=ctx.room.name))
+
+    limit_task = asyncio.create_task(time_limit())
+    ctx.add_shutdown_callback(lambda: limit_task.cancel())
+
+    await session.start(
+        agent=tutor,
+        room=ctx.room,
+        room_options=room_io.RoomOptions(
+            participant_identity=participant.identity,
+            audio_input=room_io.AudioInputOptions(noise_cancellation=noise_cancellation.BVC()),
+        ),
+    )
+
+
+if __name__ == "__main__":
+    from livekit.agents import cli
+
+    cli.run_app(server)

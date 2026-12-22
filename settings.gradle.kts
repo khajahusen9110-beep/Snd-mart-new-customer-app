@@ -19,6 +19,11 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
+    // LiveKit (English app AI tutor calls) needs one audio-routing library that is only on JitPack
+    maven {
+      url = uri("https://jitpack.io")
+      content { includeGroup("com.github.davidliu") }
+    }
   }
 }
 
