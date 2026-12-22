@@ -208,8 +208,8 @@ fun CallSummaryScreen(summary: CallSummary, language: HelpLanguage, revealed: Fl
                     val colors = listOf(En.Indigo, En.Leaf, En.Violet, En.Sky)
                     summary.scores.entries.forEachIndexed { i, (k, v) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            val k = (revealed * 1.8f).coerceAtMost(1f)
-                            ProgressRing(v / 100f * k, size = 60.dp, stroke = 6.dp, label = "${(v * k).toInt()}", color = colors[i % 4], track = colors[i % 4].copy(alpha = 0.15f))
+                            val f = (revealed * 1.8f).coerceAtMost(1f)
+                            ProgressRing(v / 100f * f, size = 60.dp, stroke = 6.dp, label = "${(v * f).toInt()}", color = colors[i % 4], track = colors[i % 4].copy(alpha = 0.15f))
                             Spacer(Modifier.height(4.dp))
                             Text(k, style = MaterialTheme.typography.labelMedium, color = En.InkSoft)
                         }
