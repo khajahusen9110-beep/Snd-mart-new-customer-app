@@ -133,13 +133,13 @@ private fun LanguageTile(l: HelpLanguage, selected: Boolean, onClick: () -> Unit
     val shape = RoundedCornerShape(22.dp)
     val sc by animateFloatAsState(if (selected) 1.03f else 1f, label = "lt")
     Column(
-        Modifier.scale(sc).height(96.dp).clip(shape)
+        Modifier.scale(sc).height(104.dp).clip(shape)
             .background(if (selected) l.tint.copy(alpha = 0.12f) else En.Card)
             .border(if (selected) 2.dp else 1.dp, if (selected) l.tint else En.Line, shape)
             .pressable(Moment.Select, true, onClick)
             .padding(16.dp)
     ) {
-        Text(l.native, style = TextStyle(fontFamily = l.script, fontSize = 24.sp, color = En.Ink, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        Text(l.native, style = TextStyle(fontFamily = l.script, fontSize = 24.sp, lineHeight = 34.sp, color = En.Ink, fontWeight = FontWeight.SemiBold), maxLines = 1)
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(l.english, style = MaterialTheme.typography.labelMedium, color = En.InkSoft)
