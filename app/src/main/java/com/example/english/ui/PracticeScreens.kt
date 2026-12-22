@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -134,6 +136,8 @@ fun WordCardScreen(word: String, meaning: String, example: String, language: Hel
                 }
             } else {
                 Column(Modifier.graphicsLayer { rotationY = 180f }.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(word, style = MaterialTheme.typography.headlineSmall, color = En.InkSoft)
+                    Spacer(Modifier.height(6.dp))
                     Text(meaning, style = TextStyle(fontFamily = language.script, fontSize = 34.sp, color = En.IndigoDeep))
                     Spacer(Modifier.height(16.dp))
                     Text("“$example”", style = MaterialTheme.typography.titleLarge, color = En.Ink, textAlign = TextAlign.Center)
@@ -192,7 +196,7 @@ fun PronunciationScreen(word: String, parts: List<Pair<String, Int>>, tip: Strin
 
 @Composable
 private fun MicButtonLight(listening: Boolean, onClick: () -> Unit) {
-    EnButton(if (listening) "I'm done" else "Hold on, say it", Modifier.padding(horizontal = 40.dp).fillMaxWidth(), style = if (listening) EnButtonStyle.Reward else EnButtonStyle.Primary, moment = if (listening) Moment.MicOff else Moment.MicOn, onClick = onClick)
+    EnButton(if (listening) "I'm done" else "Tap and say it", Modifier.padding(horizontal = 40.dp).fillMaxWidth(), style = if (listening) EnButtonStyle.Reward else EnButtonStyle.Primary, moment = if (listening) Moment.MicOff else Moment.MicOn, onClick = onClick)
 }
 
 @Composable
@@ -222,13 +226,13 @@ fun GrammarScreen(title: String, nativeExplain: String, language: HelpLanguage, 
             }
             Spacer(Modifier.height(16.dp))
             examples.forEach { e ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(En.CoralSoft).padding(12.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(En.CoralSoft).padding(12.dp)) {
                         Text("Not quite", style = MaterialTheme.typography.labelSmall, color = En.Coral)
                         Text(e.said, style = MaterialTheme.typography.bodyMedium, color = En.Ink)
                     }
                     Text("  →  ", color = En.InkMuted)
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(En.LeafSoft).padding(12.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(En.LeafSoft).padding(12.dp)) {
                         Text("Natural", style = MaterialTheme.typography.labelSmall, color = En.Leaf)
                         Text(e.better, style = MaterialTheme.typography.bodyMedium, color = En.Ink)
                     }

@@ -133,14 +133,14 @@ private fun LanguageTile(l: HelpLanguage, selected: Boolean, onClick: () -> Unit
     val shape = RoundedCornerShape(22.dp)
     val sc by animateFloatAsState(if (selected) 1.03f else 1f, label = "lt")
     Column(
-        Modifier.scale(sc).clip(shape)
+        Modifier.scale(sc).height(96.dp).clip(shape)
             .background(if (selected) l.tint.copy(alpha = 0.12f) else En.Card)
             .border(if (selected) 2.dp else 1.dp, if (selected) l.tint else En.Line, shape)
             .pressable(Moment.Select, true, onClick)
             .padding(16.dp)
     ) {
         Text(l.native, style = TextStyle(fontFamily = l.script, fontSize = 24.sp, color = En.Ink, fontWeight = FontWeight.SemiBold), maxLines = 1)
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(l.english, style = MaterialTheme.typography.labelMedium, color = En.InkSoft)
             Text("  →  English", style = MaterialTheme.typography.labelMedium, color = if (selected) l.tint else En.InkMuted)
@@ -344,7 +344,8 @@ fun TestResultScreen(estimate: SpeakingScorer.Estimate, language: HelpLanguage, 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         listOf("Fluency" to estimate.fluency, "Grammar" to estimate.grammar, "Words" to estimate.words, "Clarity" to estimate.clarity).forEach { (n, v) ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                ProgressRing(v / 100f * revealed, size = 58.dp, stroke = 6.dp, label = "${(v * revealed).toInt()}", color = level.color, track = level.color.copy(alpha = 0.15f))
+                                val k = (revealed * 1.8f).coerceAtMost(1f)
+                                ProgressRing(v / 100f * k, size = 58.dp, stroke = 6.dp, label = "${(v * k).toInt()}", color = level.color, track = level.color.copy(alpha = 0.15f))
                                 Spacer(Modifier.height(4.dp))
                                 Text(n, style = MaterialTheme.typography.labelMedium, color = En.InkSoft)
                             }

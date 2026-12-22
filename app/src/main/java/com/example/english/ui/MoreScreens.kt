@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -86,9 +87,9 @@ fun PeopleScreen(learner: LearnerSnapshot, rooms: List<Room>, onFindPartner: () 
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Number never shown", color = En.LeafSoft, textColor = En.Leaf, icon = Icons.Rounded.Shield)
+            Pill("Number hidden", color = En.LeafSoft, textColor = En.Leaf, icon = Icons.Rounded.Shield)
             Pill("18+ only", color = En.SkySoft, textColor = En.Sky)
-            Pill("Report in 1 tap", color = En.CoralSoft, textColor = En.Coral, icon = Icons.Rounded.Flag)
+            Pill("1-tap report", color = En.CoralSoft, textColor = En.Coral, icon = Icons.Rounded.Flag)
         }
         Spacer(Modifier.height(18.dp))
         SectionHeader("Voice rooms now")
@@ -124,6 +125,7 @@ private fun RoomCard(r: Room, onClick: () -> Unit) {
                     }
                 }
             }
+            Spacer(Modifier.width(10.dp))
             Text("Join", style = MaterialTheme.typography.labelLarge, color = En.Indigo)
         }
     }
@@ -181,8 +183,8 @@ fun ProgressScreen(learner: LearnerSnapshot, onJourney: () -> Unit) {
 
 @Composable
 private fun StatCard(value: String, label: String, color: Color, modifier: Modifier, icon: (@Composable () -> Unit)? = null) {
-    EnCard(modifier, padding = 14.dp) {
-        Column {
+    EnCard(modifier.height(112.dp), padding = 14.dp) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
             if (icon != null) icon()
             Text(value, style = MaterialTheme.typography.headlineMedium, color = color)
             Text(label, style = MaterialTheme.typography.labelMedium, color = En.InkSoft)
@@ -224,7 +226,7 @@ fun PlansScreen(selected: String, onSelect: (Plan) -> Unit, onContinue: () -> Un
             Spacer(Modifier.height(14.dp))
             Plans.all.forEach { p ->
                 val sel = p.id == selected
-                Box(Modifier.padding(vertical = 6.dp)) {
+                Box(Modifier.padding(top = if (p.highlight) 16.dp else 6.dp, bottom = 6.dp)) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
                             .background(if (sel) En.IndigoSoft else En.Card)
@@ -244,7 +246,7 @@ fun PlansScreen(selected: String, onSelect: (Plan) -> Unit, onContinue: () -> Un
                         }
                     }
                     if (p.highlight) {
-                        Pill("Most chosen", Modifier.align(Alignment.TopEnd).padding(end = 18.dp), color = En.Marigold, textColor = En.Ink)
+                        Pill("Most chosen", Modifier.align(Alignment.TopEnd).offset(y = (-12).dp).padding(end = 18.dp), color = En.Marigold, textColor = En.Ink)
                     }
                 }
             }

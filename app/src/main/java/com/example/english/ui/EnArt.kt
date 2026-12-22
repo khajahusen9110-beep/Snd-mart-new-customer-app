@@ -64,10 +64,10 @@ fun VoiceOrb(state: OrbState, loudness: Float, modifier: Modifier = Modifier, si
     val fast = loopPhase(1400, still = 0.6f)
     val amp by animateFloatAsState(
         targetValue = when (state) {
-            OrbState.Idle -> 0.04f
-            OrbState.Listening -> 0.06f + loudness * 0.16f
-            OrbState.Thinking -> 0.05f
-            OrbState.Speaking -> 0.08f + loudness * 0.10f
+            OrbState.Idle -> 0.025f
+            OrbState.Listening -> 0.03f + loudness * 0.06f
+            OrbState.Thinking -> 0.03f
+            OrbState.Speaking -> 0.035f + loudness * 0.045f
         }, animationSpec = tween(180), label = "amp"
     )
     val core = when (state) {
@@ -91,8 +91,8 @@ fun VoiceOrb(state: OrbState, loudness: Float, modifier: Modifier = Modifier, si
             }
         }
         // the blob
-        drawPath(blobPath(c, r * 1.08f, amp * 0.6f, phase * 2f * PI.toFloat(), 5), color = core[0].copy(alpha = 0.35f))
-        drawPath(blobPath(c, r, amp, phase * 2f * PI.toFloat() * -1f + 1f, 4), brush = Brush.radialGradient(core, Offset(c.x - r * 0.3f, c.y - r * 0.35f), r * 1.4f))
+        drawPath(blobPath(c, r * 1.07f, amp * 0.8f, phase * 2f * PI.toFloat(), 3), color = core[0].copy(alpha = 0.30f))
+        drawPath(blobPath(c, r, amp, phase * 2f * PI.toFloat() * -1f + 1f, 3), brush = Brush.radialGradient(core, Offset(c.x - r * 0.3f, c.y - r * 0.35f), r * 1.4f))
         // shine
         drawCircle(Color.White.copy(alpha = 0.28f), r * 0.28f, Offset(c.x - r * 0.32f, c.y - r * 0.36f))
         if (state == OrbState.Thinking) {

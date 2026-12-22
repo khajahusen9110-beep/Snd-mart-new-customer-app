@@ -201,14 +201,15 @@ fun CallSummaryScreen(summary: CallSummary, language: HelpLanguage, revealed: Fl
                 style = MaterialTheme.typography.bodyMedium, color = En.InkSoft
             )
             Spacer(Modifier.height(6.dp))
-            Pill("+${(summary.xp * revealed).toInt()} XP", color = En.Marigold, textColor = En.Ink)
+            Pill("+${(summary.xp * (revealed * 1.8f).coerceAtMost(1f)).toInt()} XP", color = En.Marigold, textColor = En.Ink)
             Spacer(Modifier.height(16.dp))
             EnCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     val colors = listOf(En.Indigo, En.Leaf, En.Violet, En.Sky)
                     summary.scores.entries.forEachIndexed { i, (k, v) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            ProgressRing(v / 100f * revealed, size = 60.dp, stroke = 6.dp, label = "${(v * revealed).toInt()}", color = colors[i % 4], track = colors[i % 4].copy(alpha = 0.15f))
+                            val k = (revealed * 1.8f).coerceAtMost(1f)
+                            ProgressRing(v / 100f * k, size = 60.dp, stroke = 6.dp, label = "${(v * k).toInt()}", color = colors[i % 4], track = colors[i % 4].copy(alpha = 0.15f))
                             Spacer(Modifier.height(4.dp))
                             Text(k, style = MaterialTheme.typography.labelMedium, color = En.InkSoft)
                         }
