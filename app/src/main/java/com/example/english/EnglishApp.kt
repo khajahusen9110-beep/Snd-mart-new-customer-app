@@ -93,6 +93,8 @@ import kotlinx.coroutines.launch
  */
 object EnglishAppSwitch {
     const val ON = true
+    /** Temporary app name, chosen by the owner on 22 Dec. Launcher label is in res/values/strings.xml. */
+    const val NAME = "Fluento"
 }
 
 /** Learner choices kept on the phone (v1). Backend sync to Supabase comes with the AI tutor backend. */
@@ -218,7 +220,8 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
                         repository = repository, sessionManager = sessionManager,
                         onNavigateToHome = { prefs.onboarded = true; nav.navigate(R2.Main) { popUpTo(0) } },
                         onNavigateToCityOnboarding = { prefs.onboarded = true; nav.navigate(R2.Main) { popUpTo(0) } },
-                        onBack = { nav.popBackStack() }, canGoBack = true
+                        onBack = { nav.popBackStack() }, canGoBack = true,
+                        brandName = EnglishAppSwitch.NAME
                     )
                 }
                 composable(R2.Main) { MainTabs(nav, learner(), prefs) }

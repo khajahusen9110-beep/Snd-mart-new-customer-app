@@ -76,7 +76,12 @@ fun WelcomeScreen(onStart: () -> Unit, onHaveAccount: () -> Unit) {
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.weight(0.6f))
+            Spacer(Modifier.weight(0.4f))
+            Text(
+                com.example.english.EnglishAppSwitch.NAME,
+                style = MaterialTheme.typography.headlineMedium, color = En.Indigo, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.weight(0.2f))
             Box(contentAlignment = Alignment.Center) {
                 // greeting bubbles in a few languages float around Mitra
                 Mitra(size = 170.dp, mood = MitraMood.Happy)
