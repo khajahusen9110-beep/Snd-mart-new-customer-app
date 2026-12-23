@@ -31,7 +31,9 @@ data class TutorCallRequest(
     val level: Int,
     val step: Int,
     val goal: String,
-    val tutor: String   // "female" | "male"
+    val tutor: String,   // "female" | "male"
+    val words: List<String> = emptyList(),   // today's new words, for the tutor to bring in
+    val studyId: String? = null              // "Learn from anything": talk about this study
 )
 
 sealed class TutorStart {
@@ -50,6 +52,8 @@ object TutorTokenClient {
         val body = JSONObject()
             .put("name", req.name).put("help_language", req.helpLanguage).put("level", req.level)
             .put("step", req.step).put("goal", req.goal).put("tutor", req.tutor)
+            .put("words", org.json.JSONArray(req.words))
+            .apply { if (req.studyId != null) put("study_id", req.studyId) }
             .toString().toRequestBody("application/json".toMediaType())
         val request = Request.Builder()
             .url("${SupabaseConfig.BASE_URL}/functions/v1/english-tutor-token")
@@ -93,6 +97,9 @@ class LiveTutorSession(context: Context, private val scope: CoroutineScope) {
     private val _ended = MutableStateFlow(false)
     val ended: StateFlow<Boolean> = _ended
     /** True once the tutor agent is in the room. If it never comes, the app falls back to practice mode. */
+    /** "Learn from anything" calls: which study question the tutor is asking now (1-based). */
+    private val _questionNumber = MutableStateFlow<Int?>(null)
+    val questionNumber: StateFlow<Int?> = _questionNumber
     private val _agentJoined = MutableStateFlow(false)
     val agentJoined: StateFlow<Boolean> = _agentJoined
 
@@ -126,11 +133,18 @@ class LiveTutorSession(context: Context, private val scope: CoroutineScope) {
                     val j = JSONObject(sb.toString())
                     val c = Correction(
                         said = j.optString("said"), better = j.optString("better"), why = j.optString("why"),
-                        nativeWhy = j.optString("native_why").ifBlank { null }
+                        nativeWhy = j.optString("native_why").ifBlank { null }, live = true, pro = j.optBoolean("pro")
                     )
                     corrections += c
                     _correction.value = c
                 }
+            }
+        }
+        room.registerTextStreamHandler("tutor.question") { reader, _ ->
+            scope.launch {
+                val sb = StringBuilder()
+                reader.flow.collect { sb.append(it) }
+                runCatching { _questionNumber.value = JSONObject(sb.toString()).optInt("number").takeIf { it > 0 } }
             }
         }
         scope.launch {

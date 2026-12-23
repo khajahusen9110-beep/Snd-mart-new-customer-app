@@ -184,4 +184,84 @@ class EnglishScreenshotTest {
     @Test fun s23_home_tamil() = shot("23_home_tamil") {
         HomeScreen(learner.copy(name = "Kavya", language = Languages.byCode("ta-IN"), tutor = TutorVoiceChoice.Male, goal = Goal.Office, streakDays = 12), {}, {}, {}, {}, {})
     }
+
+    private val plants = com.example.english.data.DemoStudy.photosynthesis
+
+    @Test fun s27_learn_hub() = shot("27_learn_hub") {
+        androidx.compose.foundation.layout.Column {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                com.example.english.ui.LearnHubScreen(learner, com.example.english.data.DemoStudy.recent, null, {}, {})
+            }
+            EnBottomBar(Tab.Learn) {}
+        }
+    }
+
+    @Test fun s28_study_link() = shot("28_learn_youtube_link") {
+        com.example.english.ui.StudyLinkScreen("https://youtu.be/dQw4w9WgXcQ", null, false, {}, {}, {}, {})
+    }
+
+    @Test fun s29_study_reading() = shot("29_learn_reading") {
+        com.example.english.ui.StudyReadingScreen(com.example.english.data.StudyKind.Pdf, "Class 10 Science, chapter 6", 16, null, {}, {})
+    }
+
+    @Test fun s30_lesson_summary() = shot("30_lesson_summary") {
+        com.example.english.ui.StudyLessonScreen(plants, kn, com.example.english.ui.LessonTab.Summary, false, {}, {}, {}, {}, {}, "Meera", {})
+    }
+
+    @Test fun s31_lesson_native() = shot("31_lesson_summary_kannada") {
+        com.example.english.ui.StudyLessonScreen(plants, kn, com.example.english.ui.LessonTab.Summary, true, {}, {}, {}, {}, {}, "Meera", {})
+    }
+
+    @Test fun s32_lesson_points() = shot("32_lesson_points") {
+        com.example.english.ui.StudyLessonScreen(plants, kn, com.example.english.ui.LessonTab.Lesson, false, {}, {}, {}, {}, {}, "Meera", {})
+    }
+
+    @Test fun s33_lesson_words() = shot("33_lesson_words") {
+        com.example.english.ui.StudyLessonScreen(plants, kn, com.example.english.ui.LessonTab.Words, false, {}, {}, {}, {}, {}, "Meera", {})
+    }
+
+    @Test fun s34_quiz() = shot("34_quiz_answered") {
+        com.example.english.ui.QuizScreen(plants.title, plants.quiz[1], 1, 5, 0, kn, {}, {}, {})
+    }
+
+    @Test fun s35_quiz_done() = shot("35_quiz_done") {
+        com.example.english.ui.QuizDoneScreen(4, 5, 1f, "Talk about it with Meera", {}, {})
+    }
+
+    @Test fun s36_study_call() = shot("36_call_about_study") {
+        CallScreen(
+            TutorVoiceChoice.Female, kn, 150, OrbState.Speaking, 0.4f,
+            listOf(Turn(true, "Great! Now, what three things does a plant need to make food?")),
+            "", null, null, true, {}, {}, {}, {}, {},
+            topicTitle = plants.title, question = plants.talk[1], questionLabel = "Question 2 of 4", handsFree = false
+        )
+    }
+
+    @Test fun s37_pro_card() = shot("37_call_pro_upgrade") {
+        CallScreen(
+            TutorVoiceChoice.Female, kn, 120, OrbState.Listening, 0.3f,
+            listOf(Turn(false, "I want to change my job because salary is less."), Turn(true, "That makes sense. What kind of job do you want?")),
+            "", com.example.english.data.Correction("I want to change my job because salary is less.", "I'm looking for a new role with better pay.", "Sounds more professional in an interview.", null, live = true, pro = true),
+            null, true, {}, {}, {}, {}, {}, handsFree = true
+        )
+    }
+
+    @Test fun s38_read_aloud() = shot("38_read_aloud_result") {
+        val p = com.example.english.data.ReadAloud.forLevel(1, 0)
+        val r = com.example.english.data.ReadAloud.check(p.text, "I wake up at six I drink cup of tea then I help my mother in the kitchen I like quite mornings")
+        com.example.english.ui.ReadAloudScreen(p, r, false, "", {}, {}, {}, {}, {})
+    }
+
+    @Test fun s39_talk60() = shot("39_talk_60_seconds") {
+        com.example.english.ui.TopicTalkScreen("Tell me about yourself.", 37, true, "My name is Ravi. I am from Sindhanur. I am working in a shop", true, {}, {}, {})
+    }
+
+    @Test fun s40_talk_report() = shot("40_talk_report") {
+        val r = com.example.english.data.TopicTalk.report("um my name is Ravi I am from Sindhanur um I am having two brothers actually I work in a shop and I like to talk to customers basically I want a better job", 60)
+        com.example.english.ui.TalkReportScreen("Tell me about yourself.", r, kn, {}, {})
+    }
+
+    @Test fun s41_mission_done() = shot("41_home_mission_done") {
+        HomeScreen(learner.copy(todayDone = setOf("talk60", "quiz", "words", "call")), {}, {}, {}, {}, {})
+    }
 }

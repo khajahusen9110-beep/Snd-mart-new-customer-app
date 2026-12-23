@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- English app: speaking practice (only while the learner taps the mic) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Hands-free tutor calls: keep the call going with the screen off (TutorCallService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Fluento (English app) does not use location: the old Sndmart screens that did are switched off
@@ -125,6 +128,11 @@
             android:name=".OrderDetailActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service
+            android:name=".english.voice.TutorCallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <service
             android:name=".service.CustomerFcmService"

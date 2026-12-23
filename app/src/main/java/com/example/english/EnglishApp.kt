@@ -88,6 +88,29 @@ import com.example.service.PushTokenManager
 import com.example.util.SupportConstants
 import com.example.english.data.PronunciationWords
 import com.example.english.data.WordBank
+import com.example.english.data.DailyMission
+import com.example.english.data.DemoStudy
+import com.example.english.data.QuizQuestion
+import com.example.english.data.ReadAloud
+import com.example.english.data.Study
+import com.example.english.data.StudyKind
+import com.example.english.data.StudyStatus
+import com.example.english.data.TopicTalk
+import com.example.english.ui.LearnHubScreen
+import com.example.english.ui.LessonTab
+import com.example.english.ui.QuizDoneScreen
+import com.example.english.ui.QuizScreen
+import com.example.english.ui.ReadAloudScreen
+import com.example.english.ui.StudyLessonScreen
+import com.example.english.ui.StudyLinkScreen
+import com.example.english.ui.StudyReadingScreen
+import com.example.english.ui.TalkReportScreen
+import com.example.english.ui.TopicTalkScreen
+import com.example.english.voice.StudyClient
+import com.example.english.voice.StudyStart
+import com.example.english.voice.TutorCallService
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.platform.LocalClipboardManager
 import com.example.english.theme.En
 import com.example.english.voice.MistakeNotebook
 import com.example.english.voice.NotebookEntry
@@ -162,7 +185,13 @@ private object R2 { // routes
     const val Result = "result"; const val Tutor = "tutor"; const val SignIn = "signin"; const val Main = "main"
     const val Call = "call"; const val Summary = "summary"; const val Journey = "journey"; const val Words = "words"
     const val Pron = "pronunciation"; const val Grammar = "grammar"; const val Plans = "plans"; const val Profile = "profile"
+    const val StudyLink = "study_link"; const val StudyReading = "study_reading"; const val StudyLesson = "study_lesson"
+    const val Quiz = "quiz"; const val QuizDone = "quiz_done"; const val StudyCall = "study_call"
+    const val ReadAloud = "read_aloud"; const val Talk60 = "talk60"; const val TalkReport = "talk_report"
 }
+
+/** A quiz in progress: a study's quiz or the daily word quiz. */
+private data class ActiveQuiz(val title: String, val questions: List<QuizQuestion>, val studyId: String?, val mission: Boolean)
 
 @Composable
 fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager) {
@@ -183,6 +212,15 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
     var tutor by remember { mutableStateOf(TutorVoiceChoice.valueOf(prefs.tutor)) }
     var estimate by remember { mutableStateOf<SpeakingScorer.Estimate?>(null) }
     var lastSummary by remember { mutableStateOf<CallSummary?>(null) }
+    val studies = remember { mutableStateMapOf<String, Study>() }     // id -> study, for the lesson and call screens
+    var readingId by remember { mutableStateOf<String?>(null) }
+    var readingKind by remember { mutableStateOf(StudyKind.Pdf) }
+    var readingTitle by remember { mutableStateOf("") }
+    var openStudyId by remember { mutableStateOf<String?>(null) }
+    var quiz by remember { mutableStateOf<ActiveQuiz?>(null) }
+    var quizScore by remember { mutableIntStateOf(0) }
+    var talkReport by remember { mutableStateOf<Pair<String, TopicTalk.Report>?>(null) }
+    val appScope = rememberCoroutineScope()
     val userName by sessionManager.userName.collectAsState()
 
     // new day: reset the free minutes
@@ -270,7 +308,157 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
                         brandName = EnglishAppSwitch.NAME
                     )
                 }
-                composable(R2.Main) { MainTabs(nav, learner(), prefs, accessToken = { sessionManager.getAccessToken() }) }
+                composable(R2.Main) {
+                    MainTabs(
+                        nav, learner(), prefs, accessToken = { sessionManager.getAccessToken() },
+                        onStudyStarted = { id, kind, title -> readingId = id; readingKind = kind; readingTitle = title; nav.navigate(R2.StudyReading) },
+                        onOpenStudy = { st ->
+                            when (st.status) {
+                                StudyStatus.Ready -> {
+                                    if (st.id.startsWith("demo")) { studies[st.id] = st; openStudyId = st.id; nav.navigate(R2.StudyLesson) }
+                                    else appScope.launch {
+                                        StudyClient.get(sessionManager.getAccessToken(), st.id)?.let { full -> studies[full.id] = full; openStudyId = full.id; nav.navigate(R2.StudyLesson) }
+                                    }
+                                }
+                                else -> { readingId = st.id; readingKind = st.kind; readingTitle = st.title; nav.navigate(R2.StudyReading) }
+                            }
+                        },
+                        onWordQuiz = {
+                            val l = language ?: Languages.all.first()
+                            quiz = ActiveQuiz("Word quiz", DailyMission.wordQuiz(l.code), null, mission = true); quizScore = 0
+                            nav.navigate(R2.Quiz)
+                        }
+                    )
+                }
+                composable(R2.StudyLink) {
+                    var link by remember { mutableStateOf("") }
+                    var error by remember { mutableStateOf<String?>(null) }
+                    var busy by remember { mutableStateOf(false) }
+                    val clipboard = LocalClipboardManager.current
+                    StudyLinkScreen(
+                        link, error, busy, onChange = { link = it; error = null },
+                        onPaste = { clipboard.getText()?.text?.let { link = it.trim(); error = null } },
+                        onStart = {
+                            busy = true
+                            appScope.launch {
+                                val l = language ?: Languages.all.first()
+                                when (val r = StudyClient.startFromLink(context, sessionManager.getAccessToken(), link, l.code, prefs.level)) {
+                                    is StudyStart.Started -> {
+                                        readingId = r.id; readingKind = StudyKind.YouTube; readingTitle = "Your YouTube video"
+                                        nav.navigate(R2.StudyReading) { popUpTo(R2.Main) }
+                                    }
+                                    is StudyStart.NotReady -> error = studyNotReady(r.reason)
+                                    is StudyStart.Error -> error = r.message
+                                }
+                                busy = false
+                            }
+                        },
+                        onBack = { nav.popBackStack() }
+                    )
+                }
+                composable(R2.StudyReading) {
+                    var elapsed by remember { mutableIntStateOf(0) }
+                    var error by remember { mutableStateOf<String?>(null) }
+                    val id = readingId
+                    LaunchedEffect(id) {
+                        if (id == null) return@LaunchedEffect
+                        while (true) {
+                            delay(1000); elapsed++
+                            if (elapsed % 3 != 0) continue
+                            val st = StudyClient.get(sessionManager.getAccessToken(), id) ?: continue
+                            if (st.title.isNotBlank() && st.title != "Your study") readingTitle = st.title
+                            when (st.status) {
+                                StudyStatus.Ready -> {
+                                    studies[st.id] = st; openStudyId = st.id
+                                    feedback.play(Moment.Complete, null)
+                                    nav.navigate(R2.StudyLesson) { popUpTo(R2.Main) }
+                                    break
+                                }
+                                StudyStatus.Failed -> { error = st.error ?: "Couldn't read this. Please try another file."; break }
+                                StudyStatus.Reading -> if (elapsed > 300) { error = "This is taking too long. Please try again later."; break }
+                            }
+                        }
+                    }
+                    StudyReadingScreen(readingKind, readingTitle, elapsed, error, onBack = { nav.popBackStack() }, onRetry = { nav.popBackStack() })
+                }
+                composable(R2.StudyLesson) {
+                    val st = openStudyId?.let { studies[it] }
+                    if (st == null) { LaunchedEffect(Unit) { nav.popBackStack() }; return@composable }
+                    val l = language ?: Languages.all.first()
+                    var tab by remember { mutableStateOf(LessonTab.Summary) }
+                    var native by remember { mutableStateOf(false) }
+                    val voice = remember { TutorVoice(context, tutor == TutorVoiceChoice.Female) }
+                    DisposableEffect(Unit) { onDispose { voice.shutdown() } }
+                    StudyLessonScreen(
+                        st, l, tab, native, onTab = { tab = it }, onToggleNative = { native = !native },
+                        onSpeak = { text -> voice.say(text) {} },
+                        onQuiz = { quiz = ActiveQuiz(st.title, st.quiz, st.id, mission = false); quizScore = 0; nav.navigate(R2.Quiz) },
+                        onTalk = { nav.navigate(R2.StudyCall) },
+                        tutorName = tutor.tutorName, onBack = { nav.popBackStack() }
+                    )
+                }
+                composable(R2.Quiz) {
+                    val qz = quiz
+                    if (qz == null || qz.questions.isEmpty()) { LaunchedEffect(Unit) { nav.popBackStack() }; return@composable }
+                    var i by remember { mutableIntStateOf(0) }
+                    var picked by remember { mutableStateOf<Int?>(null) }
+                    val view = LocalView.current
+                    QuizScreen(
+                        qz.title, qz.questions[i], i, qz.questions.size, picked, language ?: Languages.all.first(),
+                        onPick = { p ->
+                            picked = p
+                            val right = p == qz.questions[i].answer
+                            if (right) quizScore++
+                            feedback.play(if (right) Moment.Correct else Moment.TryAgain, view)
+                        },
+                        onNext = {
+                            if (i + 1 >= qz.questions.size) {
+                                if (qz.mission) prefs.markDoneToday(DailyMission.QUIZ)
+                                prefs.xp = prefs.xp + quizScore * 5
+                                nav.navigate(R2.QuizDone) { popUpTo(R2.Quiz) { inclusive = true } }
+                            } else { i++; picked = null }
+                        },
+                        onBack = { nav.popBackStack() }
+                    )
+                }
+                composable(R2.QuizDone) {
+                    val qz = quiz
+                    val reveal = remember { Animatable(0f) }
+                    val view = LocalView.current
+                    LaunchedEffect(Unit) { feedback.play(Moment.Xp, view); reveal.animateTo(1f, tween(1400)) }
+                    QuizDoneScreen(
+                        quizScore, qz?.questions?.size ?: 0, reveal.value,
+                        talkLabel = if (qz?.studyId != null) "Talk about it with ${tutor.tutorName}" else null,
+                        onTalk = { openStudyId = qz?.studyId; nav.navigate(R2.StudyCall) { popUpTo(R2.QuizDone) { inclusive = true } } },
+                        onDone = { nav.popBackStack() }
+                    )
+                }
+                composable(R2.StudyCall) {
+                    val st = openStudyId?.let { studies[it] }
+                    CallRoute(
+                        learner(), prefs, accessToken = { sessionManager.getAccessToken() },
+                        onEnd = { sm -> lastSummary = sm; nav.navigate(R2.Summary) { popUpTo(R2.Main) } },
+                        onNoMinutes = { nav.navigate(R2.Plans) { popUpTo(R2.Main) } },
+                        study = st
+                    )
+                }
+                composable(R2.ReadAloud) {
+                    ReadAloudRoute(prefs.level, tutor, onDone = { prefs.markDoneToday("readaloud"); prefs.xp = prefs.xp + 10; nav.popBackStack() }, onBack = { nav.popBackStack() })
+                }
+                composable(R2.Talk60) {
+                    TopicTalkRoute(goal ?: Goal.Daily, onReport = { topic, r ->
+                        talkReport = topic to r
+                        prefs.addSpokenSeconds(60); prefs.markDoneToday(DailyMission.SPEAK); prefs.xp = prefs.xp + 10 + r.words / 4
+                        nav.navigate(R2.TalkReport) { popUpTo(R2.Talk60) { inclusive = true } }
+                    }, onBack = { nav.popBackStack() })
+                }
+                composable(R2.TalkReport) {
+                    val rep = talkReport
+                    if (rep == null) { LaunchedEffect(Unit) { nav.popBackStack() }; return@composable }
+                    TalkReportScreen(rep.first, rep.second, language ?: Languages.all.first(),
+                        onTryAgain = { nav.navigate(R2.Talk60) { popUpTo(R2.TalkReport) { inclusive = true } } },
+                        onDone = { nav.popBackStack() })
+                }
                 composable(R2.Call) {
                     CallRoute(
                         learner(), prefs, accessToken = { sessionManager.getAccessToken() },
@@ -373,19 +561,54 @@ fun grammarExplain(l: HelpLanguage): String = when (l.code) {
 }
 
 @Composable
-private fun MainTabs(nav: NavHostController, learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken: () -> String?) {
+private fun MainTabs(
+    nav: NavHostController, learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken: () -> String?,
+    onStudyStarted: (String, StudyKind, String) -> Unit, onOpenStudy: (Study) -> Unit, onWordQuiz: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(Tab.Home) }
     var notebook by remember { mutableStateOf<List<NotebookEntry>?>(emptyList()) }
-    LaunchedEffect(tab) { if (tab == Tab.Practice) notebook = MistakeNotebook.open(accessToken()) }
+    var studyList by remember { mutableStateOf<List<Study>?>(emptyList()) }
+    var learnNote by remember { mutableStateOf<String?>(null) }
+    var pickKind by remember { mutableStateOf(StudyKind.Pdf) }
+    LaunchedEffect(tab) {
+        if (tab == Tab.Practice) notebook = MistakeNotebook.open(accessToken())
+        if (tab == Tab.Learn) studyList = StudyClient.recent(accessToken())
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val f = StudyClient.describe(context, uri)
+        StudyClient.problem(pickKind, f)?.let { learnNote = it; return@rememberLauncherForActivityResult }
+        learnNote = null
+        scope.launch {
+            when (val r = StudyClient.startFromFile(context, accessToken(), pickKind, f, learner.language.code, learner.level.number)) {
+                is StudyStart.Started -> onStudyStarted(r.id, pickKind, f.name.substringBeforeLast('.'))
+                is StudyStart.NotReady -> learnNote = studyNotReady(r.reason)
+                is StudyStart.Error -> learnNote = r.message
+            }
+        }
+    }
     BackHandler(enabled = tab != Tab.Home) { tab = Tab.Home }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (tab) {
                 Tab.Home -> HomeScreen(
                     learner, onCall = { nav.navigate(R2.Call) }, onOpenJourney = { nav.navigate(R2.Journey) },
-                    onOpenPractice = { k -> nav.navigate(practiceRoute(k)) }, onProfile = { nav.navigate(R2.Profile) }, onPlans = { nav.navigate(R2.Plans) }
+                    onOpenPractice = { k -> nav.navigate(practiceRoute(k)) }, onProfile = { nav.navigate(R2.Profile) }, onPlans = { nav.navigate(R2.Plans) },
+                    onSpeak60 = { nav.navigate(R2.Talk60) }, onWordQuiz = onWordQuiz
                 )
                 Tab.Practice -> PracticeHubScreen(learner, notebook) { k -> nav.navigate(practiceRoute(k)) }
+                Tab.Learn -> LearnHubScreen(
+                    learner, studyList?.let { if (it.isEmpty()) listOf(DemoStudy.photosynthesis.copy(title = "Sample: How plants make food")) else it },
+                    learnNote,
+                    onPick = { k ->
+                        learnNote = null
+                        if (k == StudyKind.YouTube) nav.navigate(R2.StudyLink)
+                        else { pickKind = k; picker.launch(when (k) { StudyKind.Pdf -> "application/pdf"; StudyKind.Video -> "video/*"; else -> "image/*" }) }
+                    },
+                    onOpen = onOpenStudy
+                )
                 Tab.People -> PeopleScreen(learner, onTalkToTutor = { nav.navigate(R2.Call) })
                 Tab.Progress -> ProgressScreen(learner) { nav.navigate(R2.Journey) }
             }
@@ -398,6 +621,8 @@ private fun practiceRoute(key: String) = when (key) {
     "words" -> R2.Words
     "pronunciation", "shadowing" -> R2.Pron
     "grammar" -> R2.Grammar
+    "readaloud" -> R2.ReadAloud
+    "talk60" -> R2.Talk60
     else -> R2.Call   // roleplay and interview run as AI calls with that topic
 }
 
@@ -492,6 +717,102 @@ private fun PronunciationRoute(tutor: TutorVoiceChoice, onDone: () -> Unit, onBa
     )
 }
 
+private fun studyNotReady(reason: String) = when (reason) {
+    "login" -> "Please log in to make lessons from your files."
+    "offline" -> "No internet right now. Please try again."
+    else -> "Learn from anything is being switched on. Try the sample lesson below meanwhile."
+}
+
+/** Read aloud: the phone's speech recogniser hears the passage; we mark each word. */
+@Composable
+private fun ReadAloudRoute(level: Int, tutor: TutorVoiceChoice, onDone: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val feedback = LocalEnFeedback.current
+    val voice = remember { TutorVoice(context, tutor == TutorVoiceChoice.Female) }
+    val ears = remember { SpeechListener(context) }
+    DisposableEffect(Unit) { onDispose { voice.shutdown(); ears.destroy() } }
+    var micAllowed by remember { mutableStateOf(hasMic(context)) }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it }
+    val passage = remember { ReadAloud.forLevel(level) }
+    var listening by remember { mutableStateOf(false) }
+    var live by remember { mutableStateOf("") }
+    var heard by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Boolean>?>(null) }
+    var wantMore by remember { mutableStateOf(false) }
+
+    fun finishReading() {
+        listening = false; wantMore = false
+        val r = ReadAloud.check(passage.text, heard)
+        results = r
+        feedback.play(if (r.count { it } * 100 >= r.size * 85) Moment.Correct else Moment.TryAgain, view)
+    }
+    fun listenChunk() {
+        ears.listen(onLevel = {}, onPartial = { live = (heard + " " + it).trim() }, onFinal = { text ->
+            heard = (heard + " " + text).trim(); live = heard
+            // Long passages: keep listening after a pause until the learner taps "I'm done" or reaches the end.
+            val readAll = ReadAloud.check(passage.text, heard).lastOrNull() == true
+            if (wantMore && !readAll) listenChunk() else finishReading()
+        })
+    }
+    ReadAloudScreen(
+        passage, results, listening, live,
+        onMic = {
+            if (!micAllowed) { askMic.launch(Manifest.permission.RECORD_AUDIO); return@ReadAloudScreen }
+            if (listening) { wantMore = false; ears.stop(); return@ReadAloudScreen }
+            voice.stop(); heard = ""; live = ""; results = null; listening = true; wantMore = true
+            listenChunk()
+        },
+        onHear = { voice.say(passage.text) {} },
+        onTryAgain = { results = null; heard = ""; live = "" },
+        onDone = onDone, onBack = onBack
+    )
+}
+
+/** 60-second talk: keeps the recogniser going through pauses for a full minute, then makes the report. */
+@Composable
+private fun TopicTalkRoute(goal: Goal, onReport: (String, TopicTalk.Report) -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val ears = remember { SpeechListener(context) }
+    DisposableEffect(Unit) { onDispose { ears.destroy() } }
+    var micAllowed by remember { mutableStateOf(hasMic(context)) }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it }
+    val topic = remember { TopicTalk.topicFor(goal) }
+    var started by remember { mutableStateOf(false) }
+    var listening by remember { mutableStateOf(false) }
+    var seconds by remember { mutableIntStateOf(60) }
+    var said by remember { mutableStateOf("") }
+    var live by remember { mutableStateOf("") }
+    var done by remember { mutableStateOf(false) }
+
+    fun finish() {
+        if (done) return
+        done = true; listening = false; ears.stop()
+        onReport(topic, TopicTalk.report(said, 60 - seconds))
+    }
+    fun listenChunk() {
+        listening = true
+        ears.listen(onLevel = {}, onPartial = { live = (said + " " + it).trim() }, onFinal = { text ->
+            said = (said + " " + text).trim(); live = said
+            if (!done && seconds > 0) listenChunk()
+        })
+    }
+    LaunchedEffect(started) {
+        if (!started) return@LaunchedEffect
+        while (seconds > 0 && !done) { delay(1000); seconds-- }
+        delay(600)   // let the last words arrive
+        finish()
+    }
+    TopicTalkScreen(
+        topic, seconds, listening, live, started,
+        onStart = {
+            if (!micAllowed) { askMic.launch(Manifest.permission.RECORD_AUDIO); return@TopicTalkScreen }
+            started = true; listenChunk()
+        },
+        onStop = { finish() }, onBack = onBack
+    )
+}
+
 private enum class CallMode { Checking, Live, Practice }
 private const val TUTOR_JOIN_TIMEOUT_MS = 15_000L
 
@@ -500,7 +821,10 @@ private const val TUTOR_JOIN_TIMEOUT_MS = 15_000L
  * tutor is switched on. Otherwise it falls back to the on-phone practice call, so the button always works.
  */
 @Composable
-private fun CallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken: () -> String?, onEnd: (CallSummary) -> Unit, onNoMinutes: () -> Unit) {
+private fun CallRoute(
+    learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken: () -> String?, onEnd: (CallSummary) -> Unit, onNoMinutes: () -> Unit,
+    study: Study? = null
+) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(CallMode.Checking) }
     var ready by remember { mutableStateOf<TutorStart.Ready?>(null) }
@@ -510,7 +834,8 @@ private fun CallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken
         if (!micAllowed) { askMic.launch(Manifest.permission.RECORD_AUDIO); return@LaunchedEffect }
         val req = TutorCallRequest(
             name = learner.name, helpLanguage = learner.language.code, level = learner.level.number, step = learner.step,
-            goal = learner.goal.name, tutor = if (learner.tutor == TutorVoiceChoice.Male) "male" else "female"
+            goal = learner.goal.name, tutor = if (learner.tutor == TutorVoiceChoice.Male) "male" else "female",
+            words = WordBank.today().map { it.word }, studyId = study?.id?.takeUnless { it.startsWith("demo") }
         )
         when (val r = TutorTokenClient.start(accessToken(), req)) {
             is TutorStart.Ready -> { ready = r; mode = CallMode.Live }
@@ -524,13 +849,13 @@ private fun CallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken
             listOf(Turn(true, "Connecting to ${learner.tutor.tutorName}…")), "", null, null, true,
             {}, {}, {}, {}, { onEnd(CallSummary(0, 0, 0, 0, emptyMap(), emptyList(), emptyList(), 0)) }
         )
-        CallMode.Live -> LiveCallRoute(learner, prefs, ready!!, onEnd)
-        CallMode.Practice -> ScriptedCallRoute(learner, prefs, onEnd)
+        CallMode.Live -> LiveCallRoute(learner, prefs, ready!!, onEnd, study)
+        CallMode.Practice -> ScriptedCallRoute(learner, prefs, onEnd, study = study)
     }
 }
 
 @Composable
-private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: TutorStart.Ready, onEnd: (CallSummary) -> Unit) {
+private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: TutorStart.Ready, onEnd: (CallSummary) -> Unit, study: Study? = null) {
     val context = LocalContext.current
     val view = LocalView.current
     val feedback = LocalEnFeedback.current
@@ -551,6 +876,12 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
     var startedAt by remember { mutableStateOf(System.currentTimeMillis()) }
     var finished by remember { mutableStateOf(false) }
     val agentJoined by session.agentJoined.collectAsState()
+    val questionNumber by session.questionNumber.collectAsState()
+    var handsFree by remember { mutableStateOf(false) }
+    // Screen stays on during a call unless the learner turns on hands-free; the service keeps the mic alive then.
+    DisposableEffect(handsFree) { view.keepScreenOn = !handsFree; onDispose { view.keepScreenOn = false } }
+    LaunchedEffect(agentJoined) { if (agentJoined) TutorCallService.start(context, learner.tutor.tutorName) }
+    DisposableEffect(Unit) { onDispose { TutorCallService.stop(context) } }
 
     fun finish() {
         if (finished) return
@@ -593,7 +924,8 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
     LaunchedEffect(ended) { if (ended && !finished) finish() }
     DisposableEffect(Unit) { onDispose { if (!finished) session.end() } }
 
-    if (failed || noTutor) { ScriptedCallRoute(learner, prefs, onEnd, "Tutor not available · practice on this phone"); return }
+    if (failed || noTutor) { ScriptedCallRoute(learner, prefs, onEnd, "Tutor not available · practice on this phone", study); return }
+    val q = questionNumber?.let { n -> study?.talk?.getOrNull(n - 1) }
 
     CallScreen(
         tutor = learner.tutor, language = learner.language, secondsLeft = seconds, orb = if (muted) OrbState.Idle else orb, loudness = loud,
@@ -603,7 +935,10 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
         onHelp = { hint = learner.language.stuckHint },
         onToggleCaptions = { captions = !captions },
         onEnd = { finish() },
-        modeLabel = when { muted -> "Mic paused"; !agentJoined -> "Connecting to ${learner.tutor.tutorName}…"; else -> null }
+        modeLabel = when { muted -> "Mic paused"; !agentJoined -> "Connecting to ${learner.tutor.tutorName}…"; else -> null },
+        topicTitle = study?.title, question = q,
+        questionLabel = if (q != null) "Question $questionNumber of ${study?.talk?.size}" else null,
+        handsFree = handsFree, onHandsFree = { handsFree = !handsFree }
     )
 }
 
@@ -611,7 +946,8 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
 @Composable
 private fun ScriptedCallRoute(
     learner: LearnerSnapshot, prefs: LearnerPrefs, onEnd: (CallSummary) -> Unit,
-    label: String = "Practice mode · on this phone"
+    label: String = "Practice mode · on this phone",
+    study: Study? = null
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -621,7 +957,7 @@ private fun ScriptedCallRoute(
     val ears = remember { SpeechListener(context) }
     DisposableEffect(Unit) { onDispose { voice.shutdown(); ears.destroy() } }
 
-    val topics = remember { CallTopics.forGoal(learner.goal) }
+    val topics = remember { study?.talk?.map { it.en }?.takeIf { it.isNotEmpty() } ?: CallTopics.forGoal(learner.goal) }
     var topic by remember { mutableIntStateOf(0) }
     var orb by remember { mutableStateOf(OrbState.Idle) }
     var loud by remember { mutableStateOf(0f) }
@@ -702,6 +1038,9 @@ private fun ScriptedCallRoute(
         onHelp = { hint = learner.language.stuckHint },
         onToggleCaptions = { captions = !captions },
         onEnd = { finish() },
-        modeLabel = label
+        modeLabel = label,
+        topicTitle = study?.title,
+        question = study?.talk?.getOrNull(topic),
+        questionLabel = study?.let { "Question ${topic + 1} of ${it.talk.size}" }
     )
 }

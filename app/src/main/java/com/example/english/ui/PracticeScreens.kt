@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.ChromeReaderMode
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.RecordVoiceOver
@@ -64,11 +66,12 @@ fun PracticeHubScreen(learner: LearnerSnapshot, notebook: List<com.example.engli
         ScreenTitle("Practice", "Short drills, no limit. Speaking with AI uses minutes, these don't.")
         Spacer(Modifier.height(16.dp))
         PracticeRow(Icons.Rounded.AutoStories, En.Marigold, "Daily words", "3 new words in English and ${learner.language.english}") { onOpen("words") }
-        PracticeRow(Icons.Rounded.RecordVoiceOver, En.Leaf, "Say it clearly", "Pronunciation, sound by sound") { onOpen("pronunciation") }
+        PracticeRow(Icons.Rounded.RecordVoiceOver, En.Leaf, "Say it clearly", "Hard words, checked as you say them") { onOpen("pronunciation") }
+        PracticeRow(Icons.Rounded.ChromeReaderMode, En.Sky, "Read aloud", "Read a short passage; missed words show in red") { onOpen("readaloud") }
+        PracticeRow(Icons.Rounded.Bolt, En.MarigoldDeep, "60-second talk", "Speak on one topic, get a report") { onOpen("talk60") }
         PracticeRow(Icons.Rounded.Spellcheck, En.Violet, "Grammar", "Explained in ${learner.language.english}, practised in English") { onOpen("grammar") }
         PracticeRow(Icons.Rounded.TheaterComedy, En.Coral, "Roleplays", "Shop, bank, doctor, office") { onOpen("roleplay") }
         PracticeRow(Icons.Rounded.WorkOutline, En.Sky, "Interview simulator", "HR questions for your goal") { onOpen("interview") }
-        PracticeRow(Icons.Rounded.Hearing, En.Indigo, "Shadowing", "Speak along with the tutor") { onOpen("shadowing") }
         Spacer(Modifier.height(10.dp))
         SectionHeader("Mistake notebook")
         Text(

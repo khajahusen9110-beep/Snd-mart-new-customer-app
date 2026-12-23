@@ -110,6 +110,23 @@ fun ProgressScreen(learner: LearnerSnapshot, onJourney: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         ScreenTitle("Your progress")
         Spacer(Modifier.height(14.dp))
+        val (label, step) = com.example.english.data.Confidence.label(learner.weekMinutes.sum() + learner.xp / 20, learner.level.number)
+        EnCard(Modifier.fillMaxWidth(), color = En.MarigoldSoft, border = null) {
+            Column {
+                Text("Speaking confidence: $label", style = MaterialTheme.typography.titleMedium, color = En.Ink)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.example.english.data.Confidence.all.forEachIndexed { i, name ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(if (i <= step) En.MarigoldDeep else Color.White))
+                            Spacer(Modifier.height(4.dp))
+                            Text(name, style = MaterialTheme.typography.labelSmall, color = if (i == step) En.Ink else En.InkSoft)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard("${learner.streakDays}", "day streak", En.MarigoldDeep, Modifier.weight(1f)) { Diya(size = 30.dp) }
             StatCard("${learner.weekMinutes.sum()}", "min this week", En.Indigo, Modifier.weight(1f))

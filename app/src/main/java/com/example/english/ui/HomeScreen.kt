@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChatBubble
@@ -56,6 +57,7 @@ import com.example.english.voice.OrbState
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
     Practice("Practice", Icons.Rounded.MenuBook),
+    Learn("Learn", Icons.Rounded.AutoStories),
     People("People", Icons.Rounded.Groups),
     Progress("Progress", Icons.Rounded.Insights)
 }
@@ -88,7 +90,9 @@ fun HomeScreen(
     onOpenJourney: () -> Unit,
     onOpenPractice: (String) -> Unit,
     onProfile: () -> Unit,
-    onPlans: () -> Unit
+    onPlans: () -> Unit,
+    onSpeak60: () -> Unit = {},
+    onWordQuiz: () -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().background(En.Paper).verticalScroll(rememberScrollState())) {
         // header
@@ -111,6 +115,12 @@ fun HomeScreen(
             }
         }
         Column(Modifier.padding(horizontal = 20.dp)) {
+            Spacer(Modifier.height(18.dp))
+            MissionCard(
+                speakDone = com.example.english.data.DailyMission.SPEAK in learner.todayDone,
+                quizDone = com.example.english.data.DailyMission.QUIZ in learner.todayDone,
+                onSpeak = onSpeak60, onQuiz = onWordQuiz
+            )
             Spacer(Modifier.height(18.dp))
             TodayPlan(learner)
             Spacer(Modifier.height(18.dp))

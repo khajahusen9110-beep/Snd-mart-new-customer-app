@@ -77,7 +77,11 @@ object Plans {
 }
 
 /** One correction the tutor shows after (never during) the learner's turn. */
-data class Correction(val said: String, val better: String, val why: String, val nativeWhy: String? = null)
+/**
+ * A "better way to say it" card. [live] cards come from the AI tutor, whose native line is in the learner's own
+ * language; the on-phone rules only have Kannada lines so far. [pro] marks a "say it like a pro" upgrade.
+ */
+data class Correction(val said: String, val better: String, val why: String, val nativeWhy: String? = null, val live: Boolean = false, val pro: Boolean = false)
 
 /**
  * Common Indian-English patterns the scripted tutor can catch on-device in v1.

@@ -22,7 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Translate
@@ -73,7 +76,12 @@ fun CallScreen(
     onHelp: () -> Unit,
     onToggleCaptions: () -> Unit,
     onEnd: () -> Unit,
-    modeLabel: String? = null
+    modeLabel: String? = null,
+    topicTitle: String? = null,
+    question: com.example.english.data.TalkQuestion? = null,
+    questionLabel: String? = null,
+    handsFree: Boolean? = null,
+    onHandsFree: () -> Unit = {}
 ) {
     Box(Modifier.fillMaxSize().background(En.callBackground)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -91,8 +99,44 @@ fun CallScreen(
                 Spacer(Modifier.height(8.dp))
                 Pill(modeLabel, color = Color.White.copy(alpha = 0.12f), textColor = Color.White)
             }
+            if (topicTitle != null || handsFree != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (topicTitle != null) Pill("About: $topicTitle", color = En.Marigold.copy(alpha = 0.22f), textColor = En.Marigold, icon = Icons.Rounded.AutoStories)
+                    if (handsFree != null) {
+                        Box(Modifier.clip(RoundedCornerShape(50)).pressable(Moment.Select, true, onHandsFree)) {
+                            Pill(
+                                if (handsFree) "Hands-free on" else "Hands-free",
+                                color = if (handsFree) En.Leaf else Color.White.copy(alpha = 0.12f), textColor = Color.White, icon = Icons.Rounded.Headset
+                            )
+                        }
+                    }
+                }
+            }
+            if (question != null) {
+                Spacer(Modifier.height(12.dp))
+                Column(
+                    Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = 0.10f)).padding(16.dp)
+                ) {
+                    if (questionLabel != null) Text(questionLabel, style = MaterialTheme.typography.labelMedium, color = En.Marigold)
+                    Text(question.en, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    if (question.native.isNotBlank()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(question.native, style = TextStyle(fontFamily = language.script, fontSize = 15.sp, lineHeight = 22.sp, color = Color.White.copy(alpha = 0.8f)))
+                    }
+                }
+            }
+            if (handsFree == true) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "You can lock the phone and keep talking. Earphones work best.",
+                    style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 30.dp)
+                )
+            }
             Spacer(Modifier.weight(0.4f))
-            VoiceOrb(orb, loudness, size = 260.dp)
+            VoiceOrb(orb, loudness, size = if (question != null) 190.dp else 260.dp)
             Spacer(Modifier.height(4.dp))
             // captions
             if (captionsOn) {
@@ -159,17 +203,22 @@ private fun CallAction(icon: ImageVector, label: String, onClick: () -> Unit) {
 /** The kindest possible correction: what you said, a better way, one short reason, in your language if you want. */
 @Composable
 fun BetterWayCard(c: Correction, language: HelpLanguage, modifier: Modifier = Modifier, light: Boolean = false) {
-    val nativeWhy = c.nativeWhy?.takeIf { language.code == "kn-IN" }
+    val nativeWhy = c.nativeWhy?.takeIf { it.isNotBlank() && (c.live || language.code == "kn-IN") }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(if (light) En.Card else Color.White).padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Pill("Better way to say it", color = En.CoralSoft, textColor = En.Coral)
+            if (c.pro) Pill("Say it like a pro", color = En.LeafSoft, textColor = En.Leaf, icon = Icons.Rounded.AutoAwesome)
+            else Pill("Better way to say it", color = En.CoralSoft, textColor = En.Coral)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Rounded.VolumeUp, "Hear it", tint = En.Indigo, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.height(10.dp))
-        Text(c.said, style = MaterialTheme.typography.bodyMedium.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough), color = En.InkMuted)
+        Text(
+            c.said,
+            style = if (c.pro) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyMedium.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough),
+            color = En.InkMuted
+        )
         Text(c.better, style = MaterialTheme.typography.titleLarge, color = En.Ink)
         Spacer(Modifier.height(6.dp))
         Text(c.why, style = MaterialTheme.typography.bodySmall, color = En.InkSoft)

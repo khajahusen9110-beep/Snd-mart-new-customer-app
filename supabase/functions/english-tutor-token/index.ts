@@ -68,11 +68,33 @@ Deno.serve(async (req) => {
     .select("said, better").eq("user_id", userId).lt("times_right", 3)
     .order("created_at", { ascending: false }).limit(5);
 
+  // Today's new words from the app, for the tutor to bring into the talk (letters only, at most 6).
+  const words = (Array.isArray(body.words) ? body.words : [])
+    .map((w) => String(w).replace(/[^\p{L} '-]/gu, "").trim().slice(0, 40)).filter(Boolean).slice(0, 6);
+
+  // "Learn from anything": a call about something the learner read (only their own, ready studies).
+  let study: Record<string, unknown> | null = null;
+  const studyId = String(body.study_id ?? "");
+  if (/^[0-9a-f-]{36}$/i.test(studyId)) {
+    const { data: s } = await admin.from("en_studies").select("title, result")
+      .eq("id", studyId).eq("user_id", userId).eq("status", "ready").maybeSingle();
+    const r = (s?.result ?? null) as Record<string, any> | null;
+    if (r) {
+      study = {
+        title: String(s?.title ?? r.title ?? "").slice(0, 80),
+        summary: String(r.summary_en ?? "").slice(0, 1200),
+        points: (Array.isArray(r.points) ? r.points : []).map((p: any) => String(p?.en ?? "").slice(0, 200)).slice(0, 5),
+        words: (Array.isArray(r.words) ? r.words : []).map((w: any) => String(w?.word ?? "").slice(0, 40)).slice(0, 8),
+        talk: (Array.isArray(r.talk) ? r.talk : []).map((t: any) => String(t?.en ?? t ?? "").slice(0, 200)).slice(0, 6),
+      };
+    }
+  }
+
   const agentName = Deno.env.get("ENGLISH_TUTOR_AGENT") ?? "english-tutor";
   const roomName = `en-${userId.slice(0, 8)}-${Date.now()}`;
   const metadata = JSON.stringify({
     user_id: userId, name, help_language: helpLanguage, goal, tutor, level, step,
-    seconds: Math.min(seconds, 30 * 60), free_seconds: freeLeft, mistakes: mistakes ?? [],
+    seconds: Math.min(seconds, 30 * 60), free_seconds: freeLeft, mistakes: mistakes ?? [], study, words,
   });
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, { identity: `learner-${userId}`, name, ttl: "40m" });
   token.addGrant({ room: roomName, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });

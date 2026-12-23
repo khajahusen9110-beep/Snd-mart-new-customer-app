@@ -2,7 +2,7 @@
 
 The app asks the Supabase function `english-tutor-token` for a LiveKit token. That function
 checks the learner's free minutes and dispatches this agent into a fresh room with metadata:
-    {user_id, name, help_language, level, step, goal, tutor, seconds, mistakes: [...]}
+    {user_id, name, help_language, level, step, goal, tutor, seconds, mistakes: [...], words: [...], study: {...} or null}
 
 For each call the agent:
   1. talks with Sarvam STT -> LLM -> Sarvam TTS, at the learner's level,
@@ -118,6 +118,44 @@ def build_instructions(m: dict[str, Any]) -> str:
         " someone they trust; do not continue drills.",
         "- When the learner wants to stop, say a warm goodbye and call end_practice.",
     ]
+    words = [str(w)[:40] for w in m.get("words", []) if isinstance(w, str) and w.strip()][:6]
+    if words:
+        lines += [
+            "",
+            "Today's new words for this learner: " + ", ".join(words) + ".",
+            "- Use each of these words naturally once in what you say, and give the learner a chance to use it."
+            " When they use one correctly, praise it in a few words.",
+        ]
+    if level >= 3:
+        lines += [
+            "",
+            "Pro upgrade (this learner is level 3 or above):",
+            "- When the learner says something correct but plain, sometimes (at most once every 3 turns) call"
+            " show_upgrade with a more natural, professional way to say the same thing. Keep their meaning.",
+        ]
+    study = m.get("study") if isinstance(m.get("study"), dict) else None
+    if study:
+        talk = [str(q) for q in study.get("talk", []) if q][:6]
+        lines += [
+            "",
+            f"TODAY'S CALL IS ABOUT SOMETHING THE LEARNER STUDIED: \"{study.get('title', '')}\".",
+            "Help them explain it in English in their own words. Use only this summary; do not invent facts:",
+            f"Summary: {study.get('summary', '')}",
+        ]
+        if study.get("points"):
+            lines.append("Key points: " + " | ".join(str(p) for p in study.get("points", [])))
+        if study.get("words"):
+            lines.append("Words to bring in: " + ", ".join(str(w) for w in study.get("words", [])))
+        lines += [
+            "Ask these questions in order, one at a time. Before asking question N, call show_question with"
+            " number N so the app shows it in English and in the learner's language:",
+        ]
+        lines += [f"{i + 1}. {q}" for i, q in enumerate(talk)]
+        lines += [
+            "- If their answer is right but short, ask one small follow-up (why? an example?).",
+            "- If their answer is wrong about the material, say kindly what the material says, in one sentence.",
+            "- After the last question, praise what they explained well and offer to go again.",
+        ]
     if mistakes:
         lines += [
             "",
@@ -173,11 +211,36 @@ class Tutor(Agent):
         name = (self.meta.get("name") or "").strip()
         level = int(self.meta.get("level", 0))
         hello = f"Hi {name}!" if name else "Hi!"
+        study = self.meta.get("study") if isinstance(self.meta.get("study"), dict) else None
+        talk = [str(q) for q in (study or {}).get("talk", []) if q]
+        if study and talk:
+            await self._send_question(1)
+            await self.session.say(
+                f"{hello} Let's talk about {study.get('title') or 'what you read'}. {talk[0]}", allow_interruptions=True
+            )
+            return
         if level <= 1:
             opener = f"{hello} I'm {TUTOR_NAMES.get(self.meta.get('tutor', 'female'), 'Meera')}. How are you today?"
         else:
             opener = f"{hello} Good to talk again. What's new with you today?"
         await self.session.say(opener, allow_interruptions=True)
+
+    async def _send_question(self, number: int) -> None:
+        try:
+            room = get_job_context().room
+            await room.local_participant.send_text(json.dumps({"number": int(number)}), topic="tutor.question")
+        except Exception as exc:  # the card is a nice-to-have; the call goes on
+            logger.warning("could not send question card: %s", exc)
+
+    @function_tool
+    async def show_question(self, context: RunContext, number: int) -> str:
+        """Show study question number N (1-based) in the learner's app, in English and in their language.
+
+        Args:
+            number: the question number from today's list, starting at 1
+        """
+        await self._send_question(number)
+        return "Question shown. Now ask it aloud in simple English and wait for the answer."
 
     @function_tool
     async def show_correction(self, context: RunContext, said: str, better: str, why: str, native_why: str = "") -> str:
@@ -197,6 +260,23 @@ class Tutor(Agent):
         except Exception as exc:  # the card is a nice-to-have; the call goes on
             logger.warning("could not send correction card: %s", exc)
         return "Card shown. Now say the better sentence once, kindly, and continue the conversation."
+
+    @function_tool
+    async def show_upgrade(self, context: RunContext, said: str, pro: str, why: str = "") -> str:
+        """Show a "Say it like a pro" card: a more natural, professional way to say a correct sentence.
+
+        Args:
+            said: what the learner said (short)
+            pro: the more advanced, natural sentence with the same meaning
+            why: a few words on what makes it sound better, in simple English
+        """
+        card = {"said": said[:200], "better": pro[:200], "why": why[:200], "pro": True}
+        try:
+            room = get_job_context().room
+            await room.local_participant.send_text(json.dumps(card, ensure_ascii=False), topic="tutor.correction")
+        except Exception as exc:
+            logger.warning("could not send upgrade card: %s", exc)
+        return "Card shown. Say the pro sentence once, warmly, then continue the conversation."
 
     @function_tool
     async def end_practice(self, context: RunContext) -> str:
