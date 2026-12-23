@@ -1,6 +1,7 @@
 package com.example.english.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,8 @@ import com.example.english.voice.OrbState
 @Composable
 fun ReadAloudScreen(
     passage: ReadAloud.Passage, results: List<Boolean>?, listening: Boolean, liveText: String,
-    onMic: () -> Unit, onHear: () -> Unit, onTryAgain: () -> Unit, onDone: () -> Unit, onBack: () -> Unit
+    onMic: () -> Unit, onHear: () -> Unit, onTryAgain: () -> Unit, onDone: () -> Unit, onBack: () -> Unit,
+    onWordTap: (String) -> Unit = {}, speakingWord: Int? = null
 ) {
     val words = ReadAloud.words(passage.text)
     val right = results?.count { it } ?: 0
@@ -64,11 +66,15 @@ fun ReadAloudScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     words.forEachIndexed { i, (shown, _) ->
                         val ok = results?.getOrNull(i)
+                        val playing = speakingWord == i
                         Text(
                             shown,
                             style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 32.sp),
-                            color = when (ok) { true -> En.Leaf; false -> En.Coral; null -> En.Ink },
-                            modifier = if (ok == false) Modifier.clip(RoundedCornerShape(6.dp)).background(En.CoralSoft).padding(horizontal = 3.dp) else Modifier
+                            color = when { playing -> Color.White; ok == true -> En.Leaf; ok == false -> En.Coral; else -> En.Ink },
+                            // Red words can be tapped to hear the right sound.
+                            modifier = if (ok == false) Modifier.clip(RoundedCornerShape(6.dp)).background(if (playing) En.Coral else En.CoralSoft)
+                                .clickable(onClickLabel = "Hear $shown") { onWordTap(shown.trim { !it.isLetterOrDigit() && it != '\'' }) }
+                                .padding(horizontal = 3.dp) else Modifier
                         )
                     }
                 }
@@ -83,6 +89,14 @@ fun ReadAloudScreen(
                             style = MaterialTheme.typography.titleMedium, color = if (pct >= 85) En.Leaf else En.MarigoldDeep
                         )
                         Text("$right of ${words.size} words were clear.", style = MaterialTheme.typography.bodyMedium, color = En.Ink)
+                        if (right < words.size) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.VolumeUp, null, tint = En.Coral, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Tap a red word to hear it, then say it once.", style = MaterialTheme.typography.labelLarge, color = En.Ink)
+                            }
+                        }
                         Text("Phones sometimes mishear. If a red word felt right, try it once more.", style = MaterialTheme.typography.bodySmall, color = En.InkSoft)
                     }
                 }

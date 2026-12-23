@@ -144,3 +144,104 @@ object Confidence {
     }
     val all get() = steps
 }
+
+/** A roleplay scene. The live tutor plays [tutorRole]; on the phone, practice mode uses [lines]. */
+data class Scenario(
+    val key: String, val title: String, val emoji: String, val situation: String,
+    val tutorRole: String, val learnerRole: String, val lines: List<String>, val useful: List<String>
+)
+
+object Scenarios {
+    val all = listOf(
+        Scenario("shop", "At a shop", "🛒", "You are buying groceries and a phone charger at a local shop.",
+            "the shopkeeper", "a customer",
+            listOf("Hello! What do you need today?", "We have two chargers, one for 250 and one for 450 rupees. Which one?", "Anything else? Rice, oil, biscuits?", "Your total is 780 rupees. Cash or UPI?"),
+            listOf("Do you have…?", "How much is this?", "Can you give a discount?", "I'll pay by UPI.")),
+        Scenario("bank", "At the bank", "🏦", "You want to open a savings account and ask about a debit card.",
+            "a bank officer", "a customer",
+            listOf("Good morning. How can I help you?", "Sure. Which documents have you brought?", "Do you want a debit card with this account?", "Please fill this form and sign here. Any questions?"),
+            listOf("I want to open an account.", "What documents do I need?", "How long will it take?", "Is there any minimum balance?")),
+        Scenario("doctor", "At the doctor", "🩺", "You have had a cough and fever for two days.",
+            "a friendly doctor", "a patient",
+            listOf("Hello, please sit. What is the problem?", "Since when do you have this?", "Do you have any other problem, like a headache?", "Take this medicine twice a day after food. Any questions?"),
+            listOf("I have a cough since two days.", "I feel weak.", "Should I take it before or after food?", "When should I come again?")),
+        Scenario("auto", "Auto or cab ride", "🛺", "You need to go to the railway station quickly.",
+            "an auto driver", "a passenger",
+            listOf("Where do you want to go?", "Station? It will be 150 rupees.", "There is traffic on the main road. Shall I take the other way?", "We have reached. 150 rupees, please."),
+            listOf("Please take me to…", "That's too much. 100 rupees?", "Please go fast, I have a train.", "Keep the change.")),
+        Scenario("train", "Train ticket counter", "🚆", "You want a ticket to Bengaluru for tomorrow evening.",
+            "a ticket counter clerk", "a passenger",
+            listOf("Next, please. Where to?", "Which train, and which class?", "Sleeper is full. Only 3A is available. Okay?", "That's 1,240 rupees. Please check your ticket."),
+            listOf("One ticket to Bengaluru, please.", "Is there a seat in sleeper class?", "What time does it reach?", "Which platform?")),
+        Scenario("restaurant", "At a restaurant", "🍛", "You are ordering dinner for two people.",
+            "a waiter", "a customer",
+            listOf("Good evening! Table for how many?", "Here is the menu. What would you like to order?", "The paneer dish is a little spicy. Is that okay?", "Would you like anything else? Dessert?"),
+            listOf("A table for two, please.", "What do you recommend?", "Less spicy, please.", "Can I have the bill?")),
+        Scenario("office", "Phone call at work", "📞", "A client calls you about a delayed delivery.",
+            "an upset client", "an office worker",
+            listOf("Hello, I ordered ten boxes last week. Where is my delivery?", "This is the second delay. Why is this happening?", "When exactly will I get it?", "Okay. Please send me an update today."),
+            listOf("I'm sorry for the delay.", "Let me check and call you back.", "It will reach you by…", "Thank you for your patience.")),
+        Scenario("hotel", "Hotel check-in", "🏨", "You booked a room for two nights and arrive late.",
+            "a hotel receptionist", "a guest",
+            listOf("Good evening. Do you have a booking?", "May I see an ID card, please?", "Breakfast is from 7 to 10. Do you need a wake-up call?", "Your room is 204. Anything else I can help with?"),
+            listOf("I have a booking under the name…", "Is breakfast included?", "What time is check-out?", "Can I get an extra blanket?"))
+    )
+}
+
+/** Interview practice result: from the tutor's card, or estimated on the phone in practice mode. */
+data class InterviewScore(val score: Int, val strengths: String, val improve: String, val nativeTip: String?, val fromTutor: Boolean)
+
+object Interview {
+    val roles = listOf("Sales executive", "Customer support", "Office assistant", "Teacher", "Software developer", "Delivery partner", "Nurse", "Bank clerk")
+
+    /** Five questions for practice mode on the phone. Words from the job description make question 2 and 3 specific. */
+    fun questions(role: String, jd: String): List<String> {
+        val skill = jdSkills(jd).firstOrNull()
+        return listOf(
+            "Hello, welcome. Please introduce yourself.",
+            "Why do you want to work as a ${role.lowercase()}?",
+            if (skill != null) "This job needs $skill. Tell me about a time you used it." else "What skills do you have for this job? Give one example.",
+            "Tell me about a problem you faced and how you solved it.",
+            "Why should we choose you for this job?"
+        )
+    }
+
+    /** Short skill words from a pasted job description, for practice mode. */
+    fun jdSkills(jd: String): List<String> {
+        val known = listOf("communication", "excel", "sales", "customer service", "teamwork", "leadership", "kannada", "hindi", "english",
+            "computer", "typing", "driving", "accounting", "tally", "marketing", "coding", "java", "python", "teaching", "patience")
+        val t = jd.lowercase()
+        return known.filter { it in t }.take(3)
+    }
+
+    /** Practice-mode score from what the phone heard: answer length, fillers and found mistakes. Honest and rough. */
+    fun estimate(answers: List<String>, mistakes: Int): InterviewScore {
+        val words = answers.map { a -> a.split(Regex("\\s+")).count { it.isNotBlank() } }
+        val answered = words.count { it >= 8 }
+        val avg = if (words.isEmpty()) 0 else words.sum() / words.size
+        val fillers = answers.sumOf { a -> a.lowercase().split(Regex("[^a-z]+")).count { it in setOf("umm", "um", "uh", "hmm", "basically", "actually") } }
+        val score = (answered * 12 + avg.coerceAtMost(40) - mistakes * 4 - fillers * 2 + 10).coerceIn(5, 95)
+        val strengths = when {
+            answered >= 4 -> "You answered almost every question in full sentences."
+            avg >= 10 -> "Your answers had good detail."
+            else -> "You stayed in the interview till the end. That takes courage."
+        }
+        val improve = when {
+            avg < 10 -> "Give longer answers: say what you did, how, and the result."
+            fillers > 3 -> "Pause silently instead of saying umm or basically."
+            mistakes > 2 -> "Practise the sentences from your mistake cards."
+            else -> "Add one real example with a number, like \"I handled 40 customers a day\"."
+        }
+        return InterviewScore(score, strengths, improve, null, fromTutor = false)
+    }
+}
+
+/** Mistake lesson: did the learner say the better sentence? Most of its words, in order, is enough (phones mishear). */
+object MistakeLesson {
+    fun saidRight(better: String, heard: String): Boolean {
+        val want = ReadAloud.words(better).map { it.second }.filter { it.isNotBlank() }
+        if (want.isEmpty()) return false
+        val got = ReadAloud.check(better, heard)
+        return got.count { it } * 100 >= want.size * 75
+    }
+}

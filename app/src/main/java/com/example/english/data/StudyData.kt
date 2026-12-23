@@ -3,10 +3,11 @@ package com.example.english.data
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** "Learn from anything": a PDF, YouTube link, video or photo of notes, read by the server into a lesson. */
+/** "Learn from anything": a PDF, YouTube or article link, video or photo of notes, read by the server into a lesson. */
 enum class StudyKind(val key: String, val label: String, val hint: String) {
     Pdf("pdf", "PDF", "Notes, a chapter, a resume"),
     YouTube("youtube", "YouTube link", "Any public video"),
+    Article("article", "News or article link", "A free news page or blog"),
     Video("video", "Video", "From your phone, up to 50 MB"),
     Photo("photo", "Photo of notes", "Book page or handwritten notes");
 

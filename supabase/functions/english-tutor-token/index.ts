@@ -72,6 +72,20 @@ Deno.serve(async (req) => {
   const words = (Array.isArray(body.words) ? body.words : [])
     .map((w) => String(w).replace(/[^\p{L} '-]/gu, "").trim().slice(0, 40)).filter(Boolean).slice(0, 6);
 
+  // Roleplay scene or interview practice chosen in the app (plain text, short).
+  const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);
+  const sc = (body.scenario ?? null) as Record<string, unknown> | null;
+  const scenario = sc && typeof sc === "object" && clean(sc.title, 60)
+    ? { title: clean(sc.title, 60), situation: clean(sc.situation, 300), tutor_role: clean(sc.tutor_role, 80), learner_role: clean(sc.learner_role, 80) }
+    : null;
+  const iv = (body.interview ?? null) as Record<string, unknown> | null;
+  const interview = iv && typeof iv === "object" && clean(iv.role, 80) ? { role: clean(iv.role, 80), jd: clean(iv.jd, 2000) } : null;
+
+  // Tutor memory: the notes from the learner's last 3 calls.
+  const { data: past } = await admin.from("en_calls").select("summary").eq("user_id", userId)
+    .not("summary", "is", null).order("started_at", { ascending: false }).limit(3);
+  const memory = (past ?? []).map((r: { summary: string | null }) => String(r.summary ?? "").slice(0, 300)).filter(Boolean);
+
   // "Learn from anything": a call about something the learner read (only their own, ready studies).
   let study: Record<string, unknown> | null = null;
   const studyId = String(body.study_id ?? "");
@@ -94,7 +108,7 @@ Deno.serve(async (req) => {
   const roomName = `en-${userId.slice(0, 8)}-${Date.now()}`;
   const metadata = JSON.stringify({
     user_id: userId, name, help_language: helpLanguage, goal, tutor, level, step,
-    seconds: Math.min(seconds, 30 * 60), free_seconds: freeLeft, mistakes: mistakes ?? [], study, words,
+    seconds: Math.min(seconds, 30 * 60), free_seconds: freeLeft, mistakes: mistakes ?? [], study, words, scenario, interview, memory,
   });
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, { identity: `learner-${userId}`, name, ttl: "40m" });
   token.addGrant({ room: roomName, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });

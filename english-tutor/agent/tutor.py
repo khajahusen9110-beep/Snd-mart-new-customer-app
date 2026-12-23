@@ -2,7 +2,7 @@
 
 The app asks the Supabase function `english-tutor-token` for a LiveKit token. That function
 checks the learner's free minutes and dispatches this agent into a fresh room with metadata:
-    {user_id, name, help_language, level, step, goal, tutor, seconds, mistakes: [...], words: [...], study: {...} or null}
+    {user_id, name, help_language, level, step, goal, tutor, seconds, mistakes, words, memory, study | scenario | interview}
 
 For each call the agent:
   1. talks with Sarvam STT -> LLM -> Sarvam TTS, at the learner's level,
@@ -30,6 +30,7 @@ from typing import Any
 import httpx
 from dotenv import load_dotenv
 from livekit import api
+from livekit.agents.llm import ChatContext
 from livekit.agents import (
     Agent,
     AgentServer,
@@ -133,6 +134,38 @@ def build_instructions(m: dict[str, Any]) -> str:
             "- When the learner says something correct but plain, sometimes (at most once every 3 turns) call"
             " show_upgrade with a more natural, professional way to say the same thing. Keep their meaning.",
         ]
+    scenario = m.get("scenario") if isinstance(m.get("scenario"), dict) else None
+    if scenario:
+        lines += [
+            "",
+            f"TODAY'S CALL IS A ROLEPLAY: {scenario.get('title', '')}.",
+            f"Situation: {scenario.get('situation', '')}",
+            f"You play: {scenario.get('tutor_role', '')}. The learner plays: {scenario.get('learner_role', '')}.",
+            "- Stay in your role and talk like that person really would in India, simply and politely.",
+            "- Keep the scene moving with small problems a real person would raise (a price, a delay, a question).",
+            "- Corrections still use the card, but stay in role while you speak.",
+            "- When the scene is done or the learner wants to stop, step out of role and give two short tips.",
+        ]
+    interview = m.get("interview") if isinstance(m.get("interview"), dict) else None
+    if interview:
+        lines += [
+            "",
+            f"TODAY'S CALL IS A JOB INTERVIEW PRACTICE for the role: {interview.get('role', '')}.",
+            "You are a friendly but real HR interviewer at an Indian company.",
+        ]
+        if interview.get("jd"):
+            lines.append(f"Job description given by the learner (use it to pick questions): {interview.get('jd')}")
+        lines += [
+            "- Ask 5 questions, one at a time: introduce yourself, two questions from the role or job description,"
+            " one about a past problem they solved, and why they want this job.",
+            "- After each answer, a short natural reaction, then the next question. No long feedback during the interview.",
+            "- After the 5th answer (or if the learner asks to finish), call interview_score once, then say goodbye.",
+        ]
+    memory = [str(x)[:300] for x in m.get("memory", []) if x][:3]
+    if memory:
+        lines += ["", "What you remember from earlier calls with this learner (most recent first):"]
+        lines += [f"- {x}" for x in memory]
+        lines.append("- Early in the call, ask one short, warm follow-up question about something from these notes.")
     study = m.get("study") if isinstance(m.get("study"), dict) else None
     if study:
         talk = [str(q) for q in study.get("talk", []) if q][:6]
@@ -206,11 +239,22 @@ class Tutor(Agent):
         super().__init__(instructions=build_instructions(meta))
         self.meta = meta
         self.corrections: list[dict[str, str]] = []
+        self.score: dict[str, Any] | None = None
 
     async def on_enter(self) -> None:
         name = (self.meta.get("name") or "").strip()
         level = int(self.meta.get("level", 0))
         hello = f"Hi {name}!" if name else "Hi!"
+        if isinstance(self.meta.get("scenario"), dict) or isinstance(self.meta.get("interview"), dict):
+            await self.session.generate_reply(
+                instructions="Start the call now: greet the learner in one short sentence, set the scene in your role, and ask your first question."
+            )
+            return
+        if self.meta.get("memory") and not isinstance(self.meta.get("study"), dict):
+            await self.session.generate_reply(
+                instructions=f"Greet {name or 'the learner'} warmly in one short sentence and ask one follow-up question about something from your notes of earlier calls."
+            )
+            return
         study = self.meta.get("study") if isinstance(self.meta.get("study"), dict) else None
         talk = [str(q) for q in (study or {}).get("talk", []) if q]
         if study and talk:
@@ -279,6 +323,25 @@ class Tutor(Agent):
         return "Card shown. Say the pro sentence once, warmly, then continue the conversation."
 
     @function_tool
+    async def interview_score(self, context: RunContext, score: int, strengths: str, improve: str, native_tip: str = "") -> str:
+        """Give the interview result at the end of an interview practice. Call it once, after the last question.
+
+        Args:
+            score: overall score from 0 to 100 for how well the learner answered (content and English together)
+            strengths: one or two short things they did well, in simple English
+            improve: one or two short things to work on, in simple English
+            native_tip: one short tip in the learner's home language script
+        """
+        card = {"score": max(0, min(int(score), 100)), "strengths": strengths[:300], "improve": improve[:300], "native_tip": native_tip[:300]}
+        self.score = card
+        try:
+            room = get_job_context().room
+            await room.local_participant.send_text(json.dumps(card, ensure_ascii=False), topic="tutor.score")
+        except Exception as exc:
+            logger.warning("could not send interview score: %s", exc)
+        return "Score shown in the app. Tell the learner the score in one sentence, one strength, and say goodbye."
+
+    @function_tool
     async def end_practice(self, context: RunContext) -> str:
         """End the call after a warm goodbye, when the learner wants to stop."""
         ctx = get_job_context()
@@ -307,6 +370,32 @@ def read_metadata(ctx: JobContext) -> dict[str, Any]:
             except json.JSONDecodeError:
                 pass
     return meta
+
+
+async def summarize(transcript: list[dict[str, Any]]) -> str | None:
+    """Two short sentences for the tutor's memory: what the learner talked about and what to follow up next time.
+    Only facts the learner chose to share in the call; nothing about health, money or other people's private lives."""
+    said = [t for t in transcript if t.get("text")]
+    if sum(1 for t in said if t.get("role") == "user") < 2:
+        return None
+    lines = "\n".join(f"{'Learner' if t['role'] == 'user' else 'Tutor'}: {t['text'][:300]}" for t in said[-30:])
+    chat = ChatContext.empty()
+    chat.add_message(role="system", content=(
+        "Write at most two short sentences in simple English for a tutor's notes: what the learner talked about"
+        " in this practice call, and one thing to ask about next time. Leave out health, money, phone numbers,"
+        " addresses and anything private about other people. No greeting."))
+    chat.add_message(role="user", content=lines)
+    try:
+        out = ""
+        async with build_llm().chat(chat_ctx=chat) as stream:
+            async for chunk in stream:
+                if chunk.delta and chunk.delta.content:
+                    out += chunk.delta.content
+        out = out.strip()
+        return out[:400] or None
+    except Exception as exc:  # the summary is a nice-to-have
+        logger.warning("call summary failed: %s", exc)
+        return None
 
 
 def build_llm():
@@ -349,7 +438,9 @@ async def entrypoint(ctx: JobContext) -> None:
         user_id = meta.get("user_id")
         if not user_id:
             return
+        summary = await summarize(transcript)
         await db.insert("en_calls", {
+            "summary": summary,
             "user_id": user_id,
             "room": ctx.room.name,
             "started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),

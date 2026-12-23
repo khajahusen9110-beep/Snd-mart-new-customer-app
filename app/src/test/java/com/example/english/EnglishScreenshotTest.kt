@@ -264,4 +264,81 @@ class EnglishScreenshotTest {
     @Test fun s41_mission_done() = shot("41_home_mission_done") {
         HomeScreen(learner.copy(todayDone = setOf("talk60", "quiz", "words", "call")), {}, {}, {}, {}, {})
     }
+
+    // Fluento 2.1: the next 7 features
+
+    @Test fun s42_home_new_cards() = shot("42_home_mistake_lesson_and_reminder") {
+        HomeScreen(learner, {}, {}, {}, {}, {}, mistakeLessonCount = 3, askReminder = true, reminderHour = 19)
+    }
+
+    @Test fun s43_read_aloud_tap() = shot("43_read_aloud_tap_red_word") {
+        val p = com.example.english.data.ReadAloud.forLevel(1, 0)
+        val r = com.example.english.data.ReadAloud.check(p.text, "I wake up at six I drink cup of tea then I help my mother in the kitchen I like quite mornings")
+        val red = r.indexOfFirst { !it }
+        com.example.english.ui.ReadAloudScreen(p, r, false, "", {}, {}, {}, {}, {}, speakingWord = red)
+    }
+
+    @Test fun s44_roleplay_pick() = shot("44_roleplay_pick_scene") {
+        com.example.english.ui.RoleplayPickerScreen("Meera", {}, {})
+    }
+
+    @Test fun s45_roleplay_brief() = shot("45_roleplay_brief") {
+        com.example.english.ui.RoleplayBriefScreen(com.example.english.data.Scenarios.all[2], "Meera", {}, {})
+    }
+
+    @Test fun s46_roleplay_call() = shot("46_roleplay_call") {
+        CallScreen(
+            TutorVoiceChoice.Female, kn, 140, OrbState.Speaking, 0.4f,
+            listOf(Turn(true, "Hello, please sit. What is the problem?"), Turn(false, "I am having cough since two days."), Turn(true, "Since when do you have this?")),
+            "", com.example.english.data.Correction("I am having cough since two days.", "I've had a cough for two days.", "Use \"for\" with a length of time.", "ಸಮಯದ ಅವಧಿಗೆ \"for\" ಬಳಸಿ.", live = true),
+            null, true, {}, {}, {}, {}, {}, topicTitle = "🩺 At the doctor"
+        )
+    }
+
+    @Test fun s47_interview_setup() = shot("47_interview_setup") {
+        com.example.english.ui.InterviewSetupScreen("Sales executive", "We need a field sales executive for Raichur district. Good communication in Kannada and English, two-wheeler, basic Excel.", {}, {}, {}, {})
+    }
+
+    @Test fun s48_interview_call() = shot("48_interview_call") {
+        CallScreen(
+            TutorVoiceChoice.Male, kn, 420, OrbState.Listening, 0.5f,
+            listOf(Turn(true, "This job needs communication. Tell me about a time you used it.")),
+            "Last year in my shop one customer was angry about", null, null, true, {}, {}, {}, {}, {},
+            topicTitle = "Interview · Sales executive"
+        )
+    }
+
+    @Test fun s49_interview_result() = shot("49_interview_score") {
+        com.example.english.ui.InterviewResultScreen(
+            "Sales executive",
+            com.example.english.data.InterviewScore(72, "Clear introduction and a real example from your shop.", "Give numbers: how many customers, how much sales grew.", "ಉತ್ತರಕ್ಕೆ ಒಂದು ನಿಜವಾದ ಉದಾಹರಣೆ ಮತ್ತು ಸಂಖ್ಯೆ ಸೇರಿಸಿ.", fromTutor = true),
+            kn, 1f, {}, {}
+        )
+    }
+
+    @Test fun s50_mistake_lesson() = shot("50_mistake_lesson") {
+        com.example.english.ui.MistakeLessonScreen(
+            com.example.english.ui.MistakeLessonItem("I am having two brothers.", "I have two brothers.", "Use \"have\" for family and things you own.", "ಕುಟುಂಬದ ಬಗ್ಗೆ \"I have\" ಬಳಸಿ."),
+            0, 3, kn, false, "I have two brothers", true, {}, {}, {}, {}
+        )
+    }
+
+    @Test fun s51_article_link() = shot("51_learn_article_link") {
+        com.example.english.ui.StudyLinkScreen(com.example.english.data.StudyKind.Article, "https://www.thehindu.com/news/national/…", null, false, {}, {}, {}, {})
+    }
+
+    @Test fun s52_learn_hub() = shot("52_learn_hub_with_article") {
+        com.example.english.ui.LearnHubScreen(learner, listOf(com.example.english.data.DemoStudy.photosynthesis), null, {}, {})
+    }
+
+    @Test fun s53_profile_memory() = shot("53_profile_reminder_and_memory") {
+        ProfileScreen(
+            learner, true, true, false, {}, {}, {}, {}, {}, {},
+            reminderOn = true, reminderHour = 19,
+            memory = listOf(
+                com.example.english.voice.MemoryNote("Ravi talked about his mobile shop and the Diwali rush. Ask how the sale went.", "2026-12-22"),
+                com.example.english.voice.MemoryNote("Ravi has an interview for a sales job on Monday. Ask how he prepared.", "2026-12-21")
+            )
+        )
+    }
 }

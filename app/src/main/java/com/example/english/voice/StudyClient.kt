@@ -62,15 +62,22 @@ object StudyClient {
         else -> null
     }
 
-    private fun userId(accessToken: String): String? = runCatching {
+    fun userId(accessToken: String): String? = runCatching {
         val payload = accessToken.split(".")[1]
         JSONObject(String(Base64.decode(payload, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP))).optString("sub").takeIf { it.isNotBlank() }
     }.getOrNull()
 
     private fun Request.Builder.auth(token: String) = header("Authorization", "Bearer $token").header("apikey", SupabaseConfig.DEFAULT_ANON_KEY)
 
+    /** YouTube links become a video lesson; any other web page (news, article) becomes an article lesson. */
+    fun linkKind(link: String): StudyKind {
+        val host = runCatching { java.net.URI(link.trim()).host.orEmpty().lowercase() }.getOrDefault("")
+        return if (host == "youtu.be" || host.endsWith("youtube.com")) StudyKind.YouTube else StudyKind.Article
+    }
+
     suspend fun startFromLink(context: Context, accessToken: String?, link: String, helpLanguage: String, level: Int): StudyStart =
-        start(accessToken, JSONObject().put("kind", "youtube").put("youtube_url", link.trim()), helpLanguage, level)
+        if (linkKind(link) == StudyKind.YouTube) start(accessToken, JSONObject().put("kind", "youtube").put("youtube_url", link.trim()), helpLanguage, level)
+        else start(accessToken, JSONObject().put("kind", "article").put("article_url", link.trim()), helpLanguage, level)
 
     suspend fun startFromFile(context: Context, accessToken: String?, kind: StudyKind, file: PickedFile, helpLanguage: String, level: Int): StudyStart =
         withContext(Dispatchers.IO) {

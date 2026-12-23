@@ -92,7 +92,9 @@ fun HomeScreen(
     onProfile: () -> Unit,
     onPlans: () -> Unit,
     onSpeak60: () -> Unit = {},
-    onWordQuiz: () -> Unit = {}
+    onWordQuiz: () -> Unit = {},
+    mistakeLessonCount: Int = 0, onMistakeLesson: () -> Unit = {},
+    askReminder: Boolean = false, reminderHour: Int = 19, onAllowReminder: () -> Unit = {}, onNoReminder: () -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().background(En.Paper).verticalScroll(rememberScrollState())) {
         // header
@@ -121,6 +123,14 @@ fun HomeScreen(
                 quizDone = com.example.english.data.DailyMission.QUIZ in learner.todayDone,
                 onSpeak = onSpeak60, onQuiz = onWordQuiz
             )
+            if (mistakeLessonCount > 0) {
+                Spacer(Modifier.height(14.dp))
+                MistakeLessonCard(mistakeLessonCount, done = "mistakes" in learner.todayDone, onStart = onMistakeLesson)
+            }
+            if (askReminder) {
+                Spacer(Modifier.height(14.dp))
+                ReminderAskCard(hourLabel(reminderHour), onAllow = onAllowReminder, onNotNow = onNoReminder)
+            }
             Spacer(Modifier.height(18.dp))
             TodayPlan(learner)
             Spacer(Modifier.height(18.dp))

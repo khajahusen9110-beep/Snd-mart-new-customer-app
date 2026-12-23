@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Quiz
@@ -64,6 +65,7 @@ import com.example.english.theme.En
 fun StudyKind.icon(): ImageVector = when (this) {
     StudyKind.Pdf -> Icons.Rounded.PictureAsPdf
     StudyKind.YouTube -> Icons.Rounded.SmartDisplay
+    StudyKind.Article -> Icons.Rounded.Newspaper
     StudyKind.Video -> Icons.Rounded.Movie
     StudyKind.Photo -> Icons.Rounded.PhotoCamera
 }
@@ -71,6 +73,7 @@ fun StudyKind.icon(): ImageVector = when (this) {
 fun StudyKind.tint(): Color = when (this) {
     StudyKind.Pdf -> En.Coral
     StudyKind.YouTube -> Color(0xFFE5383B)
+    StudyKind.Article -> En.Leaf
     StudyKind.Video -> En.Violet
     StudyKind.Photo -> En.Sky
 }
@@ -120,6 +123,18 @@ fun LearnHubScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SourceTile(StudyKind.Video, Modifier.weight(1f)) { onPick(StudyKind.Video) }
             SourceTile(StudyKind.Photo, Modifier.weight(1f)) { onPick(StudyKind.Photo) }
+        }
+        Spacer(Modifier.height(12.dp))
+        EnCard(Modifier.fillMaxWidth(), onClick = { onPick(StudyKind.Article) }, padding = 14.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(StudyKind.Article.icon(), StudyKind.Article.tint(), size = 42.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(StudyKind.Article.label, style = MaterialTheme.typography.titleMedium, color = En.Ink)
+                    Text("Today's news, a blog, an exam topic page", style = MaterialTheme.typography.labelSmall, color = En.InkSoft)
+                }
+                Pill("New", color = En.LeafSoft, textColor = En.Leaf)
+            }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(En.Sand).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,18 +197,19 @@ private fun StudyRow(s: Study, onClick: () -> Unit) {
 }
 
 @Composable
-fun StudyLinkScreen(link: String, error: String?, busy: Boolean, onChange: (String) -> Unit, onPaste: () -> Unit, onStart: () -> Unit, onBack: () -> Unit) {
+fun StudyLinkScreen(kind: StudyKind, link: String, error: String?, busy: Boolean, onChange: (String) -> Unit, onPaste: () -> Unit, onStart: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(En.Paper).statusBarsPadding().navigationBarsPadding()) {
         TopProgress(1, 2, onBack = onBack)
         Column(Modifier.weight(1f).padding(horizontal = 22.dp)) {
             Spacer(Modifier.height(8.dp))
-            IconBadge(StudyKind.YouTube.icon(), StudyKind.YouTube.tint(), size = 56.dp)
+            IconBadge(kind.icon(), kind.tint(), size = 56.dp)
             Spacer(Modifier.height(14.dp))
-            ScreenTitle("Paste a YouTube link", "A class, a talk, a news story: any public video. We watch it and make your lesson.")
+            if (kind == StudyKind.Article) ScreenTitle("Paste a news or article link", "A free news story, a blog or a topic page. We read it and make your lesson.")
+            else ScreenTitle("Paste a YouTube link", "A class, a talk, a news story: any public video. We watch it and make your lesson.")
             Spacer(Modifier.height(18.dp))
             OutlinedTextField(
                 value = link, onValueChange = onChange, singleLine = true,
-                placeholder = { Text("https://youtu.be/…") },
+                placeholder = { Text(if (kind == StudyKind.Article) "https://…" else "https://youtu.be/…") },
                 isError = error != null,
                 shape = RoundedCornerShape(18.dp),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = En.Indigo, unfocusedBorderColor = En.Line, focusedContainerColor = En.Card, unfocusedContainerColor = En.Card),
@@ -204,6 +220,10 @@ fun StudyLinkScreen(link: String, error: String?, busy: Boolean, onChange: (Stri
             }
             Spacer(Modifier.height(12.dp))
             EnButton("Paste from clipboard", style = EnButtonStyle.Ghost, icon = Icons.Rounded.ContentPaste, height = 46.dp, onClick = onPaste)
+            if (kind == StudyKind.Article) {
+                Spacer(Modifier.height(14.dp))
+                Text("Pages that need a login or a paid plan can't be read.", style = MaterialTheme.typography.bodySmall, color = En.InkMuted)
+            }
         }
         Column(Modifier.padding(20.dp)) {
             EnButton(if (busy) "Starting…" else "Make my lesson", Modifier.fillMaxWidth(), enabled = link.isNotBlank() && !busy, moment = Moment.Select, onClick = onStart)

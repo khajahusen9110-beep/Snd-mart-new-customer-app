@@ -70,8 +70,8 @@ fun PracticeHubScreen(learner: LearnerSnapshot, notebook: List<com.example.engli
         PracticeRow(Icons.Rounded.ChromeReaderMode, En.Sky, "Read aloud", "Read a short passage; missed words show in red") { onOpen("readaloud") }
         PracticeRow(Icons.Rounded.Bolt, En.MarigoldDeep, "60-second talk", "Speak on one topic, get a report") { onOpen("talk60") }
         PracticeRow(Icons.Rounded.Spellcheck, En.Violet, "Grammar", "Explained in ${learner.language.english}, practised in English") { onOpen("grammar") }
-        PracticeRow(Icons.Rounded.TheaterComedy, En.Coral, "Roleplays", "Shop, bank, doctor, office") { onOpen("roleplay") }
-        PracticeRow(Icons.Rounded.WorkOutline, En.Sky, "Interview simulator", "HR questions for your goal") { onOpen("interview") }
+        PracticeRow(Icons.Rounded.TheaterComedy, En.Coral, "Roleplays", "Shop, bank, doctor, auto, train and more") { onOpen("roleplay") }
+        PracticeRow(Icons.Rounded.WorkOutline, En.Sky, "Interview simulator", "Paste a job post, get 5 questions and a score") { onOpen("interview") }
         Spacer(Modifier.height(10.dp))
         SectionHeader("Mistake notebook")
         Text(
@@ -98,6 +98,10 @@ fun PracticeHubScreen(learner: LearnerSnapshot, notebook: List<com.example.engli
                     repeat(3) { i -> Box(Modifier.size(10.dp).clip(CircleShape).background(if (i < n) En.Leaf else En.Line)) }
                 }
             }
+        }
+        if (!notebook.isNullOrEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            EnButton("Practise these now", Modifier.fillMaxWidth(), style = EnButtonStyle.Soft, height = 50.dp) { onOpen("mistakes") }
         }
         Spacer(Modifier.height(24.dp))
     }

@@ -1,5 +1,5 @@
 // English app (Fluento): "Learn from anything".
-// The learner sends a YouTube link, or a PDF, video or photo they uploaded to the private "en-study" bucket.
+// The learner sends a YouTube or article link, or a PDF, video or photo they uploaded to the private "en-study" bucket.
 // Gemini reads it and writes a summary, key points, words, a quiz and questions for a tutor call, in simple
 // English plus the learner's own language. The reply comes back at once with the study id; the reading runs in
 // the background and the app watches the en_studies row until it is ready.
@@ -31,6 +31,18 @@ const INLINE_LIMIT = 14 * 1024 * 1024;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+
+/** A public news or article page: https only, a real host name, never YouTube (that has its own kind). */
+function cleanArticle(raw: string): string | null {
+  let u: URL;
+  try { u = new URL(raw.trim()); } catch { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const host = u.hostname.toLowerCase();
+  if (!host.includes(".") || /^[\d.]+$/.test(host) || host.includes(":") || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return null;
+  u.hash = "";
+  return u.toString().slice(0, 1000);
 }
 
 /** Accepts youtube.com/watch, youtu.be, /shorts and /live links; returns a clean watch link or null. */
@@ -129,7 +141,7 @@ async function uploadToGemini(key: string, bytes: Uint8Array, mime: string): Pro
 }
 
 async function readStudy(admin: SupabaseClient, id: string, req: {
-  kind: string; youtube?: string; path?: string; mime?: string; lang: string; level: number;
+  kind: string; youtube?: string; article?: string; path?: string; mime?: string; lang: string; level: number;
 }) {
   const key = Deno.env.get("GEMINI_API_KEY")!;
   const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
@@ -138,6 +150,8 @@ async function readStudy(admin: SupabaseClient, id: string, req: {
     const parts: unknown[] = [];
     if (req.kind === "youtube") {
       parts.push({ file_data: { file_uri: req.youtube } });
+    } else if (req.kind === "article") {
+      parts.push({ text: `The material is the article at this link: ${req.article}` });
     } else {
       const { data, error } = await admin.storage.from("en-study").download(req.path!);
       if (error || !data) throw new Error("file missing");
@@ -154,10 +168,13 @@ async function readStudy(admin: SupabaseClient, id: string, req: {
     const res = await fetch(`${GEMINI}/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.4, mediaResolution: "MEDIA_RESOLUTION_LOW" },
-      }),
+      body: JSON.stringify(req.kind === "article"
+        // Gemini opens the page itself (URL context); our server never fetches outside links.
+        ? { contents: [{ role: "user", parts }], tools: [{ url_context: {} }], generationConfig: { temperature: 0.4 } }
+        : {
+          contents: [{ role: "user", parts }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.4, mediaResolution: "MEDIA_RESOLUTION_LOW" },
+        }),
       signal: AbortSignal.timeout(130_000),
     });
     if (!res.ok) {
@@ -169,6 +186,13 @@ async function readStudy(admin: SupabaseClient, id: string, req: {
       throw new Error(why);
     }
     const out = await res.json();
+    if (req.kind === "article") {
+      const meta = out?.candidates?.[0]?.urlContextMetadata ?? out?.candidates?.[0]?.url_context_metadata;
+      const statuses = (meta?.urlMetadata ?? meta?.url_metadata ?? []).map((m: any) => m?.urlRetrievalStatus ?? m?.url_retrieval_status);
+      if (!statuses.length || !statuses.every((st: string) => st === "URL_RETRIEVAL_STATUS_SUCCESS")) {
+        throw new Error("Couldn't open this page. Try a free news page that opens without login.");
+      }
+    }
     const text = out?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
     let parsed: unknown = null;
     try { parsed = JSON.parse(text.replace(/^```(json)?|```$/g, "").trim()); } catch { /* handled below */ }
@@ -205,16 +229,20 @@ Deno.serve(async (req) => {
   const lang = LANG_NAMES[String(body.help_language)] ? String(body.help_language) : "kn-IN";
   const level = Math.max(0, Math.min(6, Number(body.level) || 0));
   let youtube: string | undefined, path: string | undefined, mime: string | undefined;
+  let article: string | undefined;
   if (kind === "youtube") {
     youtube = cleanYouTube(String(body.youtube_url ?? "")) ?? undefined;
     if (!youtube) return json({ error: "That doesn't look like a YouTube link.", code: "bad_link" }, 400);
+  } else if (kind === "article") {
+    article = cleanArticle(String(body.article_url ?? "")) ?? undefined;
+    if (!article) return json({ error: "That doesn't look like a web page link.", code: "bad_link" }, 400);
   } else if (MIME_BY_KIND[kind]) {
     path = String(body.path ?? "");
     mime = String(body.mime ?? "");
     if (!path.startsWith(`${userId}/`) || path.includes("..")) return json({ error: "File not found.", code: "bad_file" }, 400);
     if (!MIME_BY_KIND[kind].includes(mime)) return json({ error: "This file type isn't supported.", code: "bad_type" }, 400);
   } else {
-    return json({ error: "Choose a PDF, a YouTube link, a video or a photo.", code: "bad_kind" }, 400);
+    return json({ error: "Choose a PDF, a link, a video or a photo.", code: "bad_kind" }, 400);
   }
 
   // A few studies a day for everyone while the feature is new.
@@ -228,11 +256,11 @@ Deno.serve(async (req) => {
 
   const title = String(body.title ?? "").replace(/[\u0000-\u001f]/g, "").slice(0, 80) || null;
   const { data: row, error } = await admin.from("en_studies").insert({
-    user_id: userId, kind, title, source_url: youtube ?? null, help_language: lang, level, status: "reading",
+    user_id: userId, kind, title, source_url: youtube ?? article ?? null, help_language: lang, level, status: "reading",
   }).select("id").single();
   if (error || !row) return json({ error: "Couldn't start. Please try again.", code: "db" }, 500);
 
   // @ts-ignore EdgeRuntime is provided by Supabase
-  EdgeRuntime.waitUntil(readStudy(admin, row.id, { kind, youtube, path, mime, lang, level }));
+  EdgeRuntime.waitUntil(readStudy(admin, row.id, { kind, youtube, article, path, mime, lang, level }));
   return json({ id: row.id, status: "reading" });
 });

@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -262,7 +264,9 @@ fun ProfileScreen(
     onLanguage: () -> Unit, onTutor: () -> Unit, onBack: () -> Unit,
     loggedIn: Boolean = true,
     onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onSignIn: () -> Unit = {}, onLogout: () -> Unit = {}, onDeleteAccount: () -> Unit = {},
-    version: String = ""
+    version: String = "",
+    reminderOn: Boolean = true, reminderHour: Int = 19, onReminder: (Boolean) -> Unit = {}, onReminderHour: (Int) -> Unit = {},
+    memory: List<com.example.english.voice.MemoryNote>? = null, forgetting: Boolean = false, onForget: () -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().background(En.Paper).statusBarsPadding().navigationBarsPadding()) {
         TopProgress(0, 0, onBack = onBack)
@@ -281,6 +285,47 @@ fun ProfileScreen(
             SectionHeader("Learning")
             SettingRow(Icons.Rounded.Language, "Help language", learner.language.native, learner.language, onLanguage)
             SettingRow(Icons.Rounded.SmartToy, "Tutor", learner.tutor.tutorName + " · " + learner.tutor.label, null, onTutor)
+            ToggleRow(Icons.Rounded.NotificationsActive, "Daily reminder", "At ${hourLabel(reminderHour)}, only on days you haven't practised", reminderOn, onReminder)
+            if (reminderOn) {
+                Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(7, 13, 19, 21).forEach { h ->
+                        val on = h == reminderHour
+                        Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) En.Indigo else En.Card).pressable(Moment.Select, true) { onReminderHour(h) }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Text(hourLabel(h), style = MaterialTheme.typography.labelLarge, color = if (on) Color.White else En.Ink)
+                        }
+                    }
+                }
+            }
+            if (loggedIn) {
+                Spacer(Modifier.height(10.dp))
+                SectionHeader("What ${learner.tutor.tutorName} remembers")
+                EnCard(Modifier.fillMaxWidth(), padding = 14.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        when {
+                            memory == null -> Text("Couldn't load right now.", style = MaterialTheme.typography.bodySmall, color = En.InkSoft)
+                            memory.isEmpty() -> Text(
+                                "Nothing yet. After a call, ${learner.tutor.tutorName} keeps a short note so the next talk can continue from there.",
+                                style = MaterialTheme.typography.bodySmall, color = En.InkSoft
+                            )
+                            else -> {
+                                memory.forEach { m ->
+                                    Row(verticalAlignment = Alignment.Top) {
+                                        Icon(Icons.Rounded.History, null, tint = En.InkMuted, modifier = Modifier.size(16.dp).padding(top = 2.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(m.text, style = MaterialTheme.typography.bodySmall, color = En.Ink)
+                                    }
+                                }
+                                Text(
+                                    if (forgetting) "Forgetting…" else "Forget all of this",
+                                    style = MaterialTheme.typography.labelLarge, color = En.Coral,
+                                    modifier = Modifier.pressable(Moment.Tap, !forgetting, onForget).padding(vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(10.dp))
             SectionHeader("Feel")
             ToggleRow(Icons.Rounded.VolumeUp, "Sounds", "Soft sounds for right answers and calls", soundOn, onSound)
