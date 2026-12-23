@@ -197,7 +197,7 @@ class EnglishScreenshotTest {
     }
 
     @Test fun s28_study_link() = shot("28_learn_youtube_link") {
-        com.example.english.ui.StudyLinkScreen("https://youtu.be/dQw4w9WgXcQ", null, false, {}, {}, {}, {})
+        com.example.english.ui.StudyLinkScreen(com.example.english.data.StudyKind.YouTube, "https://youtu.be/dQw4w9WgXcQ", null, false, {}, {}, {}, {})
     }
 
     @Test fun s29_study_reading() = shot("29_learn_reading") {
