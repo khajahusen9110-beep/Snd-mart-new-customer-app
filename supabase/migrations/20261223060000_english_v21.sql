@@ -1,5 +1,5 @@
 -- Fluento 2.1: tutor memory, mistake lessons and article links.
--- NOT applied live yet: waits for the owner's yes.
+-- Applied live 23 Dec 2026 ~06:06 UTC on the owner's "Live karo".
 
 -- Tutor memory: a two-sentence note per call (written by the tutor agent with the service key).
 alter table public.en_calls add column if not exists summary text;
