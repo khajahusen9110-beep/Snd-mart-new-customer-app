@@ -41,3 +41,7 @@
 # Razorpay Checkout
 -keep class com.razorpay.** { *; }
 -dontwarn com.razorpay.**
+
+# LiveKit (English app AI tutor calls): WebRTC uses JNI, keep its classes
+-keep class livekit.org.webrtc.** { *; }
+-dontwarn livekit.org.webrtc.**

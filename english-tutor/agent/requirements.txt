@@ -1,0 +1,7 @@
+# English tutor voice agent (Python 3.11+). Same stack as the Ai-voice platform's worker.
+livekit-agents[silero,turn-detector]~=1.9
+livekit-plugins-sarvam~=1.9
+livekit-plugins-openai~=1.9
+livekit-plugins-noise-cancellation~=0.3
+httpx>=0.27
+python-dotenv>=1.0

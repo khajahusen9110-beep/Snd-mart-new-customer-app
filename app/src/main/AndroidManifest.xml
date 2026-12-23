@@ -4,14 +4,25 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- English app: speaking practice (only while the learner taps the mic) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Fluento AI call: speakerphone and echo cancelling during the live call -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Hands-free tutor calls: keep the call going with the screen off (TutorCallService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Fluento daily practice reminder: set the alarm again after a restart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Fluento (English app) does not use location: the old Sndmart screens that did are switched off
+         (EnglishAppSwitch.ON). Removed so the Play listing and data safety form don't need it. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
 
     <!-- Xiaomi / Redmi / Poco (MIUI, HyperOS) hide the installed apps list from apps unless this is declared and allowed
          in the app's permissions: without it the payment screen cannot see PhonePe / Google Pay and lists no UPI. -->
-    <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
+    <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" tools:node="remove" />
 
     <!-- osmdroid (OpenStreetMap fallback) pulls in a legacy storage permission for its
          default SD-card tile cache path in its own manifest. We point osmdroid at
@@ -27,6 +38,13 @@
     <!-- Android 11+ hides other apps unless they are declared here. Razorpay Checkout needs to see the UPI apps
          (PhonePe, Google Pay, Paytm, BHIM ...) to offer UPI and UPI AutoPay. -->
     <queries>
+        <!-- English app: on-phone speech recognition and text-to-speech (Android 11+ package visibility) -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="upi" />
@@ -114,6 +132,20 @@
             android:name=".OrderDetailActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver
+            android:name=".english.voice.ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".english.voice.TutorCallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <service
             android:name=".service.CustomerFcmService"

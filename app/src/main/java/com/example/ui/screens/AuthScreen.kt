@@ -64,7 +64,8 @@ fun AuthScreen(
     onNavigateToCityOnboarding: () -> Unit,
     onBack: () -> Unit,
     canGoBack: Boolean = false,
-    onAuthSuccess: (() -> Unit)? = null
+    onAuthSuccess: (() -> Unit)? = null,
+    brandName: String = "Sndmart"
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -375,7 +376,7 @@ fun AuthScreen(
                 title = {
                     Text(
                         text = when (authStep) {
-                            AuthStep.PHONE_INPUT -> "Welcome to Sndmart"
+                            AuthStep.PHONE_INPUT -> "Welcome to $brandName"
                             AuthStep.OTP_VERIFY -> "Verify Mobile"
                             AuthStep.ENTER_NAME -> "Your Profile"
                         },

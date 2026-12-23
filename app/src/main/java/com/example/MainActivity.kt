@@ -154,6 +154,13 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         val sessionManager = app.sessionManager
         val repository = SndmartRepository(sessionManager = sessionManager)
 
+        // The app now opens as the English speaking practice app. The old Sndmart sections stay in the code
+        // below, unreachable; set EnglishAppSwitch.ON = false to bring the old app back.
+        if (com.example.english.EnglishAppSwitch.ON) {
+            setContent { com.example.english.EnglishApp(repository = repository, sessionManager = sessionManager) }
+            return
+        }
+
         setContent {
             // Phones with a big "Font size" and/or "Display size" setting (many budget phones allow both,
             // and they compound) leave the app a much narrower, text-heavy screen than the design was made
