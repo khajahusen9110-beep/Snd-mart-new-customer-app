@@ -37,11 +37,20 @@ import androidx.navigation.compose.rememberNavController
 import com.example.data.repository.SndmartRepository
 import com.example.data.session.UserSessionManager
 import com.example.english.data.Correction
+import com.example.english.data.Roadmap
+import com.example.english.data.RoadmapPlanner
 import com.example.english.data.Interview
 import com.example.english.data.InterviewScore
 import com.example.english.data.MistakeLesson
 import com.example.english.data.Scenario
 import com.example.english.ui.InterviewResultScreen
+import com.example.english.ui.FinalResultScreen
+import com.example.english.ui.MakePlanCard
+import com.example.english.ui.RoadmapHomeCard
+import com.example.english.ui.RoadmapRevealScreen
+import com.example.english.ui.RoadmapScreen
+import com.example.english.ui.TodayLessonScreen
+import com.example.english.ui.lessonStepDone
 import com.example.english.ui.InterviewSetupScreen
 import com.example.english.ui.MistakeLessonItem
 import com.example.english.ui.MistakeLessonScreen
@@ -185,8 +194,31 @@ class LearnerPrefs(context: Context) {
     fun doneToday(): Set<String> = p.getStringSet("done_${today()}", emptySet()).orEmpty().toSet()
 
     fun saveScores(scores: Map<String, Int>) {
-        p.edit().putString("last_scores", scores.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+        val avg = scores.values.takeIf { it.isNotEmpty() }?.average()?.toInt()
+        p.edit().putString("last_scores", scores.entries.joinToString(";") { "${it.key}=${it.value}" })
+            .apply { if (avg != null) putInt("day_score_${today()}", avg) }   // for the roadmap's daily check
+            .apply()
     }
+
+    /** Personal roadmap (made after the starting test, checked every day). */
+    var roadmap: Roadmap?
+        get() = Roadmap.fromJson(p.getString("roadmap", null))
+        set(v) { p.edit().putString("roadmap", v?.toJson()).apply() }
+
+    fun todayDay() = today()
+
+    fun dayScores(from: Long): Map<Long, Int> = (from..today()).mapNotNull { d ->
+        p.getInt("day_score_$d", -1).takeIf { it >= 0 }?.let { d to it }
+    }.toMap()
+
+    fun practisedDays(from: Long): Set<Long> = (from..today()).filter { d -> p.getStringSet("done_$d", emptySet()).orEmpty().isNotEmpty() }.toSet()
+
+    /** The daily check's note per day, newest first, for the roadmap screen. */
+    fun saveCheck(day: Long, note: String, progress: Int) { p.edit().putString("check_$day", "$progress|$note").putLong("check_day", day).apply() }
+    val lastCheckDay: Long get() = p.getLong("check_day", 0L)
+    fun checks(from: Long, count: Int = 7): List<Triple<Long, Int, String>> = (today() downTo from).asSequence().mapNotNull { d ->
+        p.getString("check_$d", null)?.split("|", limit = 2)?.takeIf { it.size == 2 }?.let { Triple(d, it[0].toIntOrNull() ?: 0, it[1]) }
+    }.take(count).toList()
 
     fun lastScores(): Map<String, Int> = p.getString("last_scores", null).orEmpty().split(";")
         .mapNotNull { it.split("=").takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { v -> kv[0] to v } } }
@@ -204,7 +236,15 @@ private object R2 { // routes
     const val Roleplay = "roleplay"; const val RoleplayBrief = "roleplay_brief"; const val RoleplayCall = "roleplay_call"
     const val Interview = "interview"; const val InterviewCall = "interview_call"; const val InterviewResult = "interview_result"
     const val Mistakes = "mistakes"
+    const val RoadmapReveal = "roadmap_reveal"; const val TodayLesson = "today_lesson"; const val Roadmap = "roadmap"
+    const val FinalResult = "final_result"
 }
+
+/** Why the speaking test is running: first time, making a plan later, or the plan's final test. */
+private enum class TestPurpose { Start, Plan, Final }
+
+private fun scoresOf(e: SpeakingScorer.Estimate): Map<String, Int> =
+    linkedMapOf("Fluency" to e.fluency, "Grammar" to e.grammar, "Words" to e.words, "Clarity" to e.clarity)
 
 /** A quiz in progress: a study's quiz or the daily word quiz. */
 private data class ActiveQuiz(val title: String, val questions: List<QuizQuestion>, val studyId: String?, val mission: Boolean)
@@ -240,6 +280,21 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
     var interviewRole by remember { mutableStateOf(Interview.roles.first()) }
     var interviewJd by remember { mutableStateOf("") }
     var interviewScore by remember { mutableStateOf<InterviewScore?>(null) }
+    var testPurpose by remember { mutableStateOf(TestPurpose.Start) }
+    var roadmap by remember { mutableStateOf(prefs.roadmap) }
+    var comparison by remember { mutableStateOf<RoadmapPlanner.Comparison?>(null) }
+    // Daily check: once a day, measure progress and move the finish date if needed.
+    val evaluation = roadmap?.let { r ->
+        RoadmapPlanner.evaluate(r, prefs.todayDay(), prefs.dayScores(r.startDay), prefs.practisedDays(r.startDay))
+    }
+    LaunchedEffect(roadmap?.startDay) {
+        val r = roadmap ?: return@LaunchedEffect
+        val today = prefs.todayDay()
+        if (prefs.lastCheckDay == today) return@LaunchedEffect
+        val e = RoadmapPlanner.evaluate(r, today, prefs.dayScores(r.startDay), prefs.practisedDays(r.startDay))
+        prefs.saveCheck(today, e.note, e.progress)
+        if (e.newEndDay != r.endDay) { val nr = r.copy(endDay = e.newEndDay); prefs.roadmap = nr; roadmap = nr }
+    }
     val appScope = rememberCoroutineScope()
     val userName by sessionManager.userName.collectAsState()
 
@@ -290,15 +345,76 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
                 }
                 composable(R2.Test) {
                     PlacementTestRoute(language ?: Languages.all.first(), tutor, onDone = { e ->
-                        estimate = e; prefs.level = e.levelIndex; prefs.step = e.step
-                        nav.navigate(R2.Result) { popUpTo(R2.Goal) }
+                        estimate = e; prefs.level = maxOf(e.levelIndex, if (testPurpose == TestPurpose.Final) prefs.level else 0); prefs.step = e.step
+                        val today = prefs.todayDay()
+                        val r = roadmap
+                        if (testPurpose == TestPurpose.Final && r != null) {
+                            val nr = r.copy(finalScores = scoresOf(e), finalDay = today)
+                            prefs.roadmap = nr; roadmap = nr; prefs.saveScores(scoresOf(e))
+                            comparison = RoadmapPlanner.Comparison(r.startScores, scoresOf(e), r.startLevel, e.levelIndex, (today - r.startDay).toInt())
+                            nav.navigate(R2.FinalResult) { popUpTo(R2.Main) }
+                        } else {
+                            val nr = RoadmapPlanner.create(goal ?: Goal.Daily, scoresOf(e), e.levelIndex, minutes, today)
+                            prefs.roadmap = nr; roadmap = nr; prefs.saveScores(scoresOf(e))
+                            nav.navigate(R2.Result) { if (testPurpose == TestPurpose.Start) popUpTo(R2.Goal) else popUpTo(R2.Main) }
+                        }
                     }, onBack = { nav.popBackStack() })
                 }
                 composable(R2.Result) {
                     val reveal = remember { Animatable(0f) }
                     val view = LocalView.current
                     LaunchedEffect(Unit) { feedback.play(Moment.LevelUp, view); reveal.animateTo(1f, tween(2200)) }
-                    TestResultScreen(estimate ?: SpeakingScorer.Estimate(0, 1, 20, 20, 20, 20), language ?: Languages.all.first(), reveal.value) { nav.navigate(R2.Tutor) }
+                    TestResultScreen(estimate ?: SpeakingScorer.Estimate(0, 1, 20, 20, 20, 20), language ?: Languages.all.first(), reveal.value) { nav.navigate(R2.RoadmapReveal) }
+                }
+                composable(R2.RoadmapReveal) {
+                    val r = roadmap
+                    if (r == null) { LaunchedEffect(Unit) { nav.navigate(R2.Tutor) }; return@composable }
+                    val reveal = remember { Animatable(0f) }
+                    LaunchedEffect(Unit) { reveal.animateTo(1f, tween(1400)) }
+                    RoadmapRevealScreen(r, reveal.value, onStart = {
+                        if (testPurpose == TestPurpose.Start) nav.navigate(R2.Tutor)
+                        else nav.navigate(R2.Main) { popUpTo(R2.Main) { inclusive = true } }
+                    })
+                }
+                composable(R2.TodayLesson) {
+                    val r = roadmap
+                    if (r == null) { LaunchedEffect(Unit) { nav.popBackStack() }; return@composable }
+                    var open by remember { mutableIntStateOf(0) }
+                    LaunchedEffect(Unit) { open = MistakeNotebook.open(sessionManager.getAccessToken())?.size ?: 0 }
+                    val lesson = remember(open) { RoadmapPlanner.todayLesson(r, prefs.lastScores(), open, prefs.level) }
+                    val done = prefs.doneToday()
+                    LaunchedEffect(done) {
+                        if ("lesson" !in done && lesson.steps.all { lessonStepDone(it.route, done) }) {
+                            prefs.markDoneToday("lesson"); prefs.xp = prefs.xp + 20; feedback.play(Moment.Complete, null)
+                        }
+                    }
+                    TodayLessonScreen(prefs.todayDay(), lesson, done, onStep = { route ->
+                        if (route == "quiz") {
+                            val l = language ?: Languages.all.first()
+                            quiz = ActiveQuiz("Word quiz", DailyMission.wordQuiz(l.code), null, mission = true); quizScore = 0
+                            nav.navigate(R2.Quiz)
+                        } else nav.navigate(practiceRoute(route))
+                    }, onBack = { nav.popBackStack() })
+                }
+                composable(R2.Roadmap) {
+                    val r = roadmap; val e = evaluation
+                    if (r == null || e == null) { LaunchedEffect(Unit) { nav.popBackStack() }; return@composable }
+                    RoadmapScreen(r, e, prefs.lastScores(), prefs.checks(r.startDay), RoadmapPlanner.finalUnlocked(r, e, prefs.todayDay()),
+                        onFinal = { testPurpose = TestPurpose.Final; nav.navigate(R2.Test) }, onBack = { nav.popBackStack() })
+                }
+                composable(R2.FinalResult) {
+                    val c = comparison
+                    if (c == null) { LaunchedEffect(Unit) { nav.popBackStack() }; return@composable }
+                    val reveal = remember { Animatable(0f) }
+                    val view = LocalView.current
+                    LaunchedEffect(Unit) { feedback.play(Moment.LevelUp, view); reveal.animateTo(1f, tween(1800)) }
+                    FinalResultScreen(c, reveal.value,
+                        onNewTarget = {
+                            val nr = RoadmapPlanner.create(goal ?: Goal.Daily, c.after, c.afterLevel, minutes, prefs.todayDay())
+                            prefs.roadmap = nr; roadmap = nr; testPurpose = TestPurpose.Plan
+                            nav.navigate(R2.RoadmapReveal) { popUpTo(R2.Main) }
+                        },
+                        onDone = { nav.popBackStack(R2.Main, false) })
                 }
                 composable(R2.Tutor) {
                     var playing by remember { mutableStateOf<TutorVoiceChoice?>(null) }
@@ -335,6 +451,8 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
                 composable(R2.Main) {
                     MainTabs(
                         nav, learner(), prefs, accessToken = { sessionManager.getAccessToken() },
+                        roadmap = roadmap, evaluation = evaluation,
+                        onMakePlan = { testPurpose = TestPurpose.Plan; nav.navigate(R2.Test) },
                         onStudyStarted = { id, kind, title -> readingId = id; readingKind = kind; readingTitle = title; nav.navigate(R2.StudyReading) },
                         onOpenStudy = { st ->
                             when (st.status) {
@@ -653,6 +771,7 @@ fun grammarExplain(l: HelpLanguage): String = when (l.code) {
 @Composable
 private fun MainTabs(
     nav: NavHostController, learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken: () -> String?,
+    roadmap: Roadmap?, evaluation: com.example.english.data.Evaluation?, onMakePlan: () -> Unit,
     onStudyStarted: (String, StudyKind, String) -> Unit, onOpenStudy: (Study) -> Unit, onWordQuiz: () -> Unit
 ) {
     val context = LocalContext.current
@@ -703,7 +822,14 @@ private fun MainTabs(
                         reminderPrefs.edit().putBoolean("reminder_asked", true).apply()
                         if (android.os.Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else askReminder = false
                     },
-                    onNoReminder = { reminderPrefs.edit().putBoolean("reminder_asked", true).apply(); DailyReminder.set(context, false); askReminder = false }
+                    onNoReminder = { reminderPrefs.edit().putBoolean("reminder_asked", true).apply(); DailyReminder.set(context, false); askReminder = false },
+                    planCard = {
+                        if (roadmap != null && evaluation != null) {
+                            val lesson = remember(roadmap, learner.scores) { RoadmapPlanner.todayLesson(roadmap, learner.scores, lessonCount, learner.level.number) }
+                            RoadmapHomeCard(roadmap, evaluation, lesson.steps.size, lesson.steps.count { lessonStepDone(it.route, learner.todayDone) },
+                                onOpen = { nav.navigate(R2.Roadmap) }, onLesson = { nav.navigate(R2.TodayLesson) })
+                        } else MakePlanCard(onMakePlan)
+                    }
                 )
                 Tab.Practice -> PracticeHubScreen(learner, notebook) { k -> nav.navigate(practiceRoute(k)) }
                 Tab.Learn -> LearnHubScreen(

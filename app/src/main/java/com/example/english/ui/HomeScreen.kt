@@ -94,7 +94,8 @@ fun HomeScreen(
     onSpeak60: () -> Unit = {},
     onWordQuiz: () -> Unit = {},
     mistakeLessonCount: Int = 0, onMistakeLesson: () -> Unit = {},
-    askReminder: Boolean = false, reminderHour: Int = 19, onAllowReminder: () -> Unit = {}, onNoReminder: () -> Unit = {}
+    askReminder: Boolean = false, reminderHour: Int = 19, onAllowReminder: () -> Unit = {}, onNoReminder: () -> Unit = {},
+    planCard: (@Composable () -> Unit)? = null
 ) {
     Column(Modifier.fillMaxSize().background(En.Paper).verticalScroll(rememberScrollState())) {
         // header
@@ -117,6 +118,10 @@ fun HomeScreen(
             }
         }
         Column(Modifier.padding(horizontal = 20.dp)) {
+            if (planCard != null) {
+                Spacer(Modifier.height(18.dp))
+                planCard()
+            }
             Spacer(Modifier.height(18.dp))
             MissionCard(
                 speakDone = com.example.english.data.DailyMission.SPEAK in learner.todayDone,

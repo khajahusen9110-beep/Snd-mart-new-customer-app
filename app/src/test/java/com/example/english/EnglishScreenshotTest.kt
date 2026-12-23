@@ -341,4 +341,46 @@ class EnglishScreenshotTest {
             )
         )
     }
+
+    // Personal roadmap
+
+    private val plan = com.example.english.data.RoadmapPlanner.create(Goal.Daily, linkedMapOf("Fluency" to 40, "Grammar" to 45, "Words" to 35, "Clarity" to 52), 1, 10, 20_810)
+    private val planEval = com.example.english.data.RoadmapPlanner.evaluate(
+        plan, plan.startDay + 12, (plan.startDay until plan.startDay + 12).associateWith { 45 + (it - plan.startDay).toInt() },
+        (plan.startDay until plan.startDay + 12).toSet() - (plan.startDay + 4)
+    )
+
+    @Test fun s54_roadmap_reveal() = shot("54_roadmap_after_test") {
+        com.example.english.ui.RoadmapRevealScreen(plan, 1f) {}
+    }
+
+    @Test fun s55_home_plan() = shot("55_home_with_plan") {
+        HomeScreen(learner, {}, {}, {}, {}, {}, planCard = {
+            com.example.english.ui.RoadmapHomeCard(plan, planEval, 4, 1, {}, {})
+        })
+    }
+
+    @Test fun s56_home_make_plan() = shot("56_home_make_plan") {
+        HomeScreen(learner, {}, {}, {}, {}, {}, planCard = { com.example.english.ui.MakePlanCard {} })
+    }
+
+    @Test fun s57_today_lesson() = shot("57_today_lesson") {
+        val lesson = com.example.english.data.RoadmapPlanner.todayLesson(plan, linkedMapOf("Fluency" to 58, "Grammar" to 49, "Words" to 61, "Clarity" to 63), 3, 1)
+        com.example.english.ui.TodayLessonScreen(plan.startDay + 12, lesson, setOf("words"), {}, {})
+    }
+
+    @Test fun s58_roadmap_screen() = shot("58_roadmap_progress") {
+        com.example.english.ui.RoadmapScreen(
+            plan.copy(endDay = planEval.newEndDay), planEval, linkedMapOf("Fluency" to 58, "Grammar" to 49, "Words" to 61, "Clarity" to 63),
+            listOf(Triple(plan.startDay + 12, planEval.progress, planEval.note), Triple(plan.startDay + 11, 38, "On track. Keep your daily lesson going.")),
+            false, {}, {}
+        )
+    }
+
+    @Test fun s59_final_result() = shot("59_final_test_result") {
+        com.example.english.ui.FinalResultScreen(
+            com.example.english.data.RoadmapPlanner.Comparison(plan.startScores, linkedMapOf("Fluency" to 72, "Grammar" to 70, "Words" to 68, "Clarity" to 77), 1, 3, 74),
+            1f, {}, {}
+        )
+    }
 }

@@ -249,7 +249,8 @@ object MistakeNotebook {
     /** The mistake lesson: mistakes saved before today, oldest-open first, at most [count]. */
     suspend fun lesson(accessToken: String?, count: Int = 3): List<NotebookEntry>? {
         val all = open(accessToken, limit = 20) ?: return null
-        val today = java.time.LocalDate.now().toString()
+        // java.time needs Android 8; the app still supports Android 7, so use the old formatter (UTC, like created_at).
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
         return all.filter { it.createdAt.take(10) < today }.sortedBy { it.timesRight }.take(count)
     }
 
