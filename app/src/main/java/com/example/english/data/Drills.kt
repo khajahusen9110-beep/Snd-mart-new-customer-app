@@ -75,13 +75,26 @@ object TopicTalk {
         val uniqueWords: Int, val corrections: List<Correction>, val levelGuess: String, val tip: String
     )
 
+    /** Cuts a correction of a whole minute of talk down to the few words around the change. */
+    private fun around(c: Correction): Correction {
+        val a = c.said.split(" "); val b = c.better.split(" ")
+        var start = 0
+        while (start < a.size && start < b.size && a[start].equals(b[start], ignoreCase = true)) start++
+        var endA = a.size; var endB = b.size
+        while (endA > start && endB > start && a[endA - 1].equals(b[endB - 1], ignoreCase = true)) { endA--; endB-- }
+        val from = (start - 3).coerceAtLeast(0)
+        fun piece(w: List<String>, end: Int) = (if (from > 0) "… " else "") + w.subList(from, (end + 3).coerceAtMost(w.size)).joinToString(" ") +
+            (if (end + 3 < w.size) " …" else "")
+        return if (a.size <= 12) c else c.copy(said = piece(a, endA), better = piece(b, endB))
+    }
+
     fun report(transcript: String, seconds: Int): Report {
         val tokens = transcript.lowercase().split(Regex("[^a-z']+")).filter { it.isNotBlank() }
         val minutes = max(seconds, 10) / 60f
         val wpm = (tokens.size / minutes).roundToInt()
         val fillers = tokens.filter { it in fillerWords }
         val unique = tokens.toSet().size
-        val corrections = CommonMistakes.find(transcript).take(3)
+        val corrections = CommonMistakes.find(transcript).take(3).map(::around)
         val variety = if (tokens.isEmpty()) 0f else unique.toFloat() / tokens.size
         val guess = when {
             tokens.size < 15 -> "A1"

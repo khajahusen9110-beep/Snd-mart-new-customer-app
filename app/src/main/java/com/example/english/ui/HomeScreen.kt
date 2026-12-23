@@ -65,19 +65,19 @@ enum class Tab(val label: String, val icon: ImageVector) {
 @Composable
 fun EnBottomBar(current: Tab, onTab: (Tab) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(En.Card).navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(En.Card).navigationBarsPadding().padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround
     ) {
         Tab.entries.forEach { t ->
             val sel = t == current
             Column(
-                Modifier.clip(RoundedCornerShape(16.dp)).pressable(Moment.Select, true) { onTab(t) }.padding(horizontal = 12.dp, vertical = 4.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).pressable(Moment.Select, true) { onTab(t) }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     Modifier.clip(RoundedCornerShape(50)).background(if (sel) En.IndigoSoft else Color.Transparent).padding(horizontal = 16.dp, vertical = 4.dp)
                 ) { Icon(t.icon, t.label, tint = if (sel) En.Indigo else En.InkMuted) }
-                Text(t.label, style = MaterialTheme.typography.labelSmall, color = if (sel) En.Indigo else En.InkMuted)
+                Text(t.label, style = MaterialTheme.typography.labelSmall, color = if (sel) En.Indigo else En.InkMuted, maxLines = 1, softWrap = false)
             }
         }
     }
