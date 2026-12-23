@@ -1,7 +1,7 @@
 -- English app (Fluento): "Learn from anything". A learner gives a PDF, a YouTube link, a video or a photo of
 -- notes; the english-study function reads it with Gemini and saves a summary, key words, a quiz and questions
 -- for an AI tutor call, in English plus the learner's own language.
--- NOT applied live yet: waits for the owner's yes.
+-- Applied to the live Sndmart database on 23 Dec 2026 (~05:17 UTC) on the owner's yes.
 
 create table if not exists public.en_studies (
   id uuid primary key default gen_random_uuid(),
