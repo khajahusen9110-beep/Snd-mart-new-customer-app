@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ import com.example.english.ui.RoleplayPickerScreen
 import com.example.english.voice.DailyReminder
 import com.example.english.voice.MemoryNote
 import com.example.english.voice.TutorMemory
+import com.example.english.voice.LiveCallClient
 import com.example.english.data.CommonMistakes
 import com.example.english.data.Demo
 import com.example.english.data.Goal
@@ -1056,7 +1058,7 @@ private fun TopicTalkRoute(goal: Goal, onReport: (String, TopicTalk.Report) -> U
     )
 }
 
-private enum class CallMode { Checking, Live, Practice }
+private enum class CallMode { Checking, Gemini, Live, Practice }
 private const val TUTOR_JOIN_TIMEOUT_MS = 15_000L
 
 /**
@@ -1074,6 +1076,8 @@ private fun CallRoute(
     val context = LocalContext.current
     var mode by remember { mutableStateOf(CallMode.Checking) }
     var ready by remember { mutableStateOf<TutorStart.Ready?>(null) }
+    var gemini by remember { mutableStateOf<com.example.english.voice.LiveStart.Ready?>(null) }
+    var offlineWhy by remember { mutableStateOf<String?>(null) }
     var micAllowed by remember { mutableStateOf(hasMic(context)) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it; if (!it) mode = CallMode.Practice }
     LaunchedEffect(micAllowed) {
@@ -1084,6 +1088,17 @@ private fun CallRoute(
             words = WordBank.today().map { it.word }, studyId = study?.id?.takeUnless { it.startsWith("demo") },
             scenario = scenario, interviewRole = interview?.first, interviewJd = interview?.second
         )
+        // 1) Gemini Live: natural voice, needs only the Gemini key on the server.
+        when (val g = com.example.english.voice.LiveCallClient.start(accessToken(), req)) {
+            is com.example.english.voice.LiveStart.Ready -> { gemini = g; mode = CallMode.Gemini; return@LaunchedEffect }
+            com.example.english.voice.LiveStart.NoMinutes -> { onNoMinutes(); return@LaunchedEffect }
+            is com.example.english.voice.LiveStart.Unavailable -> offlineWhy = when (g.reason) {
+                "login" -> "Log in to talk to the AI tutor."
+                "offline" -> "No internet right now."
+                else -> null
+            }
+        }
+        // 2) The LiveKit tutor (only if its agent is hosted), 3) basic practice on the phone.
         when (val r = TutorTokenClient.start(accessToken(), req)) {
             is TutorStart.Ready -> { ready = r; mode = CallMode.Live }
             TutorStart.NoMinutes -> onNoMinutes()
@@ -1096,8 +1111,11 @@ private fun CallRoute(
             listOf(Turn(true, "Connecting to ${learner.tutor.tutorName}…")), "", null, null, true,
             {}, {}, {}, {}, { onEnd(CallSummary(0, 0, 0, 0, emptyMap(), emptyList(), emptyList(), 0)) }
         )
+        CallMode.Gemini -> GeminiCallRoute(learner, prefs, gemini!!, accessToken, onEnd, study, scenario, interview, onScore,
+            onFailed = { why -> offlineWhy = why; mode = CallMode.Practice })
         CallMode.Live -> LiveCallRoute(learner, prefs, ready!!, onEnd, study, scenario, interview, onScore)
-        CallMode.Practice -> ScriptedCallRoute(learner, prefs, onEnd, study = study, scenario = scenario, interview = interview, onScore = onScore)
+        CallMode.Practice -> ScriptedCallRoute(learner, prefs, onEnd, label = OFFLINE_LABEL, study = study, scenario = scenario, interview = interview,
+            onScore = onScore, offlineWhy = offlineWhy)
     }
 }
 
@@ -1176,7 +1194,7 @@ private fun LiveCallRoute(
     DisposableEffect(Unit) { onDispose { if (!finished) session.end() } }
 
     if (failed || noTutor) {
-        ScriptedCallRoute(learner, prefs, onEnd, "Tutor not available · practice on this phone", study, scenario, interview, onScore); return
+        ScriptedCallRoute(learner, prefs, onEnd, OFFLINE_LABEL, study, scenario, interview, onScore); return
     }
     val q = questionNumber?.let { n -> study?.talk?.getOrNull(n - 1) }
 
@@ -1195,6 +1213,100 @@ private fun LiveCallRoute(
     )
 }
 
+/** The AI tutor over Gemini Live: natural voice, real replies, help in the learner's language. */
+@Composable
+private fun GeminiCallRoute(
+    learner: LearnerSnapshot, prefs: LearnerPrefs, ready: com.example.english.voice.LiveStart.Ready, accessToken: () -> String?,
+    onEnd: (CallSummary) -> Unit, study: Study?, scenario: Scenario?, interview: Pair<String, String>?, onScore: (InterviewScore) -> Unit,
+    onFailed: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val feedback = LocalEnFeedback.current
+    val scope = rememberCoroutineScope()
+    val session = remember { com.example.english.voice.GeminiLiveSession(context, scope) }
+    val orb by session.orb.collectAsState()
+    val loud by session.loudness.collectAsState()
+    val turns by session.turns.collectAsState()
+    val live by session.liveCaption.collectAsState()
+    val correction by session.correction.collectAsState()
+    val ended by session.ended.collectAsState()
+    val joined by session.agentJoined.collectAsState()
+    val problem by session.problem.collectAsState()
+    val questionNumber by session.questionNumber.collectAsState()
+    var seconds by remember { mutableIntStateOf(ready.seconds) }
+    var muted by remember { mutableStateOf(false) }
+    var captions by remember { mutableStateOf(true) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    var handsFree by remember { mutableStateOf(false) }
+    var startedAt by remember { mutableStateOf(System.currentTimeMillis()) }
+    var finished by remember { mutableStateOf(false) }
+    DisposableEffect(handsFree) { view.keepScreenOn = !handsFree; onDispose { view.keepScreenOn = false } }
+    LaunchedEffect(joined) { if (joined) TutorCallService.start(context, learner.tutor.tutorName) }
+    DisposableEffect(Unit) { onDispose { TutorCallService.stop(context); if (!finished) session.end() } }
+
+    fun finish() {
+        if (finished) return
+        finished = true
+        val transcript = session.transcript()
+        session.end()
+        feedback.play(Moment.CallEnd, view)
+        val spent = if (joined) ((System.currentTimeMillis() - startedAt) / 1000).toInt() else 0
+        prefs.freeSecondsUsedToday = prefs.freeSecondsUsedToday + spent
+        val said = transcript.filter { !it.fromTutor }.map { it.text }
+        val words = said.sumOf { it.split(" ").count { w -> w.isNotBlank() } }
+        val est = SpeakingScorer.estimate(said, (spent / 2).coerceAtLeast(1))
+        prefs.addSpokenSeconds(spent)
+        if (spent > 30) prefs.markDoneToday("call")
+        if (said.isNotEmpty()) prefs.saveScores(linkedMapOf("Fluency" to est.fluency, "Grammar" to est.grammar, "Words" to est.words, "Clarity" to est.clarity))
+        val xp = 10 + words / 2
+        prefs.xp = prefs.xp + xp
+        prefs.lastDay = System.currentTimeMillis() / 86_400_000L
+        if (spent > 30) prefs.streak = prefs.streak + 1
+        val corrections = session.corrections.toList()
+        val score = session.score.value
+        scope.launch { LiveCallClient.end(accessToken(), ready.callId, spent, transcript, corrections, score) }
+        if (interview != null) { onScore(score ?: Interview.estimate(said, corrections.size)); return }
+        onEnd(CallSummary(spent / 60, spent % 60, words, 0,
+            linkedMapOf("Fluency" to est.fluency, "Grammar" to est.grammar, "Words" to est.words, "Clarity" to est.clarity),
+            corrections, emptyList(), xp))
+    }
+
+    LaunchedEffect(Unit) { session.connect(ready.token, ready.setup) }
+    // If Gemini doesn't answer in 12 seconds, say so and fall back to basic practice (never a silent fake).
+    LaunchedEffect(Unit) {
+        delay(12_000)
+        if (!session.agentJoined.value && !finished) { finished = true; session.end(); onFailed("The AI tutor didn't answer.") }
+    }
+    LaunchedEffect(joined) {
+        if (!joined) return@LaunchedEffect
+        feedback.play(Moment.CallConnect, view)
+        startedAt = System.currentTimeMillis()
+        while (seconds > 0) { delay(1000); seconds-- }
+        finish()
+    }
+    LaunchedEffect(correction) { if (correction != null) { feedback.play(Moment.Pop, view); delay(9000); session.dismissCorrection() } }
+    LaunchedEffect(ended) {
+        if (!ended || finished) return@LaunchedEffect
+        if (!joined) { finished = true; onFailed(problem ?: "The AI tutor couldn't connect.") } else finish()
+    }
+
+    val q = questionNumber?.let { n -> study?.talk?.getOrNull(n - 1) }
+    CallScreen(
+        tutor = learner.tutor, language = learner.language, secondsLeft = seconds, orb = if (muted) OrbState.Idle else orb, loudness = loud,
+        lastTurns = turns, liveCaption = live, correction = correction, hint = hint, captionsOn = captions,
+        onMic = { muted = !muted; scope.launch { session.setMicMuted(muted) } },
+        onHint = { hint = when (learner.goal) { Goal.Interview -> "I am a hard-working person. For example…"; else -> "I usually… / Last week I…" } },
+        onHelp = { hint = learner.language.stuckHint },
+        onToggleCaptions = { captions = !captions },
+        onEnd = { finish() },
+        modeLabel = when { muted -> "Mic paused"; !joined -> "Connecting to ${learner.tutor.tutorName}…"; else -> null },
+        topicTitle = study?.title ?: scenario?.let { "${it.emoji} ${it.title}" } ?: interview?.let { "Interview · ${it.first}" }, question = q,
+        questionLabel = if (q != null) "Question $questionNumber of ${study?.talk?.size}" else null,
+        handsFree = handsFree, onHandsFree = { handsFree = !handsFree }
+    )
+}
+
 /** On-phone practice call (no internet or tutor not switched on): Android voice + speech recognition, scripted topics. */
 @Composable
 private fun ScriptedCallRoute(
@@ -1203,7 +1315,8 @@ private fun ScriptedCallRoute(
     study: Study? = null,
     scenario: Scenario? = null,
     interview: Pair<String, String>? = null,
-    onScore: (InterviewScore) -> Unit = {}
+    onScore: (InterviewScore) -> Unit = {},
+    offlineWhy: String? = null
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -1228,7 +1341,8 @@ private fun ScriptedCallRoute(
     val turns = remember { mutableStateListOf<Turn>() }
     val found = remember { mutableStateListOf<Correction>() }
     var correction by remember { mutableStateOf<Correction?>(null) }
-    var hint by remember { mutableStateOf<String?>(null) }
+    // Say plainly that this is not the AI tutor, so nobody mistakes the phone's voice for it.
+    var hint by remember { mutableStateOf<String?>((offlineWhy?.let { "$it " } ?: "") + "The AI tutor is offline, so this is basic practice with your phone's voice. Speak after it asks; it listens by itself.") }
     var captions by remember { mutableStateOf(true) }
     var seconds by remember { mutableIntStateOf(learner.freeCallSecondsLeft.coerceAtLeast(60)) }
     var micAllowed by remember { mutableStateOf(hasMic(context)) }
@@ -1260,9 +1374,11 @@ private fun ScriptedCallRoute(
         )
     }
 
+    var listenNext: () -> Unit = {}
     fun tutorSays(text: String) {
         turns += Turn(true, text); orb = OrbState.Speaking
-        voice.say(text) { orb = OrbState.Idle }
+        // Hands-free: listen as soon as the phone's voice finishes, so the learner never has to tap.
+        voice.say(text) { orb = OrbState.Idle; if (!ended && micAllowed) scope.launch { delay(250); listenNext() } }
     }
 
     LaunchedEffect(Unit) {
@@ -1281,11 +1397,25 @@ private fun ScriptedCallRoute(
         onMic = {
             if (!micAllowed) { askMic.launch(Manifest.permission.RECORD_AUDIO); return@CallScreen }
             if (orb == OrbState.Listening) { ears.stop(); return@CallScreen }
-            voice.stop(); correction = null; hint = null
+            listenNext()
+        },
+        onHint = { hint = when (learner.goal) { Goal.Interview -> "I am a hard-working person. For example…"; else -> "I usually… / Last week I…" } },
+        onHelp = { hint = learner.language.stuckHint },
+        onToggleCaptions = { captions = !captions },
+        onEnd = { finish() },
+        modeLabel = label,
+        topicTitle = study?.title ?: scenario?.let { "${it.emoji} ${it.title}" } ?: interview?.let { "Interview · ${it.first}" },
+        question = study?.talk?.getOrNull(topic),
+        questionLabel = study?.let { "Question ${topic + 1} of ${it.talk.size}" } ?: interview?.let { "Question ${topic + 1} of ${topics.size}" }
+    )
+    SideEffect {
+        listenNext = listen@{
+            if (ended || !micAllowed || orb == OrbState.Listening) return@listen
+            voice.stop(); correction = null
             orb = OrbState.Listening
             ears.listen(onLevel = { loud = it }, onPartial = { live = it }, onFinal = { said ->
                 loud = 0f; live = ""
-                if (said.isBlank()) { orb = OrbState.Idle; hint = "I think… / In my opinion…"; return@listen }
+                if (said.isBlank()) { orb = OrbState.Idle; hint = "I didn't hear you. Tap the mic and try: I think… / In my opinion…"; return@listen }
                 turns += Turn(false, said)
                 orb = OrbState.Thinking
                 val c = CommonMistakes.find(said).firstOrNull()
@@ -1301,17 +1431,11 @@ private fun ScriptedCallRoute(
                     tutorSays("$praise ${topics[topic]}".trim())
                 }
             })
-        },
-        onHint = { hint = when (learner.goal) { Goal.Interview -> "I am a hard-working person. For example…"; else -> "I usually… / Last week I…" } },
-        onHelp = { hint = learner.language.stuckHint },
-        onToggleCaptions = { captions = !captions },
-        onEnd = { finish() },
-        modeLabel = label,
-        topicTitle = study?.title ?: scenario?.let { "${it.emoji} ${it.title}" } ?: interview?.let { "Interview · ${it.first}" },
-        question = study?.talk?.getOrNull(topic),
-        questionLabel = study?.let { "Question ${topic + 1} of ${it.talk.size}" } ?: interview?.let { "Question ${topic + 1} of ${topics.size}" }
-    )
+        }
+    }
 }
+
+private const val OFFLINE_LABEL = "AI tutor offline · basic practice on this phone"
 
 /** Next-day lesson: the learner says each saved mistake the better way; right answers count on the server. */
 @Composable

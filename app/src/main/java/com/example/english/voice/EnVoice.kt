@@ -58,13 +58,12 @@ class TutorVoice(context: Context, private val female: Boolean) {
     }
 
     private fun pickVoice() {
-        val voices = runCatching { tts.voices }.getOrNull().orEmpty()
-            .filter { it.locale.language == "en" && !it.isNetworkConnectionRequired }
+        // Best-sounding English voice first: Indian English, highest quality, then the requested gender.
+        val voices = runCatching { tts.voices }.getOrNull().orEmpty().filter { it.locale.language == "en" && !it.isNetworkConnectionRequired }
         val preferred = voices.filter { it.locale.country == "IN" }.ifEmpty { voices }
-        val wanted = preferred.firstOrNull { v ->
-            val n = v.name.lowercase()
-            if (female) n.contains("female") || n.contains("#female") else n.contains("male") && !n.contains("female")
-        } ?: preferred.firstOrNull()
+        fun gender(n: String) = if (female) n.contains("female") || n.contains("-iol-") || n.contains("-ahp-") else n.contains("male") && !n.contains("female")
+        val wanted = preferred.sortedWith(compareByDescending<android.speech.tts.Voice> { gender(it.name.lowercase()) }.thenByDescending { it.quality })
+            .firstOrNull()
         wanted?.let { tts.voice = it }
     }
 

@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- English app: speaking practice (only while the learner taps the mic) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Fluento AI call: speakerphone and echo cancelling during the live call -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Hands-free tutor calls: keep the call going with the screen off (TutorCallService). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
