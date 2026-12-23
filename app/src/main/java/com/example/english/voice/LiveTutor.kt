@@ -92,6 +92,9 @@ class LiveTutorSession(context: Context, private val scope: CoroutineScope) {
     val correction: StateFlow<Correction?> = _correction
     private val _ended = MutableStateFlow(false)
     val ended: StateFlow<Boolean> = _ended
+    /** True once the tutor agent is in the room. If it never comes, the app falls back to practice mode. */
+    private val _agentJoined = MutableStateFlow(false)
+    val agentJoined: StateFlow<Boolean> = _agentJoined
 
     val corrections = mutableListOf<Correction>()
     private val segments = LinkedHashMap<String, Turn>()   // segment id -> caption line, in order
@@ -141,6 +144,7 @@ class LiveTutorSession(context: Context, private val scope: CoroutineScope) {
             while (isActive) {
                 val agent = room.remoteParticipants.values.firstOrNull { it.kind == Participant.Kind.AGENT }
                     ?: room.remoteParticipants.values.firstOrNull()
+                if (agent != null) _agentJoined.value = true
                 val state = agent?.attributes?.get("lk.agent.state")
                 _orb.value = when (state) {
                     "speaking" -> OrbState.Speaking
@@ -167,8 +171,33 @@ class LiveTutorSession(context: Context, private val scope: CoroutineScope) {
 
     fun end() {
         pollJob?.cancel()
-        room.disconnect()
-        room.release()
+        runCatching { room.disconnect() }
+        runCatching { room.release() }
         _ended.value = true
+    }
+}
+
+/** The learner's open mistakes (said right fewer than 3 times), saved by the tutor after real calls. */
+data class NotebookEntry(val said: String, val better: String, val timesRight: Int)
+
+object MistakeNotebook {
+    private val http = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build()
+
+    /** Null when it can't be read (not logged in or offline); empty when there are no mistakes yet. */
+    suspend fun open(accessToken: String?): List<NotebookEntry>? = withContext(Dispatchers.IO) {
+        if (accessToken.isNullOrBlank()) return@withContext null
+        val request = Request.Builder()
+            .url("${SupabaseConfig.BASE_URL}/rest/v1/en_mistakes?select=said,better,times_right&times_right=lt.3&order=created_at.desc&limit=5")
+            .header("Authorization", "Bearer $accessToken").header("apikey", SupabaseConfig.DEFAULT_ANON_KEY).get().build()
+        runCatching {
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val a = org.json.JSONArray(r.body?.string().orEmpty())
+                (0 until a.length()).map { i ->
+                    val o = a.getJSONObject(i)
+                    NotebookEntry(o.optString("said"), o.optString("better"), o.optInt("times_right"))
+                }
+            }
+        }.getOrNull()
     }
 }

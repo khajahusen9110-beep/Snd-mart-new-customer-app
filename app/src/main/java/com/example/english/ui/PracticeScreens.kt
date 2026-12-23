@@ -58,7 +58,7 @@ import com.example.english.feedback.Moment
 import com.example.english.theme.En
 
 @Composable
-fun PracticeHubScreen(learner: LearnerSnapshot, onOpen: (String) -> Unit) {
+fun PracticeHubScreen(learner: LearnerSnapshot, notebook: List<com.example.english.voice.NotebookEntry>? = emptyList(), onOpen: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(En.Paper).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(14.dp))
         ScreenTitle("Practice", "Short drills, no limit. Speaking with AI uses minutes, these don't.")
@@ -76,7 +76,16 @@ fun PracticeHubScreen(learner: LearnerSnapshot, onOpen: (String) -> Unit) {
             style = MaterialTheme.typography.bodySmall, color = En.InkSoft
         )
         Spacer(Modifier.height(10.dp))
-        listOf("I am having → I have" to 2, "Yesterday I go → went" to 1, "My native is → I am from" to 0).forEach { (t, n) ->
+        if (notebook.isNullOrEmpty()) {
+            EnCard(Modifier.fillMaxWidth(), color = En.Sand, border = null) {
+                Text(
+                    if (notebook == null) "Log in and talk to ${learner.tutor.tutorName} to start your notebook."
+                    else "No mistakes saved yet. After each call with ${learner.tutor.tutorName}, they show up here.",
+                    style = MaterialTheme.typography.bodyMedium, color = En.InkSoft
+                )
+            }
+        }
+        notebook.orEmpty().map { "${it.said} → ${it.better}" to it.timesRight }.forEach { (t, n) ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(En.Card).border(1.dp, En.Line, RoundedCornerShape(16.dp)).padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -156,40 +165,58 @@ fun WordCardScreen(word: String, meaning: String, example: String, language: Hel
  * Pronunciation: each sound of the word gets a colour after you say it.
  * Green = clear, amber = almost, grey = not heard. No red, and the score is about being understood.
  */
+/** Say a hard word; the phone's speech recogniser tells us whether it heard the right word. */
 @Composable
-fun PronunciationScreen(word: String, parts: List<Pair<String, Int>>, tip: String, listening: Boolean, onMic: () -> Unit, onBack: () -> Unit) {
+fun PronunciationScreen(
+    item: com.example.english.data.PronunciationWords.Item, index: Int, total: Int,
+    listening: Boolean, heard: String?, clear: Boolean?,
+    onHear: () -> Unit, onMic: () -> Unit, onNext: () -> Unit, onBack: () -> Unit
+) {
     Column(Modifier.fillMaxSize().background(En.Paper).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TopProgress(2, 5, onBack = onBack)
+        TopProgress(index + 1, total, onBack = onBack)
         Spacer(Modifier.height(16.dp))
         Text("Say this word", style = MaterialTheme.typography.titleMedium, color = En.InkSoft)
         Spacer(Modifier.height(18.dp))
+        val partColor = when (clear) { true -> En.Leaf; false -> En.Amber; null -> En.Ink }
         Text(
             buildAnnotatedString {
-                parts.forEach { (s, q) ->
-                    withStyle(SpanStyle(color = when (q) { 2 -> En.Leaf; 1 -> En.Amber; 0 -> En.InkMuted; else -> En.Ink })) { append(s) }
+                item.parts.forEachIndexed { i, part ->
+                    withStyle(SpanStyle(color = partColor)) { append(part) }
+                    if (i < item.parts.lastIndex) withStyle(SpanStyle(color = En.Line)) { append("·") }
                 }
             },
             style = MaterialTheme.typography.displayLarge
         )
         Spacer(Modifier.height(6.dp))
-        Text("/ˈɒp.əˌtjuː.nə.ti/", style = MaterialTheme.typography.bodyLarge, color = En.InkSoft)
-        Spacer(Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Legend(En.Leaf, "Clear"); Legend(En.Amber, "Almost"); Legend(En.InkMuted, "Not heard")
+        Text(item.ipa, style = MaterialTheme.typography.bodyLarge, color = En.InkSoft)
+        Spacer(Modifier.height(12.dp))
+        EnButton("Hear it", style = EnButtonStyle.Ghost, icon = Icons.Rounded.VolumeUp, height = 44.dp, onClick = onHear)
+        Spacer(Modifier.height(16.dp))
+        if (heard != null) {
+            EnCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), color = if (clear == true) En.LeafSoft else En.MarigoldSoft, border = null) {
+                Column {
+                    Text(if (clear == true) "Clear!" else "Almost. Try once more.", style = MaterialTheme.typography.titleMedium, color = if (clear == true) En.Leaf else En.MarigoldDeep)
+                    Text(if (heard.isBlank()) "We didn't hear anything. Speak a little louder." else "We heard: “$heard”", style = MaterialTheme.typography.bodyLarge, color = En.Ink)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(22.dp))
-        EnCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), color = En.MarigoldSoft, border = null) {
+        EnCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), color = En.Card) {
             Column {
                 Text("Tip", style = MaterialTheme.typography.labelMedium, color = En.MarigoldDeep)
-                Text(tip, style = MaterialTheme.typography.bodyLarge, color = En.Ink)
+                Text(item.tip, style = MaterialTheme.typography.bodyLarge, color = En.Ink)
             }
         }
         Spacer(Modifier.weight(1f))
-        Box(Modifier.size(140.dp).clip(CircleShape).background(En.IndigoNight), contentAlignment = Alignment.Center) {
-            VoiceOrb(if (listening) com.example.english.voice.OrbState.Listening else com.example.english.voice.OrbState.Idle, if (listening) 0.5f else 0f, size = 140.dp)
+        Box(Modifier.size(120.dp).clip(CircleShape).background(En.IndigoNight), contentAlignment = Alignment.Center) {
+            VoiceOrb(if (listening) com.example.english.voice.OrbState.Listening else com.example.english.voice.OrbState.Idle, if (listening) 0.5f else 0f, size = 120.dp)
         }
         Spacer(Modifier.height(10.dp))
-        MicButtonLight(listening, onMic)
+        if (clear == true) {
+            EnButton(if (index + 1 >= total) "Finish" else "Next word", Modifier.padding(horizontal = 40.dp).fillMaxWidth(), style = EnButtonStyle.Reward, moment = Moment.Correct, onClick = onNext)
+        } else {
+            MicButtonLight(listening, onMic)
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

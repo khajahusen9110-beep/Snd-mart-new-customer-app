@@ -130,8 +130,8 @@ fun HomeScreen(
             EnCard(Modifier.fillMaxWidth(), color = En.MarigoldSoft, border = null, onClick = onPlans) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("More talking time", style = MaterialTheme.typography.titleMedium, color = En.Ink)
-                        Text("90 AI minutes a month for ₹199. Cancel in 2 taps.", style = MaterialTheme.typography.bodySmall, color = En.InkSoft)
+                        Text("3 free minutes every day", style = MaterialTheme.typography.titleMedium, color = En.Ink)
+                        Text("Bigger plans with more talking time are coming soon.", style = MaterialTheme.typography.bodySmall, color = En.InkSoft)
                     }
                     Pill("See plans", color = En.Marigold, textColor = En.Ink)
                 }
@@ -192,10 +192,10 @@ private fun TodayPlan(learner: LearnerSnapshot) {
             Column(Modifier.weight(1f)) {
                 Text("Today's plan", style = MaterialTheme.typography.titleLarge, color = En.Ink)
                 Spacer(Modifier.height(6.dp))
-                PlanRow("New words", "3 min", true)
-                PlanRow("AI call", "3 min", true)
-                PlanRow("Grammar: \"have\" vs \"having\"", "2 min", false)
-                PlanRow("Fix yesterday's mistakes", "2 min", false)
+                PlanRow("New words", "3 min", "words" in learner.todayDone)
+                PlanRow("Call ${learner.tutor.tutorName}", "3 min", "call" in learner.todayDone)
+                PlanRow("Grammar: \"have\" vs \"having\"", "2 min", "grammar" in learner.todayDone)
+                PlanRow("Say it clearly", "2 min", "pronunciation" in learner.todayDone)
             }
         }
     }

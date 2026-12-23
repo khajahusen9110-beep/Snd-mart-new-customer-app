@@ -12,7 +12,6 @@ import com.example.english.theme.EnTheme
 import com.example.english.ui.CallScreen
 import com.example.english.ui.CallSummary
 import com.example.english.ui.CallSummaryScreen
-import com.example.english.ui.DemoRooms
 import com.example.english.ui.EnBottomBar
 import com.example.english.ui.GoalScreen
 import com.example.english.ui.GrammarScreen
@@ -111,7 +110,9 @@ class EnglishScreenshotTest {
 
     @Test fun s12_practice() = shot("12_practice") {
         androidx.compose.foundation.layout.Column {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) { PracticeHubScreen(learner) {} }
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                PracticeHubScreen(learner, listOf(com.example.english.voice.NotebookEntry("I am having two brothers.", "I have two brothers.", 2), com.example.english.voice.NotebookEntry("Yesterday I go", "Yesterday I went", 1))) {}
+            }
             EnBottomBar(Tab.Practice) {}
         }
     }
@@ -127,7 +128,7 @@ class EnglishScreenshotTest {
     }
 
     @Test fun s15_pronunciation() = shot("15_pronunciation") {
-        PronunciationScreen("opportunity", listOf("op" to 2, "por" to 2, "tu" to 1, "ni" to 2, "ty" to 0), "Say the last part softly: “tee”, not “tie”.", false, {}, {})
+        PronunciationScreen(com.example.english.data.PronunciationWords.all[0], 0, 5, false, "opportunity", true, {}, {}, {}, {})
     }
 
     @Test fun s16_grammar() = shot("16_grammar_kannada") {
@@ -141,7 +142,7 @@ class EnglishScreenshotTest {
 
     @Test fun s18_people() = shot("18_people") {
         androidx.compose.foundation.layout.Column {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) { PeopleScreen(learner, DemoRooms.list, {}, {}) }
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) { PeopleScreen(learner) {} }
             EnBottomBar(Tab.People) {}
         }
     }
@@ -155,10 +156,29 @@ class EnglishScreenshotTest {
 
     @Test fun s20_journey() = shot("20_journey") { JourneyScreen(learner.copy(level = Levels.all[1])) {} }
 
-    @Test fun s21_plans() = shot("21_plans") { PlansScreen("plus", {}, {}, {}) }
+    @Test fun s21_plans() = shot("21_plans") { PlansScreen {} }
 
     @Test fun s22_profile() = shot("22_profile_settings") {
-        ProfileScreen(learner, true, true, false, {}, {}, {}, {}, {}, {}, {}, {})
+        ProfileScreen(learner, true, true, false, {}, {}, {}, {}, {}, {}, version = "2.0")
+    }
+
+    @Test fun s24_pronunciation_try() = shot("24_pronunciation_try_again") {
+        PronunciationScreen(com.example.english.data.PronunciationWords.all[1], 1, 5, false, "vegetable table", false, {}, {}, {}, {})
+    }
+
+    @Test fun s25_words_hindi() = shot("25_word_card_hindi") {
+        val w = com.example.english.data.WordBank.all[0]
+        val hi = Languages.byCode("hi-IN")
+        WordCardScreen(w.word, w.meanings[hi.code]!!, w.example, hi, true, 0, 3, {}, {}, {}, {})
+    }
+
+    @Test fun s26_progress_new() = shot("26_progress_first_day") {
+        androidx.compose.foundation.layout.Column {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                ProgressScreen(learner.copy(weekMinutes = List(7) { 0 }, scores = emptyMap(), streakDays = 0, xp = 0)) {}
+            }
+            EnBottomBar(Tab.Progress) {}
+        }
     }
 
     @Test fun s23_home_tamil() = shot("23_home_tamil") {

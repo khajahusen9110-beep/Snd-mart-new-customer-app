@@ -135,7 +135,8 @@ data class LearnerSnapshot(
     val weekMinutes: List<Int>,  // Mon..Sun
     val scores: Map<String, Int>,
     val tutor: TutorVoiceChoice,
-    val goal: Goal
+    val goal: Goal,
+    val todayDone: Set<String> = emptySet()   // "words", "call", "grammar", "pronunciation"
 )
 
 object Demo {
@@ -152,7 +153,8 @@ object Demo {
         weekMinutes = listOf(8, 12, 10, 0, 14, 9, 6),
         scores = linkedMapOf("Fluency" to 58, "Grammar" to 64, "Words" to 52, "Clarity" to 71),
         tutor = TutorVoiceChoice.Female,
-        goal = Goal.Interview
+        goal = Goal.Interview,
+        todayDone = setOf("words", "call")
     )
 
     val corrections = listOf(
@@ -165,5 +167,50 @@ object Demo {
         Triple("Confident", "ಆತ್ಮವಿಶ್ವಾಸ", "I feel confident when I practise every day."),
         Triple("Opportunity", "ಅವಕಾಶ", "This job is a good opportunity for me."),
         Triple("Experience", "ಅನುಭವ", "I have two years of experience in sales.")
+    )
+}
+
+/**
+ * Everyday words with their meaning in each help language. Three a day, in order.
+ * Meanings still need a native speaker's check before launch (noted in the research doc).
+ */
+object WordBank {
+    data class Word(val word: String, val example: String, val meanings: Map<String, String>)
+
+    private fun m(hi: String, kn: String, te: String, ta: String, ml: String, mr: String, bn: String, gu: String, pa: String, od: String) =
+        mapOf("hi-IN" to hi, "kn-IN" to kn, "te-IN" to te, "ta-IN" to ta, "ml-IN" to ml, "mr-IN" to mr, "bn-IN" to bn, "gu-IN" to gu, "pa-IN" to pa, "od-IN" to od)
+
+    val all = listOf(
+        Word("Confident", "I feel confident when I practise every day.", m("आत्मविश्वासी", "ಆತ್ಮವಿಶ್ವಾಸ", "ఆత్మవిశ్వాసం", "தன்னம்பிக்கை", "ആത്മവിശ്വാസം", "आत्मविश्वासू", "আত্মবিশ্বাসী", "આત્મવિશ્વાસુ", "ਆਤਮਵਿਸ਼ਵਾਸੀ", "ଆତ୍ମବିଶ୍ୱାସୀ")),
+        Word("Opportunity", "This job is a good opportunity for me.", m("अवसर", "ಅವಕಾಶ", "అవకాశం", "வாய்ப்பு", "അവസരം", "संधी", "সুযোগ", "તક", "ਮੌਕਾ", "ସୁଯୋଗ")),
+        Word("Experience", "I have two years of experience in sales.", m("अनुभव", "ಅನುಭವ", "అనుభవం", "அனுபவம்", "അനുഭവം", "अनुभव", "অভিজ্ঞতা", "અનુભવ", "ਤਜਰਬਾ", "ଅଭିଜ୍ଞତା")),
+        Word("Improve", "I want to improve my English.", m("सुधारना", "ಸುಧಾರಿಸು", "మెరుగుపరచు", "மேம்படுத்து", "മെച്ചപ്പെടുത്തുക", "सुधारणे", "উন্নতি করা", "સુધારવું", "ਸੁਧਾਰਨਾ", "ଉନ୍ନତି କରିବା")),
+        Word("Practice", "A little practice every day helps a lot.", m("अभ्यास", "ಅಭ್ಯಾಸ", "అభ్యాసం", "பயிற்சி", "പരിശീലനം", "सराव", "অনুশীলন", "અભ્યાસ", "ਅਭਿਆਸ", "ଅଭ୍ୟାସ")),
+        Word("Mistake", "It's okay to make a mistake.", m("गलती", "ತಪ್ಪು", "తప్పు", "தவறு", "തെറ്റ്", "चूक", "ভুল", "ભૂલ", "ਗਲਤੀ", "ଭୁଲ")),
+        Word("Explain", "Can you explain it again, please?", m("समझाना", "ವಿವರಿಸು", "వివరించు", "விளக்கு", "വിശദീകരിക്കുക", "समजावणे", "ব্যাখ্যা করা", "સમજાવવું", "ਸਮਝਾਉਣਾ", "ବୁଝାଇବା")),
+        Word("Comfortable", "I am comfortable speaking with my friends.", m("सहज", "ಆರಾಮದಾಯಕ", "సౌకర్యంగా", "வசதியான", "സുഖപ്രദമായ", "सहज", "স্বচ্ছন্দ", "આરામદાયક", "ਸਹਿਜ", "ସହଜ")),
+        Word("Prepare", "I prepare for my interview every evening.", m("तैयारी करना", "ತಯಾರಿ ಮಾಡು", "సిద్ధం చేయు", "தயார் செய்", "തയ്യാറെടുക്കുക", "तयारी करणे", "প্রস্তুতি নেওয়া", "તૈયારી કરવી", "ਤਿਆਰੀ ਕਰਨਾ", "ପ୍ରସ୍ତୁତ ହେବା")),
+        Word("Decide", "I need to decide by Friday.", m("फ़ैसला करना", "ನಿರ್ಧರಿಸು", "నిర్ణయించు", "முடிவு செய்", "തീരുമാനിക്കുക", "ठरवणे", "সিদ্ধান্ত নেওয়া", "નક્કી કરવું", "ਫੈਸਲਾ ਕਰਨਾ", "ନିଷ୍ପତ୍ତି ନେବା")),
+        Word("Achieve", "You can achieve your goal step by step.", m("हासिल करना", "ಸಾಧಿಸು", "సాధించు", "அடை", "നേടുക", "साध्य करणे", "অর্জন করা", "પ્રાપ્ત કરવું", "ਹਾਸਲ ਕਰਨਾ", "ହାସଲ କରିବା")),
+        Word("Patient", "My tutor is very patient with me.", m("धैर्यवान", "ತಾಳ್ಮೆಯುಳ್ಳ", "ఓపికగల", "பொறுமையான", "ക്ഷമയുള്ള", "संयमी", "ধৈর্যশীল", "ધીરજવાળું", "ਸਬਰ ਵਾਲਾ", "ଧୈର୍ଯ୍ୟଶୀଳ"))
+    )
+
+    /** Today's three words; the set moves on every day. */
+    fun today(dayNumber: Long = System.currentTimeMillis() / 86_400_000L): List<Word> {
+        val start = ((dayNumber % (all.size / 3)) * 3).toInt()
+        return all.subList(start, start + 3)
+    }
+}
+
+/** Words that many Indian speakers find hard to say; checked with the phone's speech recogniser. */
+object PronunciationWords {
+    data class Item(val word: String, val ipa: String, val parts: List<String>, val tip: String)
+
+    val all = listOf(
+        Item("opportunity", "/ˌɒp.əˈtjuː.nə.ti/", listOf("op", "por", "tu", "ni", "ty"), "Push on \"TU\": op-por-TU-ni-ty."),
+        Item("vegetable", "/ˈvedʒ.tə.bəl/", listOf("veg", "ta", "ble"), "Say 3 parts: VEJ-tuh-bul, not ve-ge-ta-ble."),
+        Item("comfortable", "/ˈkʌmf.tə.bəl/", listOf("comf", "ta", "ble"), "Say 3 parts: KUMF-tuh-bul."),
+        Item("development", "/dɪˈvel.əp.mənt/", listOf("de", "vel", "op", "ment"), "Push on \"VEL\": de-VEL-op-ment."),
+        Item("temperature", "/ˈtem.prə.tʃə/", listOf("tem", "pra", "ture"), "Say TEM-pruh-chur, 3 parts.")
     )
 }

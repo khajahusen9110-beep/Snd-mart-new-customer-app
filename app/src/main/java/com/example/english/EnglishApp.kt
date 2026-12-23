@@ -52,7 +52,6 @@ import com.example.english.theme.EnTheme
 import com.example.english.ui.CallScreen
 import com.example.english.ui.CallSummary
 import com.example.english.ui.CallSummaryScreen
-import com.example.english.ui.DemoRooms
 import com.example.english.ui.EnBottomBar
 import com.example.english.ui.GoalScreen
 import com.example.english.ui.GrammarScreen
@@ -83,6 +82,19 @@ import com.example.english.voice.SpeechListener
 import com.example.english.voice.Turn
 import com.example.english.voice.TutorVoice
 import com.example.ui.screens.AuthScreen
+import com.example.BuildConfig
+import com.example.SndmartApp
+import com.example.service.PushTokenManager
+import com.example.util.SupportConstants
+import com.example.english.data.PronunciationWords
+import com.example.english.data.WordBank
+import com.example.english.theme.En
+import com.example.english.voice.MistakeNotebook
+import com.example.english.voice.NotebookEntry
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -112,6 +124,37 @@ class LearnerPrefs(context: Context) {
     var calmMotion: Boolean get() = p.getBoolean("calm_motion", false); set(v) { p.edit().putBoolean("calm_motion", v).apply() }
     var lastDay: Long get() = p.getLong("last_day", 0L); set(v) { p.edit().putLong("last_day", v).apply() }
     var freeSecondsUsedToday: Int get() = p.getInt("free_used", 0); set(v) { p.edit().putInt("free_used", v).apply() }
+
+    private fun today() = System.currentTimeMillis() / 86_400_000L
+
+    /** Adds speaking time to today (kept per day for the week chart). */
+    fun addSpokenSeconds(seconds: Int) {
+        val k = "spoken_${today()}"
+        p.edit().putInt(k, p.getInt(k, 0) + seconds.coerceAtLeast(0)).apply()
+    }
+
+    /** Minutes spoken on each day of this week, Monday first. */
+    fun weekMinutes(): List<Int> {
+        val cal = java.util.Calendar.getInstance()
+        val dow = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7   // Monday = 0
+        val monday = today() - dow
+        return (0 until 7).map { i -> p.getInt("spoken_${monday + i}", 0) / 60 }
+    }
+
+    fun markDoneToday(what: String) {
+        val k = "done_${today()}"
+        p.edit().putStringSet(k, (p.getStringSet(k, emptySet()).orEmpty() + what).toSet()).apply()
+    }
+
+    fun doneToday(): Set<String> = p.getStringSet("done_${today()}", emptySet()).orEmpty().toSet()
+
+    fun saveScores(scores: Map<String, Int>) {
+        p.edit().putString("last_scores", scores.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+    }
+
+    fun lastScores(): Map<String, Int> = p.getString("last_scores", null).orEmpty().split(";")
+        .mapNotNull { it.split("=").takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { v -> kv[0] to v } } }
+        .toMap(LinkedHashMap())
 }
 
 private object R2 { // routes
@@ -162,6 +205,9 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
         goal = goal ?: Goal.Daily,
         todayMinutesGoal = minutes,
         todayMinutesDone = (prefs.freeSecondsUsedToday / 60).coerceAtMost(minutes),
+        weekMinutes = prefs.weekMinutes(),
+        todayDone = prefs.doneToday(),
+        scores = prefs.lastScores(),
         freeCallSecondsLeft = (180 - prefs.freeSecondsUsedToday).coerceAtLeast(0)
     )
 
@@ -224,7 +270,7 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
                         brandName = EnglishAppSwitch.NAME
                     )
                 }
-                composable(R2.Main) { MainTabs(nav, learner(), prefs) }
+                composable(R2.Main) { MainTabs(nav, learner(), prefs, accessToken = { sessionManager.getAccessToken() }) }
                 composable(R2.Call) {
                     CallRoute(
                         learner(), prefs, accessToken = { sessionManager.getAccessToken() },
@@ -236,42 +282,80 @@ fun EnglishApp(repository: SndmartRepository, sessionManager: UserSessionManager
                     val reveal = remember { Animatable(0f) }
                     val view = LocalView.current
                     LaunchedEffect(Unit) { feedback.play(Moment.Complete, view); reveal.animateTo(1f, tween(1600)) }
-                    val s = lastSummary ?: CallSummary(0, 0, 0, 0, Demo.learner.scores, emptyList(), emptyList(), 0)
+                    val s = lastSummary ?: CallSummary(0, 0, 0, 0, emptyMap(), emptyList(), emptyList(), 0)
                     CallSummaryScreen(s, language ?: Languages.all.first(), reveal.value, onPracticeMistakes = { nav.navigate(R2.Grammar) }, onDone = { nav.popBackStack(R2.Main, false) })
                 }
                 composable(R2.Journey) { JourneyScreen(learner()) { nav.popBackStack() } }
                 composable(R2.Words) {
+                    val words = remember { WordBank.today() }
                     var i by remember { mutableIntStateOf(0) }
                     var flipped by remember { mutableStateOf(false) }
-                    val w = Demo.words[i % Demo.words.size]
-                    WordCardScreen(w.first, w.second, w.third, language ?: Languages.all.first(), flipped, i % Demo.words.size, Demo.words.size,
-                        onFlip = { flipped = !flipped },
-                        onKnow = { if (i + 1 >= Demo.words.size) nav.popBackStack() else { i++; flipped = false } },
-                        onPractise = { if (i + 1 >= Demo.words.size) nav.popBackStack() else { i++; flipped = false } },
-                        onBack = { nav.popBackStack() })
+                    val l = language ?: Languages.all.first()
+                    val w = words[i]
+                    fun next() { if (i + 1 >= words.size) { prefs.markDoneToday("words"); nav.popBackStack() } else { i++; flipped = false } }
+                    WordCardScreen(w.word, w.meanings[l.code] ?: "", w.example, l, flipped, i, words.size,
+                        onFlip = { flipped = !flipped }, onKnow = { next() }, onPractise = { next() }, onBack = { nav.popBackStack() })
                 }
-                composable(R2.Pron) {
-                    var listening by remember { mutableStateOf(false) }
-                    PronunciationScreen("opportunity", listOf("op" to 2, "por" to 2, "tu" to 1, "ni" to 2, "ty" to 0),
-                        "Say the last part softly: “tee”, not “tie”.", listening, onMic = { listening = !listening }, onBack = { nav.popBackStack() })
-                }
+                composable(R2.Pron) { PronunciationRoute(tutor, onDone = { prefs.markDoneToday("pronunciation"); nav.popBackStack() }, onBack = { nav.popBackStack() }) }
                 composable(R2.Grammar) {
                     val l = language ?: Languages.all.first()
+                    LaunchedEffect(Unit) { prefs.markDoneToday("grammar") }
                     GrammarScreen("“I have” or “I am having”?", grammarExplain(l), l, Demo.corrections.take(2), onPractise = { nav.navigate(R2.Call) }, onBack = { nav.popBackStack() })
                 }
-                composable(R2.Plans) {
-                    var sel by remember { mutableStateOf("plus") }
-                    PlansScreen(sel, { sel = it.id }, { nav.popBackStack() }, { nav.popBackStack() })
-                }
+                composable(R2.Plans) { PlansScreen(onBack = { nav.popBackStack() }) }
                 composable(R2.Profile) {
+                    val scope = rememberCoroutineScope()
+                    val uri = LocalUriHandler.current
+                    val loggedIn by sessionManager.isLoggedIn.collectAsState()
+                    var confirmDelete by remember { mutableStateOf(false) }
+                    var deleting by remember { mutableStateOf(false) }
+                    var deleteError by remember { mutableStateOf<String?>(null) }
+                    fun signedOut() {
+                        PushTokenManager.forgetRegistration(SndmartApp.instance)
+                        sessionManager.logout()
+                        nav.navigate(R2.Welcome) { popUpTo(0) }
+                    }
                     ProfileScreen(
                         learner(), soundOn, hapticsOn, calmMotion,
                         onSound = { soundOn = it; feedback.soundOn = it },
                         onHaptics = { hapticsOn = it; feedback.hapticsOn = it },
                         onCalmMotion = { calmMotion = it; prefs.calmMotion = it },
                         onLanguage = { nav.navigate(R2.Language) }, onTutor = { nav.navigate(R2.Tutor) },
-                        onPartnerPrefs = {}, onReminder = {}, onBack = { nav.popBackStack() }
+                        onBack = { nav.popBackStack() },
+                        loggedIn = loggedIn,
+                        onPrivacy = { runCatching { uri.openUri(SupportConstants.PRIVACY_URL) } },
+                        onTerms = { runCatching { uri.openUri(SupportConstants.TERMS_URL) } },
+                        onSignIn = { nav.navigate(R2.SignIn) },
+                        onLogout = { scope.launch { runCatching { repository.signOut() }; signedOut() } },
+                        onDeleteAccount = { deleteError = null; confirmDelete = true },
+                        version = BuildConfig.VERSION_NAME
                     )
+                    if (confirmDelete) {
+                        AlertDialog(
+                            onDismissRequest = { if (!deleting) confirmDelete = false },
+                            title = { Text("Delete your account?") },
+                            text = {
+                                Text(
+                                    deleteError ?: "Your login, your progress and your saved mistakes and call records are removed. This can't be undone."
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(enabled = !deleting, onClick = {
+                                    deleting = true
+                                    scope.launch {
+                                        val r = repository.deleteMyAccount()
+                                        deleting = false
+                                        if (r.isSuccess) {
+                                            confirmDelete = false
+                                            context.getSharedPreferences("english_learner", Context.MODE_PRIVATE).edit().clear().apply()
+                                            signedOut()
+                                        } else deleteError = r.exceptionOrNull()?.message ?: "Couldn't delete right now. Please try again."
+                                    }
+                                }) { Text(if (deleting) "Deleting…" else "Delete", color = En.Coral) }
+                            },
+                            dismissButton = { TextButton(enabled = !deleting, onClick = { confirmDelete = false }) { Text("Keep my account") } }
+                        )
+                    }
                 }
             }
         }
@@ -289,8 +373,10 @@ fun grammarExplain(l: HelpLanguage): String = when (l.code) {
 }
 
 @Composable
-private fun MainTabs(nav: NavHostController, learner: LearnerSnapshot, prefs: LearnerPrefs) {
+private fun MainTabs(nav: NavHostController, learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken: () -> String?) {
     var tab by remember { mutableStateOf(Tab.Home) }
+    var notebook by remember { mutableStateOf<List<NotebookEntry>?>(emptyList()) }
+    LaunchedEffect(tab) { if (tab == Tab.Practice) notebook = MistakeNotebook.open(accessToken()) }
     BackHandler(enabled = tab != Tab.Home) { tab = Tab.Home }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -299,8 +385,8 @@ private fun MainTabs(nav: NavHostController, learner: LearnerSnapshot, prefs: Le
                     learner, onCall = { nav.navigate(R2.Call) }, onOpenJourney = { nav.navigate(R2.Journey) },
                     onOpenPractice = { k -> nav.navigate(practiceRoute(k)) }, onProfile = { nav.navigate(R2.Profile) }, onPlans = { nav.navigate(R2.Plans) }
                 )
-                Tab.Practice -> PracticeHubScreen(learner) { k -> nav.navigate(practiceRoute(k)) }
-                Tab.People -> PeopleScreen(learner, DemoRooms.list, onFindPartner = { nav.navigate(R2.Call) }, onRoom = {})
+                Tab.Practice -> PracticeHubScreen(learner, notebook) { k -> nav.navigate(practiceRoute(k)) }
+                Tab.People -> PeopleScreen(learner, onTalkToTutor = { nav.navigate(R2.Call) })
                 Tab.Progress -> ProgressScreen(learner) { nav.navigate(R2.Journey) }
             }
         }
@@ -369,7 +455,45 @@ private fun PlacementTestRoute(language: HelpLanguage, tutor: TutorVoiceChoice, 
     )
 }
 
+/** Five hard words, checked with the phone's speech recogniser (works offline on most phones). */
+@Composable
+private fun PronunciationRoute(tutor: TutorVoiceChoice, onDone: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val feedback = LocalEnFeedback.current
+    val voice = remember { TutorVoice(context, tutor == TutorVoiceChoice.Female) }
+    val ears = remember { SpeechListener(context) }
+    DisposableEffect(Unit) { onDispose { voice.shutdown(); ears.destroy() } }
+    var micAllowed by remember { mutableStateOf(hasMic(context)) }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it }
+    val items = PronunciationWords.all
+    var i by remember { mutableIntStateOf(0) }
+    var listening by remember { mutableStateOf(false) }
+    var heard by remember { mutableStateOf<String?>(null) }
+    var clear by remember { mutableStateOf<Boolean?>(null) }
+    val item = items[i]
+    PronunciationScreen(
+        item, i, items.size, listening, heard, clear,
+        onHear = { voice.say(item.word) {} },
+        onMic = {
+            if (!micAllowed) { askMic.launch(Manifest.permission.RECORD_AUDIO); return@PronunciationScreen }
+            if (listening) { ears.stop(); return@PronunciationScreen }
+            voice.stop(); listening = true; heard = null; clear = null
+            ears.listen(onLevel = {}, onPartial = {}, onFinal = { text ->
+                listening = false
+                heard = text
+                val ok = text.lowercase().split(Regex("[^a-z]+")).any { it == item.word }
+                clear = ok
+                feedback.play(if (ok) Moment.Correct else Moment.TryAgain, view)
+            })
+        },
+        onNext = { if (i + 1 >= items.size) onDone() else { i++; heard = null; clear = null } },
+        onBack = onBack
+    )
+}
+
 private enum class CallMode { Checking, Live, Practice }
+private const val TUTOR_JOIN_TIMEOUT_MS = 15_000L
 
 /**
  * Starts a real AI tutor call (LiveKit room + Sarvam voice agent) when the learner is logged in and the
@@ -398,7 +522,7 @@ private fun CallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, accessToken
         CallMode.Checking -> CallScreen(
             learner.tutor, learner.language, learner.freeCallSecondsLeft, OrbState.Thinking, 0f,
             listOf(Turn(true, "Connecting to ${learner.tutor.tutorName}…")), "", null, null, true,
-            {}, {}, {}, {}, { onEnd(CallSummary(0, 0, 0, 0, Demo.learner.scores, emptyList(), emptyList(), 0)) }
+            {}, {}, {}, {}, { onEnd(CallSummary(0, 0, 0, 0, emptyMap(), emptyList(), emptyList(), 0)) }
         )
         CallMode.Live -> LiveCallRoute(learner, prefs, ready!!, onEnd)
         CallMode.Practice -> ScriptedCallRoute(learner, prefs, onEnd)
@@ -423,8 +547,10 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
     var captions by remember { mutableStateOf(true) }
     var hint by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
-    val startedAt = remember { System.currentTimeMillis() }
+    var noTutor by remember { mutableStateOf(false) }
+    var startedAt by remember { mutableStateOf(System.currentTimeMillis()) }
     var finished by remember { mutableStateOf(false) }
+    val agentJoined by session.agentJoined.collectAsState()
 
     fun finish() {
         if (finished) return
@@ -436,6 +562,9 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
         val said = turns.filter { !it.fromTutor }.map { it.text }
         val words = said.sumOf { it.split(" ").count { w -> w.isNotBlank() } }
         val est = SpeakingScorer.estimate(said, (spent / 2).coerceAtLeast(1))
+        prefs.addSpokenSeconds(spent)
+        if (spent > 30) prefs.markDoneToday("call")
+        if (said.isNotEmpty()) prefs.saveScores(linkedMapOf("Fluency" to est.fluency, "Grammar" to est.grammar, "Words" to est.words, "Clarity" to est.clarity))
         val xp = 10 + words / 2
         prefs.xp = prefs.xp + xp
         prefs.lastDay = System.currentTimeMillis() / 86_400_000L
@@ -450,12 +579,21 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
             .onSuccess { feedback.play(Moment.CallConnect, view) }
             .onFailure { failed = true }
     }
-    LaunchedEffect(Unit) { while (seconds > 0) { delay(1000); seconds-- } }
+    // The tutor normally joins in 2-5 seconds. If it doesn't come, leave quietly and practise on the phone.
+    LaunchedEffect(Unit) {
+        delay(TUTOR_JOIN_TIMEOUT_MS)
+        if (!session.agentJoined.value && !finished) { finished = true; noTutor = true; session.end() }
+    }
+    LaunchedEffect(agentJoined) {
+        if (!agentJoined) return@LaunchedEffect
+        startedAt = System.currentTimeMillis()
+        while (seconds > 0) { delay(1000); seconds-- }
+    }
     LaunchedEffect(correction) { if (correction != null) { feedback.play(Moment.Pop, view); delay(9000); session.dismissCorrection() } }
     LaunchedEffect(ended) { if (ended && !finished) finish() }
     DisposableEffect(Unit) { onDispose { if (!finished) session.end() } }
 
-    if (failed) { ScriptedCallRoute(learner, prefs, onEnd); return }
+    if (failed || noTutor) { ScriptedCallRoute(learner, prefs, onEnd, "Tutor not available · practice on this phone"); return }
 
     CallScreen(
         tutor = learner.tutor, language = learner.language, secondsLeft = seconds, orb = if (muted) OrbState.Idle else orb, loudness = loud,
@@ -465,13 +603,16 @@ private fun LiveCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, ready: 
         onHelp = { hint = learner.language.stuckHint },
         onToggleCaptions = { captions = !captions },
         onEnd = { finish() },
-        modeLabel = if (muted) "Mic paused" else null
+        modeLabel = when { muted -> "Mic paused"; !agentJoined -> "Connecting to ${learner.tutor.tutorName}…"; else -> null }
     )
 }
 
 /** On-phone practice call (no internet or tutor not switched on): Android voice + speech recognition, scripted topics. */
 @Composable
-private fun ScriptedCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, onEnd: (CallSummary) -> Unit) {
+private fun ScriptedCallRoute(
+    learner: LearnerSnapshot, prefs: LearnerPrefs, onEnd: (CallSummary) -> Unit,
+    label: String = "Practice mode · on this phone"
+) {
     val context = LocalContext.current
     val view = LocalView.current
     val feedback = LocalEnFeedback.current
@@ -505,6 +646,9 @@ private fun ScriptedCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, onE
         prefs.freeSecondsUsedToday = prefs.freeSecondsUsedToday + spent
         val words = turns.filter { !it.fromTutor }.sumOf { it.text.split(" ").count { w -> w.isNotBlank() } }
         val est = SpeakingScorer.estimate(turns.filter { !it.fromTutor }.map { it.text }, spent / 2)
+        prefs.addSpokenSeconds(spent)
+        if (spent > 30) prefs.markDoneToday("call")
+        if (words > 0) prefs.saveScores(linkedMapOf("Fluency" to est.fluency, "Grammar" to est.grammar, "Words" to est.words, "Clarity" to est.clarity))
         val xp = 10 + words / 2
         prefs.xp = prefs.xp + xp
         prefs.lastDay = System.currentTimeMillis() / 86_400_000L
@@ -558,6 +702,6 @@ private fun ScriptedCallRoute(learner: LearnerSnapshot, prefs: LearnerPrefs, onE
         onHelp = { hint = learner.language.stuckHint },
         onToggleCaptions = { captions = !captions },
         onEnd = { finish() },
-        modeLabel = "Practice mode · on this phone"
+        modeLabel = label
     )
 }
