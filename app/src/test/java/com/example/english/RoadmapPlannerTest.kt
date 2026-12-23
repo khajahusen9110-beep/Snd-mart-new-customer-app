@@ -7,7 +7,13 @@ import com.example.english.data.RoadmapPlanner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// Robolectric so org.json is the real one (plain JVM tests get Android's empty stubs).
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class RoadmapPlannerTest {
     private val start = linkedMapOf("Fluency" to 40, "Grammar" to 45, "Words" to 35, "Clarity" to 52)
     private val r = RoadmapPlanner.create(Goal.Daily, start, 1, 10, 20_000)
