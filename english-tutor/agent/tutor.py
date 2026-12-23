@@ -210,9 +210,9 @@ class Db:
     def enabled(self) -> bool:
         return bool(self.url and self.key)
 
-    async def insert(self, table: str, rows: list[dict[str, Any]] | dict[str, Any]) -> None:
+    async def insert(self, table: str, rows: list[dict[str, Any]] | dict[str, Any]) -> bool:
         if not self.enabled or not rows:
-            return
+            return False
         async with httpx.AsyncClient(timeout=15) as c:
             r = await c.post(
                 f"{self.url}/rest/v1/{table}", json=rows,
@@ -221,6 +221,8 @@ class Db:
             )
             if r.status_code >= 300:
                 logger.warning("insert into %s failed: %s %s", table, r.status_code, r.text[:300])
+                return False
+            return True
 
     async def rpc(self, fn: str, args: dict[str, Any]) -> None:
         if not self.enabled:
@@ -439,8 +441,7 @@ async def entrypoint(ctx: JobContext) -> None:
         if not user_id:
             return
         summary = await summarize(transcript)
-        await db.insert("en_calls", {
-            "summary": summary,
+        call = {
             "user_id": user_id,
             "room": ctx.room.name,
             "started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
@@ -449,7 +450,10 @@ async def entrypoint(ctx: JobContext) -> None:
             "level": meta.get("level"),
             "transcript": transcript,
             "corrections": tutor.corrections,
-        })
+        }
+        # The summary column comes with the 2.1 migration; until it is applied, save the call without it.
+        if not await db.insert("en_calls", {**call, "summary": summary}):
+            await db.insert("en_calls", call)
         paid_used = int(time.time() - started) - int(meta.get("free_seconds", 0))
         if paid_used > 0:
             await db.rpc("en_use_paid_seconds", {"p_user": user_id, "p_seconds": paid_used})
