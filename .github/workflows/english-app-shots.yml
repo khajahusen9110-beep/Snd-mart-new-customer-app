@@ -1,0 +1,27 @@
+name: English app screenshots (temporary)
+on:
+  push:
+    branches: [ "screenshots/english-app" ]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: 'temurin', java-version: '21' }
+      - run: yes | $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager --licenses > /dev/null
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '9.3.1' }
+      - run: gradle :app:recordRoborazziDebug --tests 'com.example.english.EnglishScreenshotTest' --no-daemon -Dorg.gradle.jvmargs="-Xmx12g -XX:+UseParallelGC -Dfile.encoding=UTF-8" 2>&1 | tee build-log.txt
+      - name: Save pictures on this branch
+        if: always()
+        run: |
+          git config user.name "screenshot-bot"; git config user.email "screenshot-bot@users.noreply.github.com"
+          mkdir -p app/src/test/screenshots
+          grep -E "^e: |error:|FAILED|Exception|What went wrong" -A2 build-log.txt | head -120 > app/src/test/screenshots/english-errors.txt || true
+          git add -f app/src/test/screenshots/english/ app/src/test/screenshots/english-errors.txt || true
+          git commit -m "Recorded English app screenshots" || true
+          git push origin HEAD:screenshots/english-app
