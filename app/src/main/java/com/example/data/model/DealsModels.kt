@@ -7,9 +7,9 @@ import org.json.JSONObject
 // made through these links; the customer pays the store's own price. The server (aff_* functions) sends only deals
 // that a City Admin approved and that are still valid; the store link itself is built at the moment of the tap.
 
-data class DealCategory(val id: String, val name: String, val nameKn: String?, val icon: String, val color: Long, val count: Int)
+data class DealCategory(val id: String, val name: String, val nameKn: String?, val icon: String, val color: Long, val count: Int, val imageUrl: String? = null)
 
-data class DealStore(val id: String, val name: String, val logoUrl: String?, val count: Int)
+data class DealStore(val id: String, val name: String, val logoUrl: String?, val count: Int, val coverUrl: String? = null)
 
 data class DealCard(
     val id: String,
@@ -27,7 +27,14 @@ data class DealCard(
     /** yyyy-MM-dd, the last day the deal is valid */
     val endsOn: String?,
     val featured: Boolean,
-)
+    /** The store's cover photo and the category photo, set in City Admin (the network sends no product photos). */
+    val storeCover: String? = null,
+    val categoryImage: String? = null,
+) {
+    /** The deal's own photo (a product shot, shown whole) or else a scene photo (store cover, then category), shown full-bleed. */
+    val productPhoto: String? get() = imageUrl
+    val scenePhoto: String? get() = if (imageUrl != null) null else storeCover ?: categoryImage
+}
 
 data class DealShelf(val categoryId: String, val name: String, val deals: List<DealCard>)
 
@@ -78,6 +85,8 @@ object DealsJson {
         percentOff = o.dbl("percent_off")?.toInt()?.takeIf { it in 1..99 },
         endsOn = o.str("ends_on")?.take(10),
         featured = o.optBoolean("featured", false),
+        storeCover = o.str("store_cover"),
+        categoryImage = o.str("category_image"),
     )
 
     private fun cards(a: JSONArray?): List<DealCard> =
@@ -93,10 +102,10 @@ object DealsJson {
             disclosure = o.str("disclosure") ?: DEFAULT_DISCLOSURE,
             total = o.optInt("total", 0),
             categories = (0 until cats.length()).mapNotNull { i ->
-                cats.optJSONObject(i)?.let { c -> DealCategory(c.optString("id"), c.optString("name"), c.str("name_kn"), c.str("icon") ?: "tag", color(c.str("color")), c.optInt("count", 0)) }
+                cats.optJSONObject(i)?.let { c -> DealCategory(c.optString("id"), c.optString("name"), c.str("name_kn"), c.str("icon") ?: "tag", color(c.str("color")), c.optInt("count", 0), c.str("image_url")) }
             },
             stores = (0 until stores.length()).mapNotNull { i ->
-                stores.optJSONObject(i)?.let { s -> DealStore(s.optString("id"), s.optString("name"), s.str("logo_url"), s.optInt("count", 0)) }
+                stores.optJSONObject(i)?.let { s -> DealStore(s.optString("id"), s.optString("name"), s.str("logo_url"), s.optInt("count", 0), s.str("cover_url")) }
             },
             featured = cards(o.optJSONArray("featured")),
             endingSoon = cards(o.optJSONArray("ending_soon")),
@@ -110,6 +119,10 @@ object DealsJson {
 
     fun detail(o: JSONObject) = DealDetail(card(o), o.str("description"), o.str("terms"), o.str("disclosure") ?: DEFAULT_DISCLOSURE, cards(o.optJSONArray("similar")))
 }
+
+/** Unsplash photos come in any size we ask for; uploads from City Admin are already small. */
+fun dealPhotoSized(url: String?, width: Int): String? =
+    if (url == null) null else if (url.startsWith("https://images.unsplash.com/")) url + (if ('?' in url) "&" else "?") + "w=$width&q=75&auto=format&fit=crop" else url
 
 /** Words shown on a card: "₹1,299", "Ends today", "3 days left". */
 object DealText {
