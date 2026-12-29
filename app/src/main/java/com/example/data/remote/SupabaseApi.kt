@@ -42,8 +42,12 @@ interface SupabaseApi {
 
     @POST("auth/v1/logout")
     suspend fun signOut(
-        @Query("scope") scope: String? = null
+        @Query("scope") scope: String
     ): Response<ResponseBody>
+
+    /** Right after login: ends this account's older sessions of the given app only. */
+    @POST("rest/v1/rpc/app_session_start")
+    suspend fun startAppSession(@Body body: Map<String, String>): Response<ResponseBody>
 
     // --- CITIES ---
 
@@ -781,6 +785,8 @@ interface SupabaseApi {
     @HEAD("rest/v1/notifications")
     suspend fun countUnreadNotifications(
         @Query("user_id") userId: String,
+        // the same number can also be a vendor or a delivery partner: their messages do not belong here
+        @Query("user_type") userType: String = "eq.customer",
         @Query("is_read") isRead: String = "eq.false"
     ): Response<Void>
 

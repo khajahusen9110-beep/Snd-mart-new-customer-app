@@ -590,7 +590,8 @@ class SndmartRepository(
     /**
      * Single Device Login:
      * On successful login, write this device id to profiles.current_device_session
-     * and revoke refresh tokens for every other active session of this account via signOut(scope = "others").
+     * and end this account's older sessions of the CUSTOMER app. The same number can also be a vendor or a delivery partner:
+     * their apps stay signed in (the server knows which session belongs to which app).
      */
     suspend fun registerDeviceSession(userId: String): Result<Unit> {
         if (!SupabaseClient.isKeyConfigured()) return Result.success(Unit)
@@ -606,14 +607,11 @@ class SndmartRepository(
                 Log.w(TAG, "updateProfile current_device_session returned ${updateRes.code()}: ${updateRes.errorBody()?.string()}")
             }
 
-            // Revoke refresh tokens for every OTHER active session of this account
             try {
-                val signOutOthersRes = api.signOut(scope = "others")
-                if (!signOutOthersRes.isSuccessful) {
-                    Log.w(TAG, "signOut(scope=others) returned ${signOutOthersRes.code()}")
-                }
+                val started = api.startAppSession(mapOf("p_app" to "customer"))
+                if (started.isSuccessful) started.body()?.close() else Log.w(TAG, "app_session_start returned ${started.code()}")
             } catch (e: Exception) {
-                Log.w(TAG, "signOut(scope=others) exception: ${e.message}")
+                Log.w(TAG, "app_session_start exception: ${e.message}")
             }
 
             Result.success(Unit)
@@ -624,9 +622,10 @@ class SndmartRepository(
     }
 
     /**
-     * Signs out the current session or other sessions on Supabase backend.
+     * Signs out on the backend. "local" = only this session: without a scope the server would also end the vendor app and the
+     * delivery partner app of the same number.
      */
-    suspend fun signOut(scope: String? = null): Result<Unit> {
+    suspend fun signOut(scope: String = "local"): Result<Unit> {
         if (!SupabaseClient.isKeyConfigured()) {
             resetInMemoryCart()
             return Result.success(Unit)
