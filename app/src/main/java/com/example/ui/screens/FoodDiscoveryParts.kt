@@ -128,13 +128,9 @@ fun rememberFoodListingState(
     val ratings = remember(cityId) { mutableStateMapOf<String, Pair<Double, Int>>() }
     val ids = remember(hotels) { hotels.map { it.id } }
     LaunchedEffect(ids) {
-        val missing = ids.filter { it !in ratings }
-        missing.chunked(6).forEach { chunk ->
-            val fetched = coroutineScope {
-                chunk.map { id -> async { id to repository.getVendorRatingSummary(id) } }.awaitAll()
-            }
-            fetched.forEach { (id, summary) -> ratings[id] = summary }
-        }
+        // asked together, the repository makes one request of them
+        val fetched = coroutineScope { ids.filter { it !in ratings }.map { id -> async { id to repository.getVendorRatingSummary(id) } }.awaitAll() }
+        ratings.putAll(fetched)
     }
 
     val latLng = rememberCustomerLatLng(repository, cityId)
