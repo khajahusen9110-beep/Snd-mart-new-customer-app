@@ -68,11 +68,9 @@ fun AddressBookScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Saved Addresses", fontWeight = FontWeight.Bold) },
+                title = { com.example.ui.components.ScreenTitle("Saved addresses") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 actions = {
                     IconButton(onClick = { editing = null; showAddEdit = true }, modifier = Modifier.testTag("add_address_button")) {
@@ -106,12 +104,12 @@ fun AddressBookScreen(
                         Button(
                             onClick = { editing = null; showAddEdit = true },
                             colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth(0.85f).height(48.dp)
                         ) {
                             Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Detect My Location", fontWeight = FontWeight.Bold)
+                            Text("Use my location", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -128,7 +126,7 @@ fun AddressBookScreen(
                                 .fillMaxWidth()
                                 .clickable { editing = null; showAddEdit = true }
                                 .testTag("detect_my_location_card"),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = PastelSage),
                             border = androidx.compose.foundation.BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f))
                         ) {
@@ -254,7 +252,7 @@ private fun AddressCard(
                     Text(address.label, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
                 if (address.isDefault) {
-                    Surface(shape = RoundedCornerShape(8.dp), color = PastelSage) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = PastelSage) {
                         Text(
                             "Default",
                             color = DarkGreenText,
@@ -287,18 +285,19 @@ private fun AddressCard(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!address.isDefault) {
-                    OutlinedButton(onClick = onSetDefault, shape = RoundedCornerShape(14.dp), modifier = Modifier.testTag("set_default_button")) {
-                        Text("Set Default", fontSize = 12.sp)
+                    OutlinedButton(onClick = onSetDefault, shape = RoundedCornerShape(50), modifier = Modifier.testTag("set_default_button")) {
+                        Text("Make default", fontSize = 12.sp)
                     }
                 }
-                OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(14.dp), modifier = Modifier.testTag("edit_address_button")) {
+                OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(50), modifier = Modifier.testTag("edit_address_button")) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Edit on Map", fontSize = 12.sp)
+                    Text("Edit on map", fontSize = 12.sp)
                 }
-                OutlinedButton(onClick = onDelete, shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = NaturalBadgeRed), modifier = Modifier.testTag("delete_address_button")) {
+                OutlinedButton(onClick = onDelete, shape = RoundedCornerShape(50), colors = ButtonDefaults.outlinedButtonColors(contentColor = NaturalBadgeRed), modifier = Modifier.testTag("delete_address_button")) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Delete", fontSize = 12.sp)

@@ -37,10 +37,10 @@ import com.example.ui.theme.*
 private val Brand = NaturalPrimary
 private val Green = Color(0xFF1A9A49)
 
-/** Wide photo of the shop with the open / closed chip on it (a soft purple block when the shop has no photo). */
+/** Wide photo of the shop with the open / closed chip on it (a soft green block when the shop has no photo). */
 @Composable
 fun StoreHero(m: StoreMenu) {
-    Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).background(NaturalPrimaryContainer).testTag("store_hero")) {
+    Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(28.dp)).background(NaturalPrimaryContainer).testTag("store_hero")) {
         if (m.bannerUrl != null) AsyncImage(m.bannerUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else Icon(Icons.Filled.Storefront, null, tint = NaturalPrimary, modifier = Modifier.align(Alignment.Center).size(64.dp))
         Box(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
@@ -57,13 +57,13 @@ fun StoreHero(m: StoreMenu) {
 @Composable
 fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
     Surface(
-        shape = RoundedCornerShape(20.dp), color = Color.White, border = BorderStroke(1.dp, OutlineSoft),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).offset(y = (-26).dp).shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = Brand, spotColor = Brand)
+        shape = RoundedCornerShape(26.dp), color = Color.White, border = null,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).offset(y = (-26).dp).shadow(8.dp, RoundedCornerShape(26.dp), ambientColor = Brand, spotColor = Brand)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!m.logoUrl.isNullOrBlank()) {
-                    AsyncImage(m.logoUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(NaturalPrimaryContainer))
+                    AsyncImage(m.logoUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(NaturalPrimaryContainer))
                     Spacer(Modifier.width(10.dp))
                 }
                 Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -79,7 +79,7 @@ fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
                 Icon(Icons.Filled.Star, null, tint = Color(0xFF7BC043), modifier = Modifier.size(17.dp))
                 Text(" %.1f".format(stars.avg), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                 Text(" (${stars.count} ratings)", fontSize = 13.sp, color = TextSecondary)
-            } else if (rating != null) Text("✨ New on Myzaar", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5B21B6))
+            } else if (rating != null) Text("New on Myzaar", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0E4F30))
             if (m.address != null) Row(verticalAlignment = Alignment.Top) {
                 Icon(Icons.Filled.LocationOn, null, tint = Brand, modifier = Modifier.size(16.dp).padding(top = 2.dp))
                 Text(" ${m.address}", fontSize = 13.sp, color = TextSecondary)
@@ -88,7 +88,7 @@ fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
     }
 }
 
-/** Three facts in one purple strip; a cell with no data is left out. */
+/** Three facts in one green strip; a cell with no data is left out. */
 @Composable
 fun StoreInfoStrip(m: StoreMenu, deliveryFee: Double? = null) {
     val cells = buildList {
@@ -97,10 +97,10 @@ fun StoreInfoStrip(m: StoreMenu, deliveryFee: Double? = null) {
         if (m.prepMinutes != null) add(Triple(Icons.Filled.Inventory2, "Packs in", "~${m.prepMinutes} min"))
         add(Triple(Icons.Filled.TwoWheeler, "Delivery", if (deliveryFee != null) "₹${if (deliveryFee % 1.0 == 0.0) "%.0f".format(deliveryFee) else "%.2f".format(deliveryFee)}" else "Available"))
     }
-    Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFF1ECFF), border = BorderStroke(1.dp, Color(0xFFE0D5FB)), modifier = Modifier.fillMaxWidth().offset(y = (-14).dp)) {
+    Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFFE9F3EA), border = BorderStroke(1.dp, Color(0xFFCDE6D3)), modifier = Modifier.fillMaxWidth().offset(y = (-14).dp)) {
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             cells.forEachIndexed { i, (icon, top, bottom) ->
-                if (i > 0) Box(Modifier.width(1.dp).height(34.dp).background(Color(0xFFD9CCF7)))
+                if (i > 0) Box(Modifier.width(1.dp).height(34.dp).background(Color(0xFFCDE6D3)))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icon, null, tint = Brand, modifier = Modifier.size(22.dp))
                     Text(top, fontSize = 12.sp, color = TextSecondary)
@@ -118,8 +118,8 @@ fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> U
     @Composable fun Tile(label: String, url: String?, on: Boolean, fallback: androidx.compose.ui.graphics.vector.ImageVector, click: () -> Unit) {
         Column(Modifier.width(76.dp).clickable(onClick = click), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(68.dp).clip(RoundedCornerShape(18.dp)).background(NaturalPrimaryContainer)
-                    .then(if (on) Modifier.border(2.dp, Brand, RoundedCornerShape(18.dp)) else Modifier),
+                Modifier.size(68.dp).clip(RoundedCornerShape(24.dp)).background(NaturalPrimaryContainer)
+                    .then(if (on) Modifier.border(2.dp, Brand, RoundedCornerShape(24.dp)) else Modifier),
                 contentAlignment = Alignment.Center
             ) {
                 if (url != null) AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -140,9 +140,9 @@ fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> U
 @Composable
 fun StoreBottomBar(cartCount: Int, cartTotal: Double, note: String? = null, onCheckout: () -> Unit) {
     if (cartCount == 0) return
-    Surface(shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 10.dp, modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+    Surface(shape = RoundedCornerShape(26.dp), color = Color.White, shadowElevation = 10.dp, modifier = Modifier.fillMaxWidth().padding(10.dp)) {
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (cartCount > 0) Surface(shape = RoundedCornerShape(16.dp), color = Brand, modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onCheckout).testTag("store_checkout_bar")) {
+            if (cartCount > 0) Surface(shape = RoundedCornerShape(22.dp), color = Brand, modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable(onClick = onCheckout).testTag("store_checkout_bar")) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("$cartCount item${if (cartCount > 1) "s" else ""} • ${rupee(cartTotal)}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)

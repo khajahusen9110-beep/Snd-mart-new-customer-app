@@ -87,7 +87,7 @@ fun Modifier.noTapFeedback(): Modifier = this.pointerInput(Unit) {
 }
 
 private val ConfettiColors = listOf(
-    Color(0xFF7C4DFF), Color(0xFF22C55E), Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFF06B6D4), Color(0xFFEC4899)
+    Color(0xFF2E9E63), Color(0xFF22C55E), Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFF2E8A8F), Color(0xFFEC4899)
 )
 
 /**
@@ -152,7 +152,7 @@ fun OrderSuccessScreen(onClick: () -> Unit = {}, progressOverride: Float? = null
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.radialGradient(listOf(Color(0xFF22A455), Color(0xFF128A40), Color(0xFF0B6B30))))
+            .greenHeaderPattern()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -205,7 +205,7 @@ fun OrderSuccessScreen(onClick: () -> Unit = {}, progressOverride: Float? = null
                 drawPath(seg, Color.White, style = Stroke(width = 7f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             Text(
-                "Order Placed!",
+                "Order placed!",
                 color = Color.White.copy(alpha = tickP.coerceIn(0f, 1f)),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Black
@@ -220,7 +220,7 @@ fun OrderSuccessScreen(onClick: () -> Unit = {}, progressOverride: Float? = null
     }
 }
 
-/** First-load screen: the brand mark breathing, instead of a bare spinner. */
+/** First-load screen: the Myzaar name on green, breathing, instead of a bare spinner. */
 @Composable
 fun BrandSplash(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "splash")
@@ -234,19 +234,12 @@ fun BrandSplash(modifier: Modifier = Modifier) {
             animationSpec = infiniteRepeatable(tween(500, delayMillis = i * 150, easing = LinearEasing), RepeatMode.Reverse), label = "dot$i"
         )
     }
-    Box(modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Image(
-                painter = painterResource(R.drawable.sndmart_icon),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(132.dp).scale(breathe)
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dots.forEach { d ->
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(NaturalPrimary.copy(alpha = d.value)))
-                    }
+    Box(modifier.fillMaxSize().greenHeaderPattern(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            BrandWordmark(64.dp, Modifier.scale(breathe), onGreen = true)
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                dots.forEach { d ->
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(com.example.ui.theme.BrandOrange.copy(alpha = d.value)))
                 }
             }
         }

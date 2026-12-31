@@ -48,26 +48,15 @@ fun BlockingUpdateScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             // Visual Hero Badge
-            Box(
-                modifier = Modifier
-                    .size(112.dp)
-                    .clip(CircleShape)
-                    .background(NaturalPrimaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.SystemUpdate,
-                    contentDescription = "Update Available",
-                    modifier = Modifier.size(54.dp),
-                    tint = NaturalPrimary
-                )
+            Box(Modifier.size(168.dp).clip(CircleShape).background(PastelMint), contentAlignment = Alignment.Center) {
+                com.example.ui.components.Art(com.example.R.drawable.art_star, 104.dp)
             }
 
             Spacer(modifier = Modifier.height(28.dp))
 
             // Title
             Text(
-                text = "Update Required",
+                text = "Time for an update",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = NaturalOnPrimaryContainer,
@@ -78,8 +67,8 @@ fun BlockingUpdateScreen(
 
             // Version Pill
             Surface(
-                color = SurfaceVariantLight,
-                shape = RoundedCornerShape(20.dp),
+                color = PastelMist,
+                shape = RoundedCornerShape(26.dp),
                 modifier = Modifier.padding(bottom = 16.dp)
             ) {
                 Text(
@@ -94,7 +83,7 @@ fun BlockingUpdateScreen(
             // Message Body
             Text(
                 text = updateMessage?.takeIf { it.isNotBlank() }
-                    ?: "A newer version of Myzaar is required to continue enjoying seamless ordering, live tracking, and security enhancements.",
+                    ?: "A new version of Myzaar is ready. Please update to keep ordering.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
@@ -124,7 +113,7 @@ fun BlockingUpdateScreen(
                     .fillMaxWidth()
                     .height(54.dp)
                     .testTag("update_app_button"),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
             ) {
                 Icon(
@@ -134,7 +123,7 @@ fun BlockingUpdateScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Update Now",
+                    text = "Update now",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
@@ -143,7 +132,7 @@ fun BlockingUpdateScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Please update to the latest version to proceed",
+                text = "It takes less than a minute.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextMuted,
                 textAlign = TextAlign.Center

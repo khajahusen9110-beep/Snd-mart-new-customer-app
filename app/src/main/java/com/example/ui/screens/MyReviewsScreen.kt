@@ -72,7 +72,7 @@ fun MyReviewsScreen(
                     rows.add(ReviewRow("Hotel / Vendor", it.rating, it.comment, it.orderId, it.createdAt))
                 }
                 dRes.getOrNull()?.forEach {
-                    rows.add(ReviewRow("Delivery Partner", it.rating, it.comment, it.orderId, it.createdAt))
+                    rows.add(ReviewRow("Your rider", it.rating, it.comment, it.orderId, it.createdAt))
                 }
                 // Newest first (createdAt desc by string sort).
                 reviews = rows.sortedByDescending { it.createdAt ?: "" }
@@ -87,11 +87,9 @@ fun MyReviewsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Reviews", fontWeight = FontWeight.Bold) },
+                title = { com.example.ui.components.ScreenTitle("My reviews") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 actions = {
                     IconButton(onClick = { loadReviews() }, modifier = Modifier.testTag("refresh_reviews_button")) {

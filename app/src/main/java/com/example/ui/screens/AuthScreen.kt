@@ -34,7 +34,12 @@ import com.example.data.model.Profile
 import com.example.data.repository.SndmartRepository
 import com.example.data.session.UserSessionManager
 import com.example.service.PushTokenManager
+import com.example.ui.components.Art
+import com.example.ui.components.BrandWordmark
 import com.example.ui.components.ErrorCard
+import com.example.ui.components.RoundIconButton
+import com.example.ui.components.greenHeaderPattern
+import androidx.compose.ui.draw.clip
 import com.example.ui.theme.*
 import com.example.util.PhoneUtils
 import kotlinx.coroutines.delay
@@ -53,6 +58,31 @@ enum class AuthStep {
     PHONE_INPUT,    // Screen 1: Mobile Number
     OTP_VERIFY,     // Screen 2: OTP Verification
     ENTER_NAME      // Screen 3: Full Name (first-time users only)
+}
+
+/** Green top of the login steps: the Myzaar name, one line and what the app brings. */
+@Composable
+private fun AuthHeader(title: String, backLabel: String?, onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).greenHeaderPattern()
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp)
+    ) {
+        Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (backLabel != null) {
+                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, backLabel, onBack, size = 42.dp)
+                Spacer(Modifier.width(14.dp))
+            }
+            BrandWordmark(38.dp, onGreen = true)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("ನಿಮ್ಮ ಊರಿನ ಬಜಾರ್", color = Color(0xFFFFD9B0), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, lineHeight = 31.sp)
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+            listOf(com.example.R.drawable.art_biryani, com.example.R.drawable.art_veg, com.example.R.drawable.art_home, com.example.R.drawable.art_scooter).forEach {
+                Box(Modifier.size(width = 70.dp, height = 74.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.BottomCenter) { Art(it, 60.dp, Modifier.padding(bottom = 5.dp)) }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -371,51 +401,25 @@ fun AuthScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = when (authStep) {
-                            AuthStep.PHONE_INPUT -> "Welcome to Myzaar"
-                            AuthStep.OTP_VERIFY -> "Verify Mobile"
-                            AuthStep.ENTER_NAME -> "Your Profile"
-                        },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
+            AuthHeader(
+                title = when (authStep) {
+                    AuthStep.PHONE_INPUT -> "Everything from your town"
+                    AuthStep.OTP_VERIFY -> "One small check"
+                    AuthStep.ENTER_NAME -> "Nice to meet you"
                 },
-                navigationIcon = {
-                    when (authStep) {
-                        AuthStep.PHONE_INPUT -> {
-                            if (canGoBack) {
-                                IconButton(onClick = onBack) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            }
-                        }
-                        AuthStep.OTP_VERIFY -> {
-                            IconButton(onClick = {
-                                authStep = AuthStep.PHONE_INPUT
-                                errorMessage = null
-                                otpCode = ""
-                            }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Edit phone number")
-                            }
-                        }
-                        AuthStep.ENTER_NAME -> {
-                            IconButton(onClick = {
-                                authStep = AuthStep.PHONE_INPUT
-                                errorMessage = null
-                                otpCode = ""
-                            }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to phone input")
-                            }
-                        }
+                backLabel = when (authStep) {
+                    AuthStep.PHONE_INPUT -> if (canGoBack) "Back" else null
+                    AuthStep.OTP_VERIFY -> "Edit phone number"
+                    AuthStep.ENTER_NAME -> "Back to phone input"
+                },
+                onBack = {
+                    if (authStep == AuthStep.PHONE_INPUT) onBack()
+                    else {
+                        authStep = AuthStep.PHONE_INPUT
+                        errorMessage = null
+                        otpCode = ""
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                )
+                }
             )
         }
     ) { paddingValues ->
@@ -443,25 +447,6 @@ fun AuthScreen(
                     // ==========================================
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Brand Illustration / Icon
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = PastelSage.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.25f)),
-                        modifier = Modifier.size(80.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.ShoppingBag,
-                                contentDescription = null,
-                                tint = NaturalPrimary,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
                     Text(
                         text = "Login or Sign Up",
                         style = MaterialTheme.typography.headlineSmall,
@@ -486,7 +471,7 @@ fun AuthScreen(
                             mobileNumber = digits
                             if (errorMessage != null) errorMessage = null
                         },
-                        label = { Text("Mobile Number") },
+                        label = { Text("Mobile number") },
                         placeholder = { Text("Enter 10 digits") },
                         leadingIcon = {
                             Row(
@@ -569,7 +554,7 @@ fun AuthScreen(
                             .testTag("auth_submit_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
                         enabled = mobileNumber.length == 10 && !isLoading,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(50)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
@@ -602,7 +587,7 @@ fun AuthScreen(
                             Text("Terms of Service", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                         }
                         TextButton(onClick = { uriHandler.openUri(com.example.util.SupportConstants.PRIVACY_URL) }, modifier = Modifier.testTag("auth_privacy_link")) {
-                            Text("Privacy Policy", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                            Text("Privacy policy", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -613,23 +598,9 @@ fun AuthScreen(
                     // ==========================================
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = PastelSage.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.25f)),
-                        modifier = Modifier.size(80.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.Sms,
-                                contentDescription = null,
-                                tint = NaturalPrimary,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
-                    }
+                    com.example.ui.components.Art(com.example.R.drawable.art_phone, 76.dp)
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
                         text = "Verify with OTP",
@@ -691,7 +662,7 @@ fun AuthScreen(
                     // Resend OTP countdown / CTA
                     if (resendCooldownSeconds > 0) {
                         Text(
-                            text = "Resend OTP in ${resendCooldownSeconds}s",
+                            text = "Send again in ${resendCooldownSeconds}s",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             fontWeight = FontWeight.Medium
@@ -713,7 +684,7 @@ fun AuthScreen(
                                 modifier = Modifier.testTag("resend_otp_button")
                             ) {
                                 Text(
-                                    text = "Resend OTP",
+                                    text = "Send OTP again",
                                     color = NaturalPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
@@ -733,7 +704,7 @@ fun AuthScreen(
                             .testTag("verify_otp_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
                         enabled = otpCode.length == 6 && !isLoading,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(50)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
@@ -757,23 +728,9 @@ fun AuthScreen(
                     // ==========================================
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = PastelSage.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.25f)),
-                        modifier = Modifier.size(80.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.Person,
-                                contentDescription = null,
-                                tint = NaturalPrimary,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
-                    }
+                    com.example.ui.components.Art(com.example.R.drawable.art_basket, 76.dp)
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
                         text = "What's your name?",
@@ -797,7 +754,7 @@ fun AuthScreen(
                             fullName = it
                             if (errorMessage != null) errorMessage = null
                         },
-                        label = { Text("Full Name") },
+                        label = { Text("Full name") },
                         placeholder = { Text("e.g. Rahul Sharma") },
                         leadingIcon = {
                             Icon(
@@ -835,7 +792,7 @@ fun AuthScreen(
                             .testTag("save_name_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
                         enabled = fullName.trim().isNotBlank() && !isLoading,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(50)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
@@ -893,13 +850,14 @@ fun OtpCodeInput(
 
                     Surface(
                         modifier = Modifier
-                            .width(46.dp)
-                            .height(54.dp),
-                        shape = RoundedCornerShape(12.dp),
+                            .weight(1f, fill = false)
+                            .width(48.dp)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = if (isCurrent) {
-                            PastelSage.copy(alpha = 0.35f)
+                            NaturalPrimaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            Color.White
                         },
                         border = BorderStroke(
                             width = if (isCurrent) 2.dp else 1.dp,

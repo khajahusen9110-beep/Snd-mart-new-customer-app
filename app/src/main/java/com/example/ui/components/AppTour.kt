@@ -113,7 +113,7 @@ private fun TourContent(config: HelperConfig?, onClose: () -> Unit, onOpenHelper
 
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)), contentAlignment = Alignment.BottomCenter) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(Color.White)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color.White)
                 .navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp).testTag("app_tour"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -124,7 +124,7 @@ private fun TourContent(config: HelperConfig?, onClose: () -> Unit, onOpenHelper
                             label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             color = if (lang == code) Color.White else TextSecondary,
                             modifier = Modifier.clip(RoundedCornerShape(50))
-                                .background(if (lang == code) NaturalPrimary else Color(0xFFF1EFFA))
+                                .background(if (lang == code) NaturalPrimary else Color(0xFFF0EADB))
                                 .clickable {
                                     lang = code
                                     context.getSharedPreferences("tiffin_prefs", Context.MODE_PRIVATE).edit().putString("lang", code).apply()
@@ -146,14 +146,14 @@ private fun TourContent(config: HelperConfig?, onClose: () -> Unit, onOpenHelper
                     val on = n == pager.currentPage
                     Box(
                         Modifier.padding(horizontal = 3.dp).size(width = if (on) 20.dp else 7.dp, height = 7.dp)
-                            .clip(CircleShape).background(if (on) NaturalPrimary else Color(0xFFD9D6E6))
+                            .clip(CircleShape).background(if (on) NaturalPrimary else Color(0xFFDBD3C1))
                     )
                 }
             }
             Button(
                 onClick = { if (last) onClose() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("app_tour_next"),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
             ) { Text(t(if (last) "tourStart" else "tourNext", emptyArray()), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
         }
@@ -168,13 +168,13 @@ private fun TourPage(
 ) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
-            Modifier.size(104.dp).clip(CircleShape).background(Color(0xFFECE9FF)),
+            Modifier.size(104.dp).clip(CircleShape).background(Color(0xFFE3F1E6)),
             contentAlignment = Alignment.Center
         ) { Icon(slide.icon, null, tint = NaturalPrimary, modifier = Modifier.size(50.dp)) }
         Text(slide.title, fontSize = 22.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
         Text(slide.body, fontSize = 14.sp, color = TextSecondary, textAlign = TextAlign.Center)
         if (slide.helper) {
-            OutlinedButton(onClick = onOpenHelper, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            OutlinedButton(onClick = onOpenHelper, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50)) {
                 Text(t("tourTryHelper", emptyArray()), fontWeight = FontWeight.Bold)
             }
         }

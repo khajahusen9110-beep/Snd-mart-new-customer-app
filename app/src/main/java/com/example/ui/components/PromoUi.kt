@@ -126,8 +126,8 @@ fun OfferBanner(kind: PromoKind, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .shadow(8.dp, RoundedCornerShape(22.dp), clip = false)
+            .clip(RoundedCornerShape(22.dp))
             .background(gradient)
     ) {
     if (photo != null) {
@@ -206,13 +206,13 @@ private fun CountdownCell(value: String, label: String) {
     Column(
         modifier = Modifier
             .widthIn(min = 34.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(Color.White)
             .padding(horizontal = 4.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = value, color = Color(0xFF0F172A), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-        Text(text = label, color = Color(0xFF0F172A).copy(alpha = 0.65f), fontSize = 9.sp)
+        Text(text = value, color = Color(0xFF17241C), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+        Text(text = label, color = Color(0xFF17241C).copy(alpha = 0.65f), fontSize = 10.sp)
     }
 }
 
@@ -246,13 +246,13 @@ fun OfferRibbon(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .height(34.dp)
-            .background(Brush.horizontalGradient(listOf(Color(0xFFE11D48), Color(0xFFB91C3C))))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFC2410C), Color(0xFFB91C3C))))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "🎉 $pct% OFF on $what",
+            text = "$pct% OFF on $what",
             color = Color.White,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -263,7 +263,7 @@ fun OfferRibbon(modifier: Modifier = Modifier) {
         if (left != null) {
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "⏳ $left",
+                text = "$left",
                 color = Color.White,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,

@@ -81,9 +81,9 @@ enum class PriceTier(
     val end: Color,
     val accent: Color
 ) {
-    LUXURY("luxury", "Luxury", "Luxury", "Luxury Restaurants", Icons.Outlined.WorkspacePremium, Color(0xFF4A3508), Color(0xFF1C1404), Color(0xFFFFD84D)),
-    MEDIUM("medium", "Medium-range", "Medium", "Medium-range Restaurants", Icons.Outlined.RamenDining, Color(0xFFF08A24), Color(0xFFC2410C), Color(0xFFFFFFFF)),
-    LOW_BUDGET("low_budget", "Low-budget", "Low", "Low-budget Restaurants", Icons.Outlined.Restaurant, Color(0xFF34A853), Color(0xFF17713A), Color(0xFFFFFFFF))
+    LUXURY("luxury", "Luxury", "Luxury", "Luxury Restaurants", Icons.Outlined.WorkspacePremium, Color(0xFF17241C), Color(0xFF17241C), Color(0xFFFBE9B7)),
+    MEDIUM("medium", "Medium-range", "Medium", "Medium-range Restaurants", Icons.Outlined.RamenDining, Color(0xFFC2500F), Color(0xFFC2500F), Color(0xFFFFFFFF)),
+    LOW_BUDGET("low_budget", "Low-budget", "Low", "Low-budget Restaurants", Icons.Outlined.Restaurant, Color(0xFF177A48), Color(0xFF177A48), Color(0xFFFFFFFF))
 }
 
 internal fun FoodHomeMeta?.countFor(tier: PriceTier): Int? = this?.let {
@@ -221,12 +221,6 @@ fun rememberTierHotels(repository: SndmartRepository, cityId: String?, tier: Pri
 
 @Composable
 fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap(), onSelect: (PriceTier) -> Unit) {
-    // A soft glow that slowly breathes around the cards
-    val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "tierGlow").animateFloat(
-        initialValue = 0.35f, targetValue = 0.75f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2200, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
-        label = "glowAlpha"
-    )
     Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp)) {
         Text(
             text = "Restaurants for every budget",
@@ -240,27 +234,14 @@ fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap()
             PriceTier.values().forEach { tier ->
                 val count = meta.countFor(tier)
                 val empty = count == 0
-                val shape = RoundedCornerShape(18.dp)
-                val glowColor = if (tier == PriceTier.LUXURY) tier.accent else tier.start
+                val shape = RoundedCornerShape(24.dp)
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(136.dp)
                         .alpha(if (empty) 0.5f else 1f)
-                        // coloured glow under the card (breathes slowly)
-                        .shadow(
-                            elevation = if (empty) 2.dp else 14.dp * glow + 4.dp,
-                            shape = shape,
-                            ambientColor = glowColor.copy(alpha = glow),
-                            spotColor = glowColor.copy(alpha = glow)
-                        )
                         .clip(shape)
                         .background(Brush.linearGradient(listOf(tier.start, tier.end)))
-                        // clean, glowing edge
-                        .border(
-                            BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.85f), glowColor.copy(alpha = 0.35f), Color.White.copy(alpha = 0.6f)))),
-                            shape
-                        )
                         .clickable(enabled = !empty) { onSelect(tier) }
                 ) {
                     // a real dish photo of this budget, under a tier-coloured shade so the text stays easy to read
@@ -280,7 +261,7 @@ fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap()
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(Color.White.copy(alpha = 0.16f)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -306,7 +287,7 @@ fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap()
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(if (tier == PriceTier.LUXURY) Color(0xFFFFD84D) else Color.White.copy(alpha = 0.92f))
+                                .background(if (tier == PriceTier.LUXURY) Color(0xFFFBE9B7) else Color.White.copy(alpha = 0.92f))
                                 .padding(horizontal = 9.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -316,7 +297,7 @@ fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap()
                                     empty -> "None yet"
                                     else -> "$count ${if (count == 1) "place" else "places"}"
                                 },
-                                color = if (tier == PriceTier.LUXURY) Color(0xFF241A04) else Color(0xFF1F2937),
+                                color = if (tier == PriceTier.LUXURY) Color(0xFF17241C) else Color(0xFF17241C),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1
@@ -325,7 +306,7 @@ fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap()
                                 Icon(
                                     Icons.Default.ChevronRight,
                                     contentDescription = null,
-                                    tint = if (tier == PriceTier.LUXURY) Color(0xFF241A04) else Color(0xFF1F2937),
+                                    tint = if (tier == PriceTier.LUXURY) Color(0xFF17241C) else Color(0xFF17241C),
                                     modifier = Modifier.size(13.dp)
                                 )
                             }
@@ -344,9 +325,8 @@ fun TierTabs(active: PriceTier, meta: FoodHomeMeta?, onSelect: (PriceTier?) -> U
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(Color.White)
-            .border(BorderStroke(1.dp, OutlineSoft), RoundedCornerShape(14.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -355,7 +335,7 @@ fun TierTabs(active: PriceTier, meta: FoodHomeMeta?, onSelect: (PriceTier?) -> U
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .then(
                         if (on) Modifier.background(Brush.linearGradient(listOf(tier.start, tier.end))) else Modifier
                     )
@@ -396,7 +376,7 @@ fun TierTabs(active: PriceTier, meta: FoodHomeMeta?, onSelect: (PriceTier?) -> U
     }
 }
 
-/** "Top Hotels": the hotels this city orders from most (real order counts), best first. */
+/** "Top hotels": the hotels this city orders from most (real order counts), best first. */
 @Composable
 fun TopHotelsRow(
     hotels: List<Pair<Vendor, Int>>,
@@ -412,7 +392,7 @@ fun TopHotelsRow(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Top Hotels", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            Text("Top hotels", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
             Text(
                 "Most ordered" + (city?.name?.let { " in $it" } ?: ""),
                 fontSize = 12.sp,
@@ -438,10 +418,10 @@ fun TopHotelsRow(
                         .width(150.dp)
                         .alpha(if (open) 1f else 0.8f)
                         .clickable { onOpen(vendor) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, OutlineSoft),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                    border = null,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column {
                         Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
@@ -453,27 +433,27 @@ fun TopHotelsRow(
                             )
                             Text(
                                 "#${index + 1}",
-                                color = Color(0xFFFFD84D),
-                                fontSize = 11.sp,
+                                color = Color.White,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
                                     .padding(8.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xD1111827))
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color(0xFF17241C))
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                             if (!open) {
                                 Text(
-                                    "CLOSED",
+                                    "Closed",
                                     color = Color.White,
-                                    fontSize = 9.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .padding(8.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFF6B7280))
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFF5F6D64))
                                         .padding(horizontal = 6.dp, vertical = 3.dp)
                                 )
                             }
@@ -492,17 +472,7 @@ fun TopHotelsRow(
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (rating > 0) {
-                                    Row(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(Color(0xFF16A34A))
-                                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Default.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
-                                        Spacer(Modifier.width(2.dp))
-                                        Text("%.1f".format(rating), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                                    }
+                                    com.example.ui.components.RatingPill("%.1f".format(rating))
                                 }
                                 Text("$orders orders", color = TextSecondary, fontSize = 12.sp, maxLines = 1)
                             }
@@ -562,9 +532,7 @@ fun AllDiscountsScreen(repository: SndmartRepository, cityId: String?, onBack: (
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    androidx.compose.material3.IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                     Column(Modifier.padding(start = 4.dp)) {
                         Text("\uD83D\uDD25 Today's Discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
                         Text(items?.let { "${it.size} dishes on offer" } ?: "Loading...", fontSize = 12.sp, color = TextSecondary)
@@ -598,10 +566,10 @@ fun AllDiscountsScreen(repository: SndmartRepository, cityId: String?, onBack: (
 fun DiscountCard(d: TodayDiscountRow, modifier: Modifier, onOpen: (TodayDiscountRow) -> Unit) {
     Card(
         modifier = modifier.clickable { onOpen(d) },
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
@@ -610,7 +578,7 @@ fun DiscountCard(d: TodayDiscountRow, modifier: Modifier, onOpen: (TodayDiscount
                     "${d.discountPct}% OFF",
                     color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp)
-                        .clip(RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
+                        .clip(RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp))
                         .background(Color(0xFFE8412C)).padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }

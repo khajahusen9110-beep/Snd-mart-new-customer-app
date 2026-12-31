@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
 private val INDIA_CENTER = GeoLatLng(20.5937, 78.9629)
 
 enum class AddressPickerUiState {
-    LOCATION_PREVIEW,    // Swiggy style preview with "Use This Location" & "Adjust on Map"
+    LOCATION_PREVIEW,    // Swiggy style preview with "Use this location" & "Adjust on Map"
     ADJUSTING_ON_MAP,    // Free map pan/drag mode to place pin at doorstep
     FORM_DETAILS         // Final address form with House/Flat no, Name, Phone & Save
 }
@@ -74,7 +74,7 @@ enum class AddressPickerUiState {
  * - Maximum doorstep zoom-in (18.5f)
  * - Signature blue current-location marker & accuracy circle
  * - Live reverse-geocoding of exact coordinates
- * - "Use This Location" and "Adjust Location on Map" actions
+ * - "Use this location" and "Adjust Location on Map" actions
  * - Saves confirmed exact latitude, longitude, and full address to Supabase
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -263,7 +263,7 @@ fun AddressPickerDialog(
                     title = {
                         Column {
                             Text(
-                                text = if (existing == null) "Set Delivery Location" else "Edit Delivery Address",
+                                text = if (existing == null) "Delivery location" else "Edit address",
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium
                             )
@@ -306,7 +306,7 @@ fun AddressPickerDialog(
                         ) {
                             Icon(
                                 Icons.Default.MyLocation,
-                                contentDescription = "Detect My Location",
+                                contentDescription = "Use my location",
                                 tint = NaturalPrimary
                             )
                         }
@@ -326,7 +326,7 @@ fun AddressPickerDialog(
                     .padding(paddingValues)
             ) {
             // Bottom sheet never grows past this, no matter how much content/text it holds,
-            // so it can't push its own "Use This Location" / "Save" button off-screen — the
+            // so it can't push its own "Use this location" / "Save" button off-screen — the
             // sheet scrolls internally instead (see each uiMode branch below).
             val maxSheetHeight = maxHeight * 0.62f
             // Edge-to-edge means the window no longer auto-resizes for the keyboard, so lift the
@@ -409,7 +409,7 @@ fun AddressPickerDialog(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     shadowElevation = 4.dp,
                                     modifier = Modifier.padding(bottom = 4.dp)
@@ -442,7 +442,7 @@ fun AddressPickerDialog(
                     ) {
                         // Places Search Bar
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surface,
                             shadowElevation = 4.dp,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
@@ -507,7 +507,7 @@ fun AddressPickerDialog(
                         // Autocomplete Suggestions List
                         AnimatedVisibility(visible = searchSuggestions.isNotEmpty()) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 shadowElevation = 6.dp,
                                 modifier = Modifier
@@ -569,7 +569,7 @@ fun AddressPickerDialog(
                         when (val state = gpsState) {
                             is GpsState.Calibrating -> {
                                 Surface(
-                                    shape = RoundedCornerShape(20.dp),
+                                    shape = RoundedCornerShape(26.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     shadowElevation = 3.dp,
                                     border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.4f))
@@ -595,7 +595,7 @@ fun AddressPickerDialog(
                             }
                             is GpsState.PermissionDenied -> {
                                 Card(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -612,7 +612,7 @@ fun AddressPickerDialog(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                "Location Permission Required",
+                                                "Allow location first",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onErrorContainer
@@ -637,7 +637,7 @@ fun AddressPickerDialog(
                             }
                             is GpsState.GpsDisabled -> {
                                 Card(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = PastelCoral),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -687,7 +687,7 @@ fun AddressPickerDialog(
                         }
                     }
 
-                    // Floating GPS "Detect My Location" Button (Bottom Right)
+                    // Floating GPS "Use my location" Button (Bottom Right)
                     FloatingActionButton(
                         onClick = {
                             if (HighAccuracyLocationManager.hasFineLocationPermission(context)) {
@@ -705,7 +705,7 @@ fun AddressPickerDialog(
                         contentColor = NaturalPrimary,
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Default.MyLocation, contentDescription = "Detect My Location")
+                        Icon(Icons.Default.MyLocation, contentDescription = "Use my location")
                     }
 
                     // Zoom In / Out Controls
@@ -760,7 +760,7 @@ fun AddressPickerDialog(
 
                 // --- BOTTOM SHEET / INTERACTIVE ACTIONS ---
                 Surface(
-                    shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 10.dp,
                     modifier = Modifier
@@ -787,7 +787,7 @@ fun AddressPickerDialog(
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             color = if (exactGpsAccuracy != null && exactGpsAccuracy!! <= 25f) PastelSage else NaturalPrimaryContainer
                                         ) {
                                             Row(
@@ -858,7 +858,7 @@ fun AddressPickerDialog(
 
                                 // Two Prominent Actions (Swiggy Pattern) — kept outside the
                                 // scrollable content above so they're always visible/tappable.
-                                // 1. "Use This Location"
+                                // 1. "Use this location"
                                 // 2. "Adjust Location on Map"
                                 Row(
                                     modifier = Modifier
@@ -876,7 +876,7 @@ fun AddressPickerDialog(
                                             .weight(1f)
                                             .height(48.dp)
                                             .testTag("adjust_location_button"),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(50),
                                         border = BorderStroke(1.5.dp, NaturalPrimary)
                                     ) {
                                         Icon(Icons.Default.EditLocationAlt, contentDescription = null, modifier = Modifier.size(18.dp), tint = NaturalPrimary)
@@ -892,12 +892,12 @@ fun AddressPickerDialog(
                                             .weight(1.2f)
                                             .height(48.dp)
                                             .testTag("use_this_location_button"),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(50),
                                         colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
                                     ) {
                                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Use This Location", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("Use this location", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     }
                                 }
                             }
@@ -953,12 +953,12 @@ fun AddressPickerDialog(
                                         .navigationBarsPadding()
                                         .height(48.dp)
                                         .testTag("confirm_pin_location_button"),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
                                 ) {
                                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Confirm Doorstep Pin", fontWeight = FontWeight.Bold)
+                                    Text("Confirm pin", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1009,7 +1009,7 @@ fun AddressPickerDialog(
                                                 selected = isSelected,
                                                 onClick = { label = l },
                                                 label = { Text(l, fontSize = 11.sp) },
-                                                shape = RoundedCornerShape(12.dp),
+                                                shape = RoundedCornerShape(16.dp),
                                                 colors = FilterChipDefaults.filterChipColors(
                                                     selectedContainerColor = NaturalPrimary,
                                                     selectedLabelColor = Color.White
@@ -1023,14 +1023,14 @@ fun AddressPickerDialog(
                                 OutlinedTextField(
                                     value = addressLine,
                                     onValueChange = { addressLine = it },
-                                    label = { Text("Complete Address / Flat / Door No.") },
+                                    label = { Text("Full address, flat or door number") },
                                     placeholder = { Text("e.g. #204, Royal Palms, Main Road") },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("address_line_input"),
                                     minLines = 2,
                                     maxLines = 3,
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(16.dp)
                                 )
 
                                 // Landmark
@@ -1040,7 +1040,7 @@ fun AddressPickerDialog(
                                     label = { Text("Landmark / Nearby place (Optional)") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(16.dp)
                                 )
 
                                 // Recipient Name & Phone in a Row
@@ -1051,22 +1051,22 @@ fun AddressPickerDialog(
                                     OutlinedTextField(
                                         value = recipientName,
                                         onValueChange = { recipientName = it },
-                                        label = { Text("Recipient Name") },
+                                        label = { Text("Name") },
                                         singleLine = true,
                                         modifier = Modifier
                                             .weight(1f)
                                             .testTag("recipient_name_input"),
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = RoundedCornerShape(16.dp)
                                     )
                                     OutlinedTextField(
                                         value = phone,
                                         onValueChange = { phone = it },
-                                        label = { Text("Phone Number") },
+                                        label = { Text("Phone number") },
                                         singleLine = true,
                                         modifier = Modifier
                                             .weight(1f)
                                             .testTag("recipient_phone_input"),
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = RoundedCornerShape(16.dp)
                                     )
                                 }
                             }
@@ -1147,7 +1147,7 @@ fun AddressPickerDialog(
                                     },
                                     enabled = !isSaving && addressLine.isNotBlank(),
                                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(50),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp)
@@ -1160,11 +1160,11 @@ fun AddressPickerDialog(
                                             color = Color.White
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Saving Address...")
+                                        Text("Saving…")
                                     } else {
                                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Save Delivery Address", fontWeight = FontWeight.Bold)
+                                        Text("Save address", fontWeight = FontWeight.Bold)
                                     }
                                 }
                                 }

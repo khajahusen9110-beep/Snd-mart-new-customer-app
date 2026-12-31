@@ -182,7 +182,7 @@ open class CustomerFcmService : FirebaseMessagingService() {
     /** Sndmart logo, scaled down from the 1024 px app icon. */
     private fun loadLogo(): Bitmap? = try {
         val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-        BitmapFactory.decodeResource(resources, R.drawable.sndmart_icon, options)
+        BitmapFactory.decodeResource(resources, R.drawable.myzaar_icon, options)
     } catch (e: Throwable) {
         Log.w(TAG, "Could not load notification logo: ${e.message}")
         null
@@ -214,7 +214,7 @@ open class CustomerFcmService : FirebaseMessagingService() {
 
     companion object {
         private const val TAG = "CustomerFcmService"
-        private const val BRAND_COLOR = 0xFF0B7A62.toInt()
+        private const val BRAND_COLOR = 0xFF177A48.toInt()
         private val _inAppEvents = MutableSharedFlow<InAppNotification>(extraBufferCapacity = 5)
         val inAppEvents: SharedFlow<InAppNotification> = _inAppEvents.asSharedFlow()
 

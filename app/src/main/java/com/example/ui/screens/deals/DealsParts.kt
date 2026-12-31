@@ -41,26 +41,26 @@ import coil.compose.AsyncImage
 import com.example.data.model.*
 
 // =====================================================================================================================
-// Online Deals design: Sndmart purple for the frame, one hot red for discounts, a soft colour per category.
+// Online Deals design: market green for the frame, one warm red for discounts, a soft colour per category.
 // Most network offers have no product photo, so a card without a photo shows designed "deal art" (category colour,
 // the discount in big type and the store's logo) instead of an empty grey box. Every Deals screen uses only this file.
 // =====================================================================================================================
 
 internal object Dl {
-    val Brand = Color(0xFF6236D9)
-    val BrandDeep = Color(0xFF3B1E9A)
-    val BrandSoft = Color(0xFFEFE9FF)
-    val Hot = Color(0xFFE11D48)
+    val Brand = Color(0xFF177A48)
+    val BrandDeep = Color(0xFF0E4F30)
+    val BrandSoft = Color(0xFFE3F1E6)
+    val Hot = Color(0xFFC2410C)
     val HotSoft = Color(0xFFFFE4E9)
     val Green = Color(0xFF15803D)
     val GreenSoft = Color(0xFFDCFCE7)
     val Amber = Color(0xFFB45309)
     val AmberSoft = Color(0xFFFEF3C7)
-    val Ink = Color(0xFF17161C)
-    val Ink2 = Color(0xFF4A4853)
-    val Muted = Color(0xFF86848F)
-    val Line = Color(0xFFE9E6F2)
-    val Page = Color(0xFFF7F6FB)
+    val Ink = Color(0xFF17241C)
+    val Ink2 = Color(0xFF45554B)
+    val Muted = Color(0xFF6F7C73)
+    val Line = Color(0xFFECE5D5)
+    val Page = Color(0xFFFBF9F2)
     val Card = Color.White
 }
 
@@ -84,15 +84,15 @@ internal fun categoryIcon(key: String): ImageVector = when (key) {
     else -> Icons.Filled.LocalOffer
 }
 
-/** Category colour for a deal card, from the home's category list (purple when unknown). */
+/** Category colour for a deal card, from the home's category list (green when unknown). */
 internal fun colorFor(categoryId: String, categories: List<DealCategory>): Color =
     categories.firstOrNull { it.id == categoryId }?.let { catColor(it.color) } ?: DEFAULT_CAT_COLORS[categoryId] ?: Dl.Brand
 
 internal val DEFAULT_CAT_COLORS = mapOf(
-    "mobiles" to Color(0xFF2563EB), "electronics" to Color(0xFF0891B2), "fashion_men" to Color(0xFF1D4ED8), "fashion_women" to Color(0xFFDB2777),
-    "footwear" to Color(0xFFB45309), "watches" to Color(0xFF7C3AED), "beauty" to Color(0xFFE11D48), "home_kitchen" to Color(0xFF059669),
-    "grocery" to Color(0xFF16A34A), "kids" to Color(0xFFF59E0B), "health" to Color(0xFFDC2626), "books" to Color(0xFF4F46E5),
-    "travel" to Color(0xFF0EA5E9), "other" to Color(0xFF64748B),
+    "mobiles" to Color(0xFF23808C), "electronics" to Color(0xFF23808C), "fashion_men" to Color(0xFF1B6670), "fashion_women" to Color(0xFFDB2777),
+    "footwear" to Color(0xFFB45309), "watches" to Color(0xFF177A48), "beauty" to Color(0xFFC2410C), "home_kitchen" to Color(0xFF059669),
+    "grocery" to Color(0xFF16A34A), "kids" to Color(0xFFF59E0B), "health" to Color(0xFFDC2626), "books" to Color(0xFF177A48),
+    "travel" to Color(0xFF2E8A8F), "other" to Color(0xFF5F6D64),
 )
 
 // ------------------------------------------------------------------------------------------------ small pieces
@@ -111,7 +111,7 @@ internal fun StoreLogo(name: String, logo: String?, size: Dp, modifier: Modifier
 @Composable
 internal fun OffBadge(percent: Int?, modifier: Modifier = Modifier, big: Boolean = false) {
     if (percent == null) return
-    Box(modifier.clip(RoundedCornerShape(6.dp)).background(Dl.Hot).padding(horizontal = if (big) 8.dp else 6.dp, vertical = if (big) 4.dp else 2.dp)) {
+    Box(modifier.clip(RoundedCornerShape(8.dp)).background(Dl.Hot).padding(horizontal = if (big) 8.dp else 6.dp, vertical = if (big) 4.dp else 2.dp)) {
         Text("$percent% OFF", color = Color.White, fontWeight = FontWeight.Black, fontSize = if (big) 13.sp else 10.sp, letterSpacing = 0.3.sp)
     }
 }
@@ -120,7 +120,7 @@ internal fun OffBadge(percent: Int?, modifier: Modifier = Modifier, big: Boolean
 internal fun EndsChip(endsOn: String?, modifier: Modifier = Modifier) {
     val label = DealText.endsLabel(endsOn) ?: return
     Row(
-        modifier.clip(RoundedCornerShape(6.dp)).background(Dl.AmberSoft).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier.clip(RoundedCornerShape(8.dp)).background(Dl.AmberSoft).padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Outlined.Schedule, null, tint = Dl.Amber, modifier = Modifier.size(11.dp))
@@ -146,7 +146,7 @@ internal fun PriceLine(d: DealCard, big: Boolean = false) {
 internal fun CouponTag(code: String?, modifier: Modifier = Modifier) {
     if (code == null) return
     Row(
-        modifier.clip(RoundedCornerShape(6.dp)).background(Dl.GreenSoft).dashedBorder(Dl.Green, 6.dp).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier.clip(RoundedCornerShape(8.dp)).background(Dl.GreenSoft).dashedBorder(Dl.Green, 6.dp).padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Filled.ConfirmationNumber, null, tint = Dl.Green, modifier = Modifier.size(11.dp))
@@ -162,7 +162,7 @@ internal fun Modifier.dashedBorder(color: Color, radius: Dp): Modifier = drawBeh
 /** The picture area of a card: the product photo when there is one, else designed deal art. */
 @Composable
 internal fun DealArt(d: DealCard, color: Color, modifier: Modifier = Modifier, headlineSize: Int = 22) {
-    Box(modifier.clip(RoundedCornerShape(12.dp))) {
+    Box(modifier.clip(RoundedCornerShape(16.dp))) {
         val scene = d.scenePhoto
         if (d.imageUrl != null) {
             Box(Modifier.fillMaxSize().background(Color.White))
@@ -201,8 +201,8 @@ private fun Color.deep(alpha: Float): Color = Color(red * 0.45f, green * 0.45f, 
 @Composable
 internal fun DealTile(d: DealCard, color: Color, onOpen: (DealCard) -> Unit, modifier: Modifier = Modifier, width: Dp = 158.dp) {
     Surface(
-        shape = RoundedCornerShape(16.dp), color = Dl.Card, border = BorderStroke(1.dp, Dl.Line),
-        modifier = modifier.width(width).clip(RoundedCornerShape(16.dp)).clickable { onOpen(d) }.testTag("deal_tile_${d.id}")
+        shape = RoundedCornerShape(22.dp), color = Dl.Card, border = BorderStroke(1.dp, Dl.Line),
+        modifier = modifier.width(width).clip(RoundedCornerShape(22.dp)).clickable { onOpen(d) }.testTag("deal_tile_${d.id}")
     ) {
         Column(Modifier.padding(8.dp)) {
             Box {
@@ -225,8 +225,8 @@ internal fun DealTile(d: DealCard, color: Color, onOpen: (DealCard) -> Unit, mod
 @Composable
 internal fun DealGridCard(d: DealCard, color: Color, onOpen: (DealCard) -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(16.dp), color = Dl.Card, border = BorderStroke(1.dp, Dl.Line),
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable { onOpen(d) }.testTag("deal_card_${d.id}")
+        shape = RoundedCornerShape(22.dp), color = Dl.Card, border = BorderStroke(1.dp, Dl.Line),
+        modifier = modifier.clip(RoundedCornerShape(22.dp)).clickable { onOpen(d) }.testTag("deal_card_${d.id}")
     ) {
         Column(Modifier.padding(8.dp)) {
             Box {
@@ -248,7 +248,7 @@ internal fun DealGridCard(d: DealCard, color: Color, onOpen: (DealCard) -> Unit,
 @Composable
 internal fun FeaturedCard(d: DealCard, color: Color, onOpen: (DealCard) -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.width(300.dp).height(150.dp).clip(RoundedCornerShape(20.dp))
+        modifier.width(300.dp).height(150.dp).clip(RoundedCornerShape(26.dp))
             .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.7f).compositeDark())))
             .clickable { onOpen(d) }.testTag("featured_${d.id}")
     ) {
@@ -261,7 +261,7 @@ internal fun FeaturedCard(d: DealCard, color: Color, onOpen: (DealCard) -> Unit,
         }
         if (d.imageUrl != null) {
             AsyncImage(model = d.imageUrl, contentDescription = null, contentScale = ContentScale.Fit,
-                modifier = Modifier.align(Alignment.CenterEnd).size(118.dp).padding(end = 10.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(6.dp))
+                modifier = Modifier.align(Alignment.CenterEnd).size(118.dp).padding(end = 10.dp).clip(RoundedCornerShape(18.dp)).background(Color.White).padding(6.dp))
         }
         Column(Modifier.fillMaxHeight().padding(14.dp).fillMaxWidth(if (d.imageUrl != null) 0.6f else 0.92f), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -293,7 +293,7 @@ internal fun SectionHead(title: String, sub: String? = null, action: String? = "
         }
         if (action != null) Text(
             "$action →", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Dl.Brand,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp)
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onAction).padding(6.dp)
         )
     }
 }
@@ -306,15 +306,15 @@ internal fun CategoryGrid(categories: List<DealCategory>, onPick: (DealCategory)
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { c ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { onPick(c) }.padding(vertical = 4.dp).testTag("deal_cat_${c.id}"),
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { onPick(c) }.padding(vertical = 4.dp).testTag("deal_cat_${c.id}"),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         if (c.imageUrl != null) {
-                            Box(Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)).background(catColor(c.color).copy(alpha = 0.13f))) {
+                            Box(Modifier.size(62.dp).clip(RoundedCornerShape(26.dp)).background(catColor(c.color).copy(alpha = 0.13f))) {
                                 AsyncImage(model = dealPhotoSized(c.imageUrl, 200), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                             }
                         } else {
-                            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(catColor(c.color).copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(54.dp).clip(RoundedCornerShape(24.dp)).background(catColor(c.color).copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
                                 Icon(categoryIcon(c.icon), null, tint = catColor(c.color), modifier = Modifier.size(27.dp))
                             }
                         }
@@ -333,7 +333,7 @@ internal fun CategoryGrid(categories: List<DealCategory>, onPick: (DealCategory)
 internal fun StoreRow(stores: List<DealStore>, onPick: (DealStore) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(stores, key = { it.id }) { s ->
-            Column(Modifier.width(66.dp).clip(RoundedCornerShape(12.dp)).clickable { onPick(s) }.testTag("deal_store_${s.id}"), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(66.dp).clip(RoundedCornerShape(16.dp)).clickable { onPick(s) }.testTag("deal_store_${s.id}"), horizontalAlignment = Alignment.CenterHorizontally) {
                 StoreLogo(s.name, s.logoUrl, 56.dp)
                 Spacer(Modifier.height(4.dp))
                 Text(s.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Dl.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -354,7 +354,7 @@ internal fun DealShelfRow(deals: List<DealCard>, categories: List<DealCategory>,
 @Composable
 internal fun DisclosureNote(text: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Dl.BrandSoft).padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Dl.BrandSoft).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.Top
     ) {
         Icon(Icons.Outlined.Info, null, tint = Dl.BrandDeep, modifier = Modifier.size(16.dp).padding(top = 1.dp))

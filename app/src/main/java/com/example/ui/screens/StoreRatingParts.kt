@@ -35,7 +35,7 @@ fun StoreRatingSection(storeId: String, modifier: Modifier = Modifier) {
 @Composable
 fun StoreRatingContent(s: StoreRatingSummary, modifier: Modifier = Modifier) {
     if (s.count == 0) return
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, Color(0xFFE5E7EB)), modifier = modifier.fillMaxWidth().testTag("store_rating_section")) {
+    Surface(shape = RoundedCornerShape(22.dp), color = Color.White, border = BorderStroke(1.dp, Color(0xFFE8E1D0)), modifier = modifier.fillMaxWidth().testTag("store_rating_section")) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Ratings & reviews", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -45,8 +45,8 @@ fun StoreRatingContent(s: StoreRatingSummary, modifier: Modifier = Modifier) {
                             Icon(Icons.Filled.Star, null, tint = Star, modifier = Modifier.size(22.dp))
                             Text(" %.1f".format(s.avg), fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
                         }
-                    } else Text("✨ New", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Color(0xFF5B21B6))
-                    Text("${s.count} rating${if (s.count > 1) "s" else ""}", fontSize = 12.sp, color = Color(0xFF6B7280))
+                    } else Text("New", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Color(0xFF0E4F30))
+                    Text("${s.count} rating${if (s.count > 1) "s" else ""}", fontSize = 12.sp, color = Color(0xFF5F6D64))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     val most = (s.distribution.values.maxOrNull() ?: 1).coerceAtLeast(1)
@@ -54,23 +54,23 @@ fun StoreRatingContent(s: StoreRatingSummary, modifier: Modifier = Modifier) {
                         val n = s.distribution[star] ?: 0
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("$star", fontSize = 11.sp, modifier = Modifier.width(12.dp))
-                            Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFF1F5F9))) {
+                            Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFF0EADB))) {
                                 Box(Modifier.fillMaxHeight().fillMaxWidth(n.toFloat() / most).background(Star))
                             }
-                            Text("$n", fontSize = 11.sp, color = Color(0xFF6B7280), modifier = Modifier.width(26.dp).padding(start = 6.dp))
+                            Text("$n", fontSize = 11.sp, color = Color(0xFF5F6D64), modifier = Modifier.width(26.dp).padding(start = 6.dp))
                         }
                     }
                 }
             }
             s.recent.forEach { c ->
-                HorizontalDivider(color = Color(0xFFF1F5F9))
+                HorizontalDivider(color = Color(0xFFF0EADB))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(c.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         Icon(Icons.Filled.Star, null, tint = Star, modifier = Modifier.size(14.dp))
                         Text(" ${c.rating}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
-                    Text(c.comment, fontSize = 13.sp, color = Color(0xFF374151))
+                    Text(c.comment, fontSize = 13.sp, color = Color(0xFF33423A))
                 }
             }
         }
@@ -85,8 +85,8 @@ fun ReviewPromptCard(onOpenOrder: (String) -> Unit, modifier: Modifier = Modifie
     val r = p
     if (r == null || dismissed) return
     Surface(
-        shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF8E1), border = BorderStroke(1.dp, Color(0xFFFFE082)),
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onOpenOrder(r.orderId) }.testTag("review_prompt")
+        shape = RoundedCornerShape(22.dp), color = Color(0xFFFFF8E1), border = BorderStroke(1.dp, Color(0xFFFFE082)),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable { onOpenOrder(r.orderId) }.testTag("review_prompt")
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

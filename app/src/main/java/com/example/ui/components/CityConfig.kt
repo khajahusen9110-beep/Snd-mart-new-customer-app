@@ -14,18 +14,17 @@ import com.example.data.repository.SndmartRepository
 
 /**
  * City Admin controlled look of the home banners, exactly as the website applies them
- * (src/lib/theme.tsx). Anything the admin has not set falls back to the built-in colors below,
- * which are the website's defaults.
+ * (src/lib/theme.tsx). Anything the admin has not set falls back to the Myzaar colors below.
  */
 data class CityTheme(
-    val foodPromoStart: Color = Color(0xFFF4975A),
-    val foodPromoEnd: Color = Color(0xFFDD6B74),
-    val groceryBannerStart: Color = Color(0xFF4A9D68),
-    val groceryBannerEnd: Color = Color(0xFF3F7A54),
-    val soldBadgeStart: Color = Color(0xFFF4728A),
-    val soldBadgeEnd: Color = Color(0xFFE35F79),
+    val foodPromoStart: Color = Color(0xFFD2520C),
+    val foodPromoEnd: Color = Color(0xFFAE3A06),
+    val groceryBannerStart: Color = Color(0xFF177A48),
+    val groceryBannerEnd: Color = Color(0xFF0E4F30),
+    val soldBadgeStart: Color = Color(0xFFD2520C),
+    val soldBadgeEnd: Color = Color(0xFFC2410C),
     /** "Ocean" accent: the Deals banner background and blue links/tags. */
-    val ocean: Color = Color(0xFF3D7EA6),
+    val ocean: Color = Color(0xFF177A48),
     val offerBannerGroceryImageUrl: String? = null,
     val offerBannerFoodImageUrl: String? = null,
     val dealsBannerImageUrl: String? = null,

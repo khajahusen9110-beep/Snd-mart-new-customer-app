@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -125,7 +126,7 @@ fun OrdersScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Orders", fontWeight = FontWeight.Bold) },
+                title = { com.example.ui.components.ScreenTitle("My Orders") },
                 actions = {
                     if (isLoggedIn) {
                         IconButton(onClick = { loadOrders(reset = true) }, modifier = Modifier.testTag("refresh_orders_button")) {
@@ -169,35 +170,12 @@ fun OrdersScreen(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.ReceiptLong,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            "Sign in to view your orders",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "Track active deliveries and view past invoices",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = onRequireLogin,
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.testTag("orders_signin_button")
-                        ) {
-                            Text("Sign In Now")
-                        }
-                    }
+                    com.example.ui.components.BrandEmpty(com.example.R.drawable.art_orders, "Sign in to view your orders", "Track active deliveries and view past invoices")
+                    Button(
+                        onClick = onRequireLogin,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = 52.dp).testTag("orders_signin_button")
+                    ) { Text("Sign in now", fontWeight = FontWeight.Bold) }
                 }
             } else if (isLoading && orders.isEmpty()) {
                 // Rule 7: Skeleton loader instead of a single spinner
@@ -215,26 +193,7 @@ fun OrdersScreen(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.ShoppingBag,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            "No orders yet",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "Your placed orders will appear here with live tracking.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                    }
+                    com.example.ui.components.BrandEmpty(com.example.R.drawable.art_orders, "No orders yet", "Your placed orders will appear here with live tracking.")
                 }
             } else {
                 LazyColumn(
@@ -267,10 +226,10 @@ fun OrdersScreen(
                                 } else {
                                     OutlinedButton(
                                         onClick = { loadOrders(reset = false) },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(50),
                                         modifier = Modifier.testTag("load_more_orders_button")
                                     ) {
-                                        Text("Load More Orders (20)")
+                                        Text("Load more orders")
                                     }
                                 }
                             }
@@ -290,9 +249,8 @@ fun EnableNotificationsBanner(onOpenSettings: () -> Unit, modifier: Modifier = M
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("enable_notifications_banner"),
-        shape = RoundedCornerShape(12.dp),
-        color = PastelSky,
-        border = BorderStroke(1.dp, NaturalOceanBlue.copy(alpha = 0.3f))
+        shape = RoundedCornerShape(16.dp),
+        color = PastelPeach
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -351,29 +309,21 @@ fun OrderCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Box(Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).background(com.example.ui.components.pastelFor(hotelName ?: order.orderNumber)), contentAlignment = Alignment.Center) {
+                    com.example.ui.components.Art(if (hotelName != null) com.example.ui.components.artForFood(hotelName) else com.example.R.drawable.art_veg, 40.dp)
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    if (!hotelName.isNullOrBlank()) Text(
+                        text = hotelName, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                     Text(
                         text = order.orderNumber,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontSize = if (hotelName.isNullOrBlank()) 16.sp else 12.5.sp, lineHeight = 17.sp,
+                        fontWeight = if (hotelName.isNullOrBlank()) FontWeight.Bold else FontWeight.SemiBold,
+                        color = if (hotelName.isNullOrBlank()) TextPrimary else TextSecondary
                     )
-                    if (!hotelName.isNullOrBlank()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Store,
-                                contentDescription = null,
-                                tint = NaturalPrimary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = hotelName,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = NaturalPrimary
-                            )
-                        }
-                    }
                     val orderTime = order.placedAt ?: order.createdAt
                     if (!orderTime.isNullOrBlank()) {
                         Text(
@@ -383,17 +333,18 @@ fun OrderCardItem(
                         )
                     }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 val isUpiPaymentPending = order.paymentMethod.lowercase() == "upi" &&
                     (order.paymentStatus.lowercase() == "pending" || order.paymentStatus.lowercase() == "failed") &&
                     order.status.lowercase() == "pending"
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.End
                 ) {
                     if (isUpiPaymentPending) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = Color(0xFFFFE0B2),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF9800).copy(alpha = 0.6f))
                         ) {
@@ -412,7 +363,7 @@ fun OrderCardItem(
                 }
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = com.example.ui.theme.OutlineSoft)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -421,7 +372,7 @@ fun OrderCardItem(
             ) {
                 Column {
                     Text(
-                        text = "Total Amount",
+                        text = "Total",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -429,7 +380,7 @@ fun OrderCardItem(
                         text = "₹${"%.2f".format(order.totalAmount)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = NaturalPrimary
+                        color = TextPrimary
                     )
                     if ((order.walletUsedAmount ?: 0.0) > 0.0) {
                         Text(
@@ -441,9 +392,9 @@ fun OrderCardItem(
                     com.example.ui.components.CashbackNote(order)
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(RoundedCornerShape(50)).background(NaturalPrimaryContainer).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "View Details",
+                        text = "View details",
                         style = MaterialTheme.typography.labelMedium,
                         color = NaturalPrimary,
                         fontWeight = FontWeight.SemiBold
@@ -467,7 +418,7 @@ fun OrderStatusBadge(status: String) {
         "confirmed" -> Triple(PastelSage, DarkGreenText, "Confirmed")
         "preparing" -> Triple(PastelPeach, TextPrimary, "Preparing")
         "ready" -> Triple(PastelMint, DarkGreenText, "Ready")
-        "out_for_delivery" -> Triple(PastelSky, NaturalPrimary, "Out for Delivery")
+        "out_for_delivery" -> Triple(BrandOrange, InkOnOrange, "On the way")
         "delivered" -> Triple(PastelSage, DarkGreenText, "Delivered")
         "cancelled" -> Triple(PastelCoral, NaturalBadgeRed, "Cancelled")
         "rejected" -> Triple(PastelCoral, NaturalBadgeRed, "Rejected")
@@ -475,7 +426,7 @@ fun OrderStatusBadge(status: String) {
     }
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(50),
         color = bgColor
     ) {
         Text(

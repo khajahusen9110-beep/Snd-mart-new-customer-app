@@ -9,19 +9,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.NaturalPrimary
 import com.example.ui.theme.OutlineBorder
-import com.example.ui.theme.OutlineSoft
 
-// Website look for the secondary screens (src/styles.css "Design system v2"):
-// white cards, hairline border, 16dp radius, soft shadow; 14dp inputs with a primary focus ring.
+// Shared look of the smaller screens: white cards without a line on the cream page, big round corners,
+// round text boxes with a green focus ring.
 
-internal val AppCardShape = RoundedCornerShape(16.dp)
-internal val AppCardBorder = BorderStroke(1.dp, OutlineSoft)
+internal val AppCardShape = RoundedCornerShape(24.dp)
+internal val AppCardBorder = BorderStroke(0.dp, Color.Transparent)
 
 @Composable
 internal fun appCardColors() = CardDefaults.cardColors(containerColor = Color.White)
 
 @Composable
-internal fun appCardElevation() = CardDefaults.cardElevation(defaultElevation = 1.dp)
+internal fun appCardElevation() = CardDefaults.cardElevation(defaultElevation = 0.dp)
 
 /** Text-field colors: 14dp-style outline, primary focus border, white fill. */
 @Composable
@@ -32,4 +31,4 @@ internal fun appFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = Color.White
 )
 
-internal val AppFieldShape = RoundedCornerShape(14.dp)
+internal val AppFieldShape = RoundedCornerShape(18.dp)

@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -77,12 +78,11 @@ fun ReferEarnScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Refer & Earn") },
+                title = { com.example.ui.components.ScreenTitle("Refer and earn") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = com.example.ui.theme.BackgroundLight)
             )
         }
     ) { padding ->
@@ -90,6 +90,7 @@ fun ReferEarnScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -100,17 +101,17 @@ fun ReferEarnScreen(
             } else if (error != null) {
                 Text(error!!, color = NaturalBadgeRed)
             } else {
-                Card(shape = AppCardShape, colors = appCardColors(), border = AppCardBorder, elevation = appCardElevation()) {
+                Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = PastelPeach), elevation = appCardElevation()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(36.dp))
-                        Text("Refer friends, earn wallet cash", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, textAlign = TextAlign.Center)
+                        com.example.ui.components.Art(com.example.R.drawable.art_gift, 92.dp)
+                        Text("Refer friends, earn wallet cash", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, lineHeight = 27.sp, textAlign = TextAlign.Center)
                         Text(
-                            "Share your code — your friend gets ₹${friendReward.toInt()} on their first order, and you get ₹${referrerReward.toInt()} in your Myzaar wallet.",
-                            color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center
+                            "Share your code. Your friend gets ₹${friendReward.toInt()} on their first order, and you get ₹${referrerReward.toInt()} in your Myzaar wallet.",
+                            color = TextSecondary, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -122,8 +123,8 @@ fun ReferEarnScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(NaturalPrimaryContainer)
                                     .padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {

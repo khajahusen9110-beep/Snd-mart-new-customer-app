@@ -51,14 +51,14 @@ fun ScratchCardDialog(amount: Double, onRevealed: () -> Unit, onDismiss: () -> U
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Card(
             modifier = Modifier.padding(24.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("🎉 Order Placed!", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("Order placed!", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "You earned a scratch card — rub it off to reveal your reward.",
@@ -70,8 +70,8 @@ fun ScratchCardDialog(amount: Double, onRevealed: () -> Unit, onDismiss: () -> U
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(140.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.linearGradient(listOf(NaturalPrimary, Color(0xFF9C7FCF))))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(listOf(NaturalPrimary, Color(0xFF8FB79D))))
                 ) {
                     Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
@@ -97,7 +97,7 @@ fun ScratchCardDialog(amount: Double, onRevealed: () -> Unit, onDismiss: () -> U
                                     }
                                 }
                         ) {
-                            drawRect(color = Color(0xFFC0C6D6))
+                            drawRect(color = Color(0xFFCFC8B6))
                             drawIntoCanvas { canvas ->
                                 val clearPaint = android.graphics.Paint().apply {
                                     isAntiAlias = true

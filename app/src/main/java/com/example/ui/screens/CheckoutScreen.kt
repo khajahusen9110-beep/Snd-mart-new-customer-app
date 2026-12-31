@@ -663,11 +663,9 @@ fun CheckoutScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Checkout", fontWeight = FontWeight.Bold) },
+                title = { com.example.ui.components.ScreenTitle("Checkout") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
@@ -676,7 +674,8 @@ fun CheckoutScreen(
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shadowElevation = 8.dp,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shadowElevation = 12.dp,
                 color = MaterialTheme.colorScheme.surface
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -851,10 +850,10 @@ fun CheckoutScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("place_order_button"),
                         enabled = !isPlaceOrderButtonDisabled,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = NaturalPrimary,
                             disabledContainerColor = NaturalPrimary.copy(alpha = 0.4f)
@@ -878,13 +877,13 @@ fun CheckoutScreen(
                         } else if (isLoadingDeliveryFee) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Calculating Delivery...")
+                            Text("Working out delivery…")
                         } else {
-                            val totalText = if (totalAmount != null) " • ₹${"%.0f".format(totalAmount)}" else ""
+                            val totalText = if (totalAmount != null) " · ₹${"%.0f".format(totalAmount)}" else ""
                             if (advanceDue > 0.0) {
                                 Text("Pay ₹${"%.0f".format(advanceDue)} advance & place order", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             } else {
-                                val actionLabel = if (selectedPaymentMethod == "upi") "Pay via UPI" else "Confirm & Place Order"
+                                val actionLabel = if (selectedPaymentMethod == "upi") "Pay by UPI" else "Place order"
                                 Text("$actionLabel$totalText", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             }
                         }
@@ -906,7 +905,7 @@ fun CheckoutScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = NaturalPrimaryContainer),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(22.dp)
                     ) {
                         Row(
                             modifier = Modifier.padding(16.dp),
@@ -921,10 +920,10 @@ fun CheckoutScreen(
                             Button(
                                 onClick = onRequireLogin,
                                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.testTag("checkout_signin_button")
                             ) {
-                                Text("Sign In")
+                                Text("Sign in")
                             }
                         }
                     }
@@ -949,7 +948,7 @@ fun CheckoutScreen(
             if (hotelClosedMessage != null) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = NaturalBadgeRed.copy(alpha = 0.12f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f)),
                         modifier = Modifier
@@ -971,7 +970,7 @@ fun CheckoutScreen(
             } else if (unavailableItems.isNotEmpty()) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = NaturalBadgeRed.copy(alpha = 0.12f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f)),
                         modifier = Modifier
@@ -1023,39 +1022,37 @@ fun CheckoutScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                "Delivery Address",
+                                "Deliver to",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(
                                     onClick = { showAddAddressDialog = true },
                                     modifier = Modifier.testTag("detect_address_button"),
-                                    colors = ButtonDefaults.textButtonColors(contentColor = NaturalPrimary)
+                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    colors = ButtonDefaults.textButtonColors(containerColor = NaturalPrimaryContainer, contentColor = NaturalPrimaryDark)
                                 ) {
                                     Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Detect GPS", fontWeight = FontWeight.Bold)
+                                    Text("Use my location", fontWeight = FontWeight.Bold, maxLines = 1)
                                 }
                                 TextButton(
                                     onClick = { showAddAddressDialog = true },
                                     modifier = Modifier.testTag("add_address_button"),
-                                    colors = ButtonDefaults.textButtonColors(contentColor = NaturalPrimary)
+                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    colors = ButtonDefaults.textButtonColors(containerColor = NaturalPrimaryContainer, contentColor = NaturalPrimaryDark)
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Add New", fontWeight = FontWeight.Bold)
+                                    Text("Add new", fontWeight = FontWeight.Bold, maxLines = 1)
                                 }
                             }
                         }
@@ -1078,12 +1075,12 @@ fun CheckoutScreen(
                                 Button(
                                     onClick = { showAddAddressDialog = true },
                                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(50),
                                     modifier = Modifier.fillMaxWidth().height(46.dp)
                                 ) {
                                     Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Detect My Location", fontWeight = FontWeight.Bold)
+                                    Text("Use my location", fontWeight = FontWeight.Bold)
                                 }
                             }
                         } else {
@@ -1106,11 +1103,11 @@ fun CheckoutScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Surface(
                                                 color = NaturalPrimaryContainer,
-                                                shape = RoundedCornerShape(4.dp)
+                                                shape = RoundedCornerShape(50)
                                             ) {
                                                 Text(
-                                                    text = addr.label.uppercase(),
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    text = addr.label,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = NaturalOnPrimaryContainer
@@ -1151,9 +1148,9 @@ fun CheckoutScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("delivery_method_section"),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -1179,7 +1176,7 @@ fun CheckoutScreen(
 
                         if (!isDeliveryAvailable) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1205,12 +1202,8 @@ fun CheckoutScreen(
                         } else {
                             // Fixed Card: "Express Delivery - arrives in about {N} min", plus fee ("FREE" when 0)
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    width = 1.5.dp,
-                                    color = NaturalPrimary.copy(alpha = 0.6f)
-                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                color = NaturalPrimaryContainer,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("express_delivery_card")
@@ -1225,20 +1218,7 @@ fun CheckoutScreen(
                                             modifier = Modifier.weight(1f),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = Color(0xFFFF9800).copy(alpha = 0.15f),
-                                                modifier = Modifier.size(36.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        Icons.Default.Bolt,
-                                                        contentDescription = null,
-                                                        tint = Color(0xFFE65100),
-                                                        modifier = Modifier.size(22.dp)
-                                                    )
-                                                }
-                                            }
+                                            com.example.ui.components.Art(com.example.R.drawable.art_scooter, 48.dp)
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Column {
                                                 Text(
@@ -1271,7 +1251,7 @@ fun CheckoutScreen(
                                         } else if (calculatedDeliveryFee == 0.0) {
                                             Surface(
                                                 color = NaturalPrimary.copy(alpha = 0.15f),
-                                                shape = RoundedCornerShape(4.dp)
+                                                shape = RoundedCornerShape(50)
                                             ) {
                                                 Text(
                                                     "FREE",
@@ -1328,7 +1308,7 @@ fun CheckoutScreen(
                                         val isFreeUnlocked = subtotalAfterDiscount >= freeDeliveryMinOrder
                                         val neededMore = (freeDeliveryMinOrder - subtotalAfterDiscount).coerceAtLeast(0.0)
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             color = if (isFreeUnlocked) PastelSage else PastelPeach.copy(alpha = 0.7f),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -1367,13 +1347,13 @@ fun CheckoutScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            "Have a Coupon?",
+                            "Use a coupon",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -1383,7 +1363,7 @@ fun CheckoutScreen(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 color = NaturalPrimaryContainer.copy(alpha = 0.4f),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
@@ -1402,7 +1382,7 @@ fun CheckoutScreen(
                                             )
                                             if (appliedCoupon!!.isCashback) {
                                                 Text(
-                                                    "🎁 ${rupees(appliedCashback)} cashback after delivery" +
+                                                    "${rupees(appliedCashback)} cashback after delivery" +
                                                         (appliedCashbackDays?.let { " (valid $it days)" } ?: ""),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = CashbackTeal
@@ -1452,12 +1432,12 @@ fun CheckoutScreen(
                                         couponInput = it.uppercase()
                                         couponErrorMessage = null
                                     },
-                                    placeholder = { Text("Enter Coupon Code") },
+                                    placeholder = { Text("Coupon code") },
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("coupon_input"),
                                     singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     trailingIcon = {
                                         if (isValidatingCoupon) {
                                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -1469,7 +1449,7 @@ fun CheckoutScreen(
                                     enabled = couponInput.isNotBlank() && !isValidatingCoupon,
                                     modifier = Modifier.testTag("apply_coupon_checkout_button"),
                                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(50)
                                 ) {
                                     Text("Apply")
                                 }
@@ -1491,9 +1471,9 @@ fun CheckoutScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -1510,7 +1490,7 @@ fun CheckoutScreen(
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 1,
                             maxLines = 3,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(16.dp)
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedTextField(
@@ -1521,7 +1501,7 @@ fun CheckoutScreen(
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 1,
                             maxLines = 3,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(16.dp)
                         )
                     }
                 }
@@ -1531,9 +1511,9 @@ fun CheckoutScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -1545,16 +1525,16 @@ fun CheckoutScreen(
                         liveFix?.let { f ->
                             val a = selectedAddress
                             val farM = if (a?.lat != null && a.lng != null) FloatArray(1).also { android.location.Location.distanceBetween(f.latitude, f.longitude, a.lat, a.lng, it) }[0] else 0f
-                            Surface(shape = RoundedCornerShape(12.dp), color = if (farM > 300f) androidx.compose.ui.graphics.Color(0xFFFFF3E0) else androidx.compose.ui.graphics.Color(0xFFE8F5E9), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("live_location_note")) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = if (farM > 300f) androidx.compose.ui.graphics.Color(0xFFFFF3E0) else androidx.compose.ui.graphics.Color(0xFFE8F5E9), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("live_location_note")) {
                                 Column(Modifier.padding(12.dp)) {
-                                    Text("📍 ಡೆಲಿವರಿ ದೂರ ಮತ್ತು ಶುಲ್ಕ ನಿಮ್ಮ ಫೋನ್‌ನ ಈಗಿನ ಸ್ಥಳದಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("ಡೆಲಿವರಿ ದೂರ ಮತ್ತು ಶುಲ್ಕ ನಿಮ್ಮ ಫೋನ್‌ನ ಈಗಿನ ಸ್ಥಳದಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     Text("Delivery distance and fee are measured from your phone's current location, and the rider is sent there.", fontSize = 12.sp)
                                     if (farM > 300f) Text("You are ${if (farM >= 1000f) "%.1f km".format(farM / 1000f) else "${farM.toInt()} m"} away from the saved address. The order will come to where you are now.", fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
                         if (multiShop) {
-                            Surface(shape = RoundedCornerShape(12.dp), color = androidx.compose.ui.graphics.Color(0xFFEDE9FE), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = androidx.compose.ui.graphics.Color(0xFFE3F1E6), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                                 Column(Modifier.padding(12.dp)) {
                                     Text("$shopCount shops · one delivery", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                                     Text("Delivery in about ${etaCfg.first + etaCfg.second * shopCount} min. One rider brings everything once every shop has accepted. Cash on delivery for now. Delivery and handling are charged once.", fontSize = 12.sp)
@@ -1603,7 +1583,7 @@ fun CheckoutScreen(
                             val rest = codAdvance.second
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("cod_advance_note"),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -1634,9 +1614,9 @@ fun CheckoutScreen(
                     val canUse = wallet.usable > 0.0
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                        border = null
                     ) {
                         Row(
                             modifier = Modifier
@@ -1668,7 +1648,7 @@ fun CheckoutScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Use Wallet Balance", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                    Text("Use wallet balance", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                                 }
                                 Text(
                                     if (canUse) "Use ${rupees(wallet.usable)} from wallet (Balance ${rupees(wallet.balance)})"
@@ -1693,9 +1673,9 @@ fun CheckoutScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         // The bill is closed by default: only the full amount to pay shows. Tap to see every line (item total, store fee,
@@ -1712,7 +1692,7 @@ fun CheckoutScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("To Pay", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
+                                    Text("To pay", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
                                     if (totalAmount != null && isDeliveryAvailable) {
                                         if (billSaved > 0) Text(
                                             "₹${"%.0f".format(totalAmount + billSaved)}",
@@ -1727,7 +1707,7 @@ fun CheckoutScreen(
                                     }
                                 }
                                 if (totalAmount != null && isDeliveryAvailable && billSaved > 0) {
-                                    Text("🎉 ${rupees(billSaved)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                    Text("${rupees(billSaved)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                 }
                                 Text(if (billOpen) "Hide bill" else "View detailed bill", color = NaturalPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             }
@@ -1739,9 +1719,9 @@ fun CheckoutScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         feeInfo?.nudges?.firstOrNull()?.takeIf { rulesOn }?.let { n ->
-                            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                                 Column(Modifier.padding(10.dp)) {
-                                    Text("🎉 ${n.text}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857))
+                                    Text("${n.text}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857))
                                     Text("You save ₹${"%.0f".format(n.saves)}. Go back and add items.", fontSize = 12.sp, color = Color(0xFF065F46))
                                 }
                             }
@@ -1795,7 +1775,7 @@ fun CheckoutScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Delivery Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                            Text("Delivery fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                             if (isLoadingDeliveryFee) {
                                 Text("Calculating...", style = MaterialTheme.typography.bodySmall, color = TextMuted)
                             } else if (!isDeliveryAvailable) {
@@ -1836,7 +1816,7 @@ fun CheckoutScreen(
                         if (appliedCashback > 0.0) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "🎁 ${rupees(appliedCashback)} cashback after delivery",
+                                "${rupees(appliedCashback)} cashback after delivery",
                                 color = CashbackTeal,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyMedium

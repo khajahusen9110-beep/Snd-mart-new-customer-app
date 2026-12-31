@@ -62,7 +62,7 @@ fun LocationRequirementDialog(
                 .fillMaxWidth()
                 .padding(16.dp)
                 .testTag("location_requirement_dialog"),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
@@ -128,7 +128,7 @@ fun LocationRequirementDialog(
                 when (state) {
                     LocationDetectionState.PERMISSION_REQUIRED -> {
                         Text(
-                            text = "Location Access Required",
+                            text = "We need your location",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
@@ -143,7 +143,7 @@ fun LocationRequirementDialog(
                     }
                     LocationDetectionState.DETECTING -> {
                         Text(
-                            text = "Detecting Your Location...",
+                            text = "Finding your location…",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
@@ -158,7 +158,7 @@ fun LocationRequirementDialog(
                     }
                     LocationDetectionState.SUCCESS -> {
                         Text(
-                            text = "Delivery City Assigned!",
+                            text = "City found",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = NaturalPrimary,
@@ -190,7 +190,7 @@ fun LocationRequirementDialog(
                     }
                     LocationDetectionState.PERMISSION_DENIED -> {
                         Text(
-                            text = "Location Access Denied",
+                            text = "Location is off",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
@@ -217,11 +217,11 @@ fun LocationRequirementDialog(
                                 .height(50.dp)
                                 .testTag("allow_location_button"),
                             colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(50)
                         ) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Allow Location Access", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text("Allow location", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                     }
                     LocationDetectionState.DETECTING -> {
@@ -235,9 +235,9 @@ fun LocationRequirementDialog(
                                 .height(50.dp)
                                 .testTag("start_shopping_button"),
                             colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(50)
                         ) {
-                            Text("Start Shopping", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text("Start shopping", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                     }
                     LocationDetectionState.UNSUPPORTED_AREA -> {
@@ -249,11 +249,11 @@ fun LocationRequirementDialog(
                                     .height(50.dp)
                                     .testTag("notify_me_button"),
                                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(50)
                             ) {
                                 Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Notify Me When We Launch", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Tell me when you open here", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                         }
@@ -263,7 +263,7 @@ fun LocationRequirementDialog(
                                 .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("choose_active_city_button"),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(50)
                         ) {
                             Text("Pick a city", fontWeight = FontWeight.Bold)
                         }
@@ -276,9 +276,9 @@ fun LocationRequirementDialog(
                                 .height(48.dp)
                                 .testTag("retry_location_button"),
                             colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(50)
                         ) {
-                            Text("Grant Permission", fontWeight = FontWeight.Bold)
+                            Text("Allow", fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
@@ -287,9 +287,9 @@ fun LocationRequirementDialog(
                                 .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("manual_city_select_button"),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(50)
                         ) {
-                            Text("Choose City Manually")
+                            Text("Choose city yourself")
                         }
                     }
                 }

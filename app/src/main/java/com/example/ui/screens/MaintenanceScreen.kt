@@ -45,26 +45,15 @@ fun MaintenanceScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             // Visual Hero Badge
-            Box(
-                modifier = Modifier
-                    .size(112.dp)
-                    .clip(CircleShape)
-                    .background(PastelPeach),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Construction,
-                    contentDescription = "Maintenance Mode",
-                    modifier = Modifier.size(54.dp),
-                    tint = AmberAccent
-                )
+            Box(Modifier.size(168.dp).clip(CircleShape).background(PastelMint), contentAlignment = Alignment.Center) {
+                com.example.ui.components.Art(com.example.R.drawable.art_basket, 104.dp)
             }
 
             Spacer(modifier = Modifier.height(28.dp))
 
             // Headline
             Text(
-                text = "Under Maintenance",
+                text = "We will be back soon",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = NaturalOnPrimaryContainer,
@@ -75,8 +64,8 @@ fun MaintenanceScreen(
 
             // Primary Message Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceVariantLight),
-                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceLight),
+                shape = RoundedCornerShape(26.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -95,7 +84,7 @@ fun MaintenanceScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "We are performing routine maintenance to improve service quality and performance. Thank you for your patience.",
+                        text = "Thank you for your patience.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         textAlign = TextAlign.Center,
@@ -114,7 +103,7 @@ fun MaintenanceScreen(
                     .fillMaxWidth()
                     .height(54.dp)
                     .testTag("maintenance_retry_button"),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
             ) {
                 if (isChecking) {
@@ -124,7 +113,7 @@ fun MaintenanceScreen(
                         strokeWidth = 2.5.dp
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Checking Status...", fontWeight = FontWeight.Bold)
+                    Text("Checking…", fontWeight = FontWeight.Bold)
                 } else {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
@@ -133,7 +122,7 @@ fun MaintenanceScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Check Again",
+                        text = "Check again",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
@@ -147,16 +136,16 @@ fun MaintenanceScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
-                    Text("Go Back", color = TextSecondary, fontWeight = FontWeight.SemiBold)
+                    Text("Go back", color = TextSecondary, fontWeight = FontWeight.SemiBold)
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Orders will resume as soon as maintenance concludes.",
+                text = "You can order again as soon as we are back.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextMuted,
                 textAlign = TextAlign.Center

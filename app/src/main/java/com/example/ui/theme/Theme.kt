@@ -2,7 +2,9 @@ package com.example.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -10,24 +12,25 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 private val DarkColorScheme = darkColorScheme(
     primary = NaturalPrimaryLight,
-    onPrimary = Color(0xFF381E72),
-    primaryContainer = Color(0xFF4F378B),
+    onPrimary = Color(0xFF00391D),
+    primaryContainer = Color(0xFF0E4F30),
     onPrimaryContainer = NaturalPrimaryContainer,
-    secondary = Color(0xFF90CEF4),
-    onSecondary = Color(0xFF003454),
-    secondaryContainer = Color(0xFF004B77),
-    onSecondaryContainer = Color(0xFFC2E7FF),
+    secondary = Color(0xFFFFB783),
+    onSecondary = Color(0xFF4C2200),
+    secondaryContainer = Color(0xFF6C3400),
+    onSecondaryContainer = Color(0xFFFFDCC4),
     tertiary = AmberAccent,
     background = BackgroundDark,
     surface = SurfaceDark,
     surfaceVariant = SurfaceVariantDark,
-    onBackground = Color(0xFFE6E1E5),
-    onSurface = Color(0xFFE6E1E5),
-    onSurfaceVariant = Color(0xFFCAC4D0),
-    outline = Color(0xFF938F99),
+    onBackground = Color(0xFFE1E8E2),
+    onSurface = Color(0xFFE1E8E2),
+    onSurfaceVariant = Color(0xFFC3CEC6),
+    outline = Color(0xFF8D988F),
     error = Color(0xFFF2B8B5)
 )
 
@@ -39,7 +42,7 @@ private val LightColorScheme = lightColorScheme(
     secondary = NaturalOceanBlue,
     onSecondary = Color.White,
     secondaryContainer = NaturalOceanBlueContainer,
-    onSecondaryContainer = Color(0xFF001D32),
+    onSecondaryContainer = Color(0xFF3A1A00),
     tertiary = AmberAccent,
     background = BackgroundLight,
     surface = SurfaceLight,
@@ -48,12 +51,21 @@ private val LightColorScheme = lightColorScheme(
     onSurface = TextPrimary,
     onSurfaceVariant = TextSecondary,
     outline = OutlineBorder,
+    outlineVariant = OutlineSoft,
+    surfaceContainerLowest = SurfaceLight, surfaceContainerLow = SurfaceLight, surfaceContainer = SurfaceLight,
+    surfaceContainerHigh = SurfaceLight, surfaceContainerHighest = SurfaceVariantLight,
     error = ErrorRed
+)
+
+/** Soft, round corners everywhere. */
+private val BrandShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(30.dp),
 )
 
 @Composable
 fun SndmartTheme(
-    darkTheme: Boolean = false, // Keep Natural Tones design theme consistent
+    darkTheme: Boolean = false, // the app always uses its light look
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -66,5 +78,5 @@ fun SndmartTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+    MaterialTheme(colorScheme = colorScheme, typography = Typography, shapes = BrandShapes, content = content)
 }

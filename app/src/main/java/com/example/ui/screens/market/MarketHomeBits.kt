@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 /** Top of the Marketplace home. The City Admin can change the two lines in Settings. */
 @Composable
 internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifier: Modifier = Modifier) {
-    // a Sndmart-purple banner, like the logo and the banners on the app home
+    // a brand green banner, like the logo and the banners on the app home
     Column(
         modifier.fillMaxWidth().clip(MkShape.Lg)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Mk.Brand, Mk.BrandDeep)))

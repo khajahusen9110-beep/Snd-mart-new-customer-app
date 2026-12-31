@@ -115,16 +115,7 @@ fun NotificationsScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("notifications_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextPrimary
-                        )
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.padding(start = 12.dp, end = 6.dp).testTag("notifications_back_button"), size = 42.dp)
                 },
                 actions = {
                     if (unreadCount > 0) {
@@ -246,10 +237,10 @@ fun NotificationsScreen(
                                     } else {
                                         OutlinedButton(
                                             onClick = { loadNotifications(reset = false) },
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(50),
                                             modifier = Modifier.testTag("load_more_notifications_button")
                                         ) {
-                                            Text("Load More Notifications (20)")
+                                            Text("Load more")
                                         }
                                     }
                                 }
@@ -281,7 +272,7 @@ private fun NotificationCardItem(
         colors = CardDefaults.cardColors(
             containerColor = if (!notification.isRead) NaturalPrimaryContainer.copy(alpha = 0.6f) else Color.White
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -358,7 +349,7 @@ private fun NotificationCardItem(
                             modifier = Modifier.padding(start = 8.dp)
                         ) {
                             Text(
-                                text = "View Order",
+                                text = "View order",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = NaturalPrimary

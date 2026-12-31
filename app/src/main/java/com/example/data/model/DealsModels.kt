@@ -64,11 +64,11 @@ object DealsJson {
     private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else optString(k).takeIf { it.isNotBlank() }
     private fun JSONObject.dbl(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k).takeIf { !it.isNaN() }
 
-    /** "#2563EB" -> 0xFF2563EB; anything odd -> Sndmart purple. */
+    /** "#2563EB" -> 0xFF2563EB; anything odd -> the brand green. */
     fun color(hex: String?): Long = try {
         val h = hex?.trim()?.removePrefix("#").orEmpty()
-        if (h.length == 6) (0xFF000000L or h.toLong(16)) else 0xFF6236D9L
-    } catch (_: Exception) { 0xFF6236D9L }
+        if (h.length == 6) (0xFF000000L or h.toLong(16)) else 0xFF177A48L
+    } catch (_: Exception) { 0xFF177A48L }
 
     fun card(o: JSONObject): DealCard = DealCard(
         id = o.optString("id"),

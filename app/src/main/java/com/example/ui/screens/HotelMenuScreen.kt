@@ -373,7 +373,7 @@ fun HotelMenuScreen(
         AlertDialog(
             modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { pendingConflict = null },
-            title = { Text("Replace Hotel Cart Items?", fontWeight = FontWeight.Bold) },
+            title = { Text("Start a new food cart?", fontWeight = FontWeight.Bold) },
             text = {
                 Text("Your cart already has the most shops you can order from at once (3). Clear existing items and add from $vendorName?")
             },
@@ -387,7 +387,7 @@ fun HotelMenuScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
                     Text("Clear & Add")
                 }
@@ -427,7 +427,7 @@ fun HotelMenuScreen(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = if (isHotelOpen) "Open Now" else "Closed",
+                                text = if (isHotelOpen) "Open now" else "Closed",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isHotelOpen) SuccessGreen else Color(0xFFD92D20)
@@ -443,12 +443,7 @@ fun HotelMenuScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("hotel_menu_back_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.padding(start = 12.dp, end = 6.dp).testTag("hotel_menu_back_button"), size = 42.dp)
                 },
                 actions = {
                     IconButton(
@@ -605,7 +600,7 @@ fun HotelMenuScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = NaturalBadgeRed.copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f))
                         ) {
@@ -667,7 +662,7 @@ fun HotelMenuScreen(
                                     }
                                 }
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(18.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.White,
                                 unfocusedContainerColor = SurfaceVariantLight,
@@ -747,8 +742,8 @@ fun HotelMenuScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .aspectRatio(16f / 9f)
-                                            .shadow(8.dp, RoundedCornerShape(18.dp))
-                                            .clip(RoundedCornerShape(18.dp))
+                                            .shadow(8.dp, RoundedCornerShape(24.dp))
+                                            .clip(RoundedCornerShape(24.dp))
                                     ) {
                                         if (heroTopItems.isNotEmpty()) {
                                             HotelItemsCarousel(
@@ -923,7 +918,7 @@ fun HotelCategoryTabsRow(
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp
+        shadowElevation = 0.dp
     ) {
         LazyRow(
             state = listState,
@@ -1046,7 +1041,7 @@ fun HotelCategoryCircleTab(
             Text(
                 text = hint,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.sp,
+                fontSize = 10.sp,
                 color = TextMuted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -1079,20 +1074,20 @@ fun MenuGridCard(
             .alpha(if (isAvailable) 1f else 0.65f)
             .clickable(onClick = onView)
             .testTag("${tagPrefix}menu_item_${product.id}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isAvailable) MaterialTheme.colorScheme.surface
             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(126.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
             ) {
                 ProductImage(
                     url = product.imageUrl,
@@ -1106,13 +1101,13 @@ fun MenuGridCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(6.dp),
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = PastelPeach,
                         contentColor = DarkGreenText
                     ) {
                         Text(
                             "POPULAR",
-                            fontSize = 9.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -1125,12 +1120,12 @@ fun MenuGridCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = NaturalBadgeRed,
                                 contentColor = Color.White
                             ) {
                                 Text(
-                                    text = if (!isHotelActive) "CLOSED" else "UNAVAILABLE",
+                                    text = if (!isHotelActive) "Closed" else "Not available",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -1186,9 +1181,9 @@ fun MenuGridCard(
                 )
             } else {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, OutlineSoft),
+                    border = null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(34.dp)

@@ -118,7 +118,7 @@ fun HubSearchScreen(
 
     Scaffold(containerColor = Mk.Canvas, topBar = {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Mk.Ink) }
+            com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { Text("Search food, shops, jobs, homes", style = MkType.Body, color = Mk.Ink3) },
@@ -160,7 +160,7 @@ fun HubSearchScreen(
                 else -> results.filterKeys { filter == null || it == filter }.forEach { (g, hits) ->
                     item("h_${g.name}") {
                         Row(Modifier.padding(start = MkGutter, end = MkGutter, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${g.emoji} ${g.label}", style = MkType.Title, color = Mk.Ink, modifier = Modifier.weight(1f))
+                            Text(g.label, style = MkType.Title, color = Mk.Ink, modifier = Modifier.weight(1f))
                             if (filter == null && hits.size > 3) TextButton(onClick = { filter = g }) { Text("See ${hits.size}", style = MkType.Label, color = Mk.Brand) }
                         }
                     }
@@ -194,7 +194,7 @@ private fun govtHit(g: GovtJob) = HubHit(HubSection.Jobs, g.id, g.title, "${g.de
 private fun HitRow(h: HubHit, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(MkShape.Md).background(Mk.Sunken), contentAlignment = Alignment.Center) {
-            if (h.image.isNullOrBlank()) Text(h.emoji, fontSize = 22.sp)
+            if (h.image.isNullOrBlank()) com.example.ui.components.Art(artOf(h.emoji), 32.dp)
             else AsyncImage(h.image, h.title, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
         }
         Spacer(Modifier.width(10.dp))
@@ -204,4 +204,15 @@ private fun HitRow(h: HubHit, onClick: () -> Unit) {
         }
         h.price?.let { Text(it, style = MkType.Label, color = Mk.Ink, modifier = Modifier.padding(start = 8.dp)) }
     }
+}
+
+/** The drawing for a result without a photo. */
+private fun artOf(mark: String): Int = when (mark) {
+    "🍛" -> com.example.R.drawable.art_biryani
+    "🛒" -> com.example.R.drawable.art_basket
+    "💼" -> com.example.R.drawable.art_jobs
+    "🏠" -> com.example.R.drawable.art_home
+    "♻️" -> com.example.R.drawable.art_used
+    "🏛️" -> com.example.R.drawable.art_govt
+    else -> com.example.R.drawable.art_search
 }

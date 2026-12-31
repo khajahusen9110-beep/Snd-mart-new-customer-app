@@ -66,8 +66,8 @@ fun LocalAdCard(ad: LocalAd, onOpen: (LocalAd) -> Unit, modifier: Modifier = Mod
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(10.dp, RoundedCornerShape(18.dp), clip = false)
-            .clip(RoundedCornerShape(18.dp))
+            .shadow(10.dp, RoundedCornerShape(24.dp), clip = false)
+            .clip(RoundedCornerShape(24.dp))
             .background(SurfaceVariantLight)
             .aspectRatio(16f / 9f)
     ) {

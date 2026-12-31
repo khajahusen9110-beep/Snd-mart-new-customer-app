@@ -97,8 +97,8 @@ private fun artFor(icon: ImageVector): ArtColors = when (icon) {
     Icons.Outlined.Landscape -> ArtColors(Color(0xFFEAF5E1), Color(0xFFD3EBC2), Color(0xFF3B6B17))
     Icons.Outlined.Bed -> ArtColors(Color(0xFFFFF0E3), Color(0xFFFFDDC2), Color(0xFF9A4A0B))
     Icons.Outlined.Storefront -> ArtColors(Color(0xFFFFF5DB), Color(0xFFFFE8AD), Color(0xFF8F5A00))
-    Icons.Outlined.TwoWheeler, Icons.Outlined.DirectionsCar -> ArtColors(Color(0xFFE3F2FC), Color(0xFFC6E3F7), Color(0xFF00639B))
-    else -> ArtColors(Color(0xFFF3EEFF), Color(0xFFE1D6FF), Mk.BrandDeep)
+    Icons.Outlined.TwoWheeler, Icons.Outlined.DirectionsCar -> ArtColors(Color(0xFFE1EFF0), Color(0xFFC9E2E4), Color(0xFF1B6670))
+    else -> ArtColors(Color(0xFFE9F3EA), Color(0xFFCDE6D3), Mk.BrandDeep)
 }
 
 /** Soft gradient with the category's icon in a white circle. Used where a post has no photo, or while it loads. */

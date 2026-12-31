@@ -56,7 +56,7 @@ fun DeleteAccountDialog(
                 onClick = onConfirm,
                 enabled = understood && !isDeleting,
                 colors = ButtonDefaults.buttonColors(containerColor = NaturalBadgeRed),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.testTag("delete_account_confirm")
             ) {
                 if (isDeleting) {

@@ -71,13 +71,13 @@ fun TaxesChargesRow(
             Column(Modifier.padding(start = 2.dp)) {
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Handling Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                    Text("Handling fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                     Text("₹${fmt.format(handlingFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (platformFee > 0.0) {
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Platform Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                        Text("Platform fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                         Text("₹${fmt.format(platformFee)}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                     }
                 }

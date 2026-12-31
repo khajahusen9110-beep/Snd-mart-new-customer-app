@@ -63,7 +63,7 @@ import kotlinx.coroutines.coroutineScope
 /** Veg marks follow the Indian food-labelling convention (green = veg, red-brown = non-veg). */
 private val VegGreen = Color(0xFF0F8A3B)
 private val NonVegRed = Color(0xFFB3261E)
-private val RatingGreen = Color(0xFF1F7A3A)
+private val RatingGreen = Color(0xFF177A48)
 
 // ---------------------------------------------------------------------------------------------
 // State
@@ -162,38 +162,22 @@ fun RatingBadge(rating: Double?, modifier: Modifier = Modifier, count: Int? = nu
     if (rating == null) return
     if (rating <= 0.0) {
         Surface(
-            shape = RoundedCornerShape(7.dp),
+            shape = RoundedCornerShape(50),
             color = SurfaceVariantLight,
             contentColor = TextSecondary,
             modifier = modifier
         ) {
             Text(
-                "NEW",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.5.sp,
+                "New",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
             )
         }
         return
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clip(RoundedCornerShape(7.dp))
-                .background(RatingGreen)
-                .padding(horizontal = 7.dp, vertical = 3.dp)
-        ) {
-            Text(
-                text = "%.1f".format(rating),
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 12.5.sp,
-                color = Color.White
-            )
-            Spacer(modifier = Modifier.width(2.dp))
-            Icon(Icons.Default.Star, contentDescription = "rating", tint = Color.White, modifier = Modifier.size(12.dp))
-        }
+        com.example.ui.components.RatingPill("%.1f".format(rating))
         if (count != null && count > 0) {
             Text(
                 text = if (count == 1) "1 rating" else "$count ratings",
@@ -236,21 +220,20 @@ private fun FoodChipPill(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) NaturalPrimaryContainer else Color.White,
-        contentColor = if (selected) NaturalPrimary else TextPrimary,
-        border = BorderStroke(1.dp, if (selected) NaturalPrimary.copy(alpha = 0.6f) else OutlineBorder),
-        modifier = Modifier.height(34.dp).testTag(testTag)
+        shape = RoundedCornerShape(50),
+        color = if (selected) NaturalPrimary else Color.White,
+        contentColor = if (selected) Color.White else TextPrimary,
+        modifier = Modifier.height(40.dp).testTag(testTag)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 11.dp)
+            modifier = Modifier.padding(horizontal = 14.dp)
         ) {
             if (leading != null) {
                 leading()
                 Spacer(modifier = Modifier.width(5.dp))
             }
-            Text(text, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+            Text(text, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
             if (trailing != null) {
                 Spacer(modifier = Modifier.width(3.dp))
                 trailing()
@@ -267,23 +250,21 @@ private fun FoodChipPill(
 @Composable
 fun VegModeSwitch(enabled: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (enabled) VegGreen.copy(alpha = 0.10f) else Color.White,
-        border = BorderStroke(1.dp, if (enabled) VegGreen.copy(alpha = 0.6f) else OutlineBorder),
+        shape = RoundedCornerShape(50),
+        color = if (enabled) NaturalPrimaryContainer else Color.White,
         onClick = { onChange(!enabled) },
-        modifier = modifier.height(34.dp).testTag("veg_mode_switch")
+        modifier = modifier.height(40.dp).testTag("veg_mode_switch")
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 9.dp, end = 4.dp)
+            modifier = Modifier.padding(start = 13.dp, end = 7.dp)
         ) {
             VegMark(isVeg = true, size = 12)
             Spacer(modifier = Modifier.width(5.dp))
             Text(
-                "VEG",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.6.sp,
+                "Veg only",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = if (enabled) VegGreen else TextPrimary
             )
             Spacer(modifier = Modifier.width(7.dp))
@@ -292,7 +273,7 @@ fun VegModeSwitch(enabled: Boolean, onChange: (Boolean) -> Unit, modifier: Modif
                 modifier = Modifier
                     .padding(end = 5.dp)
                     .size(width = 30.dp, height = 17.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(if (enabled) VegGreen else OutlineBorder)
                     .clickable { onChange(!enabled) }
                     .padding(2.dp),
@@ -406,7 +387,7 @@ fun FoodSortSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White,
+        containerColor = com.example.ui.theme.BackgroundLight,
         modifier = Modifier.testTag("food_sort_sheet").then(com.example.ui.components.globalTapFeedbackModifier)
     ) {
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
@@ -419,7 +400,7 @@ fun FoodSortSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelect(option) }
                             .padding(vertical = 10.dp)
                             .testTag("food_sort_${option.name.lowercase()}")
@@ -463,7 +444,7 @@ fun FoodMindCategories(
 ) {
     if (categories.isEmpty()) return
     Column(modifier = modifier.fillMaxWidth().testTag("food_mind_categories")) {
-        ListingSectionHeader("WHAT'S ON YOUR MIND?")
+        ListingSectionHeader("What do you feel like?")
         Spacer(modifier = Modifier.height(10.dp))
         val columns = if (categories.size > 6) categories.chunked(2) else categories.map { listOf(it) }
         Row(
@@ -478,7 +459,7 @@ fun FoodMindCategories(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .width(78.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .clickable { onSelect(if (selected) null else cat.name) }
                                 .testTag("food_mind_${cat.id}")
                         ) {
@@ -513,27 +494,13 @@ fun FoodMindCategories(
     }
 }
 
-/** Spaced capital heading with hairlines on both sides ("ALL RESTAURANTS"). */
+/** Big left-aligned heading above a list. */
 @Composable
 fun ListingSectionHeader(title: String, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)
-    ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = OutlineBorder)
-        Text(
-            title.uppercase(),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 2.sp,
-            color = TextMuted,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp).widthIn(max = 280.dp)
-        )
-        HorizontalDivider(modifier = Modifier.weight(1f), color = OutlineBorder)
-    }
+    Text(
+        title, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary,
+        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp)
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -544,10 +511,10 @@ private class ListingGroup(val tier: Int, val title: String)
 
 // Same order as Vendor.sortTier: Featured+Open, Open, Featured+Closed, Closed.
 private val ListingGroups = listOf(
-    ListingGroup(0, "Featured Hotels – Open Now"),
-    ListingGroup(1, "Open Hotels"),
-    ListingGroup(2, "Featured Hotels – Closed"),
-    ListingGroup(3, "Closed Hotels")
+    ListingGroup(0, "Featured, open now"),
+    ListingGroup(1, "Open now"),
+    ListingGroup(2, "Featured, closed now"),
+    ListingGroup(3, "Closed now")
 )
 
 /**
@@ -589,7 +556,7 @@ fun LazyListScope.restaurantListing(
                 ) {
                     Text("No restaurants match these filters.", color = TextSecondary, fontSize = 15.sp)
                     Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedButton(onClick = { state.setFilters(FoodListFilters()) }, shape = RoundedCornerShape(20.dp)) {
+                    OutlinedButton(onClick = { state.setFilters(FoodListFilters()) }, shape = RoundedCornerShape(50)) {
                         Text("Clear filters")
                     }
                 }
@@ -653,10 +620,10 @@ fun RestaurantListingCard(
             .fillMaxWidth()
             .clickable { onClick() }
             .testTag("hotel_card_${vendor.id}"),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
@@ -680,7 +647,7 @@ fun RestaurantListingCard(
                         modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Surface(shape = RoundedCornerShape(8.dp), color = Color.White, contentColor = TextPrimary) {
+                        Surface(shape = RoundedCornerShape(12.dp), color = Color.White, contentColor = TextPrimary) {
                             Text(
                                 text = when {
                                     !vendor.isActive -> "Currently closed"
@@ -695,29 +662,29 @@ fun RestaurantListingCard(
                     }
                 }
                 if (vendor.isFeatured == true) {
-                    Surface(
-                        shape = RoundedCornerShape(topStart = 0.dp, bottomEnd = 10.dp, topEnd = 0.dp, bottomStart = 0.dp),
-                        color = NaturalPrimaryDark.copy(alpha = 0.85f),
-                        contentColor = Color.White,
-                        modifier = Modifier.align(Alignment.TopStart)
-                    ) {
-                        Text(
-                            "FEATURED",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
-                    }
+                    Text(
+                        "Featured", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).clip(RoundedCornerShape(50)).background(InkGreen).padding(horizontal = 11.dp, vertical = 5.dp)
+                    )
+                }
+                // delivery time in a white pill on the photo (only when it can be worked out from the distance)
+                val eta = if (isOpen) deliveryEtaLabel(distanceKm) else null
+                if (eta != null) Row(
+                    Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 11.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = RatingGreen, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(eta, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1)
                 }
                 Surface(
                     onClick = onToggleFavourite,
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = Color.White,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(10.dp)
-                        .size(34.dp)
+                        .size(38.dp)
                         .testTag("hotel_fav_${vendor.id}")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -734,20 +701,20 @@ fun RestaurantListingCard(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(bottom = 30.dp)
-                            .clip(RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
-                            .background(Brush.horizontalGradient(listOf(NaturalPrimary, NaturalPrimary.copy(alpha = 0.75f))))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(topEnd = 50.dp, bottomEnd = 50.dp))
+                            .background(BrandOrange)
+                            .padding(start = 12.dp, end = 14.dp, top = 5.dp, bottom = 5.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocalOffer, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                            Icon(Icons.Default.LocalOffer, contentDescription = null, tint = InkOnOrange, modifier = Modifier.size(13.dp))
                             Spacer(modifier = Modifier.width(5.dp))
-                            Text(offerText, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            Text(offerText, color = InkOnOrange, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                         }
                     }
                 }
             }
 
-            Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 13.dp)) {
+            Column(modifier = Modifier.padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = vendor.name,
@@ -762,25 +729,13 @@ fun RestaurantListingCard(
                     RatingBadge(rating = rating?.first)
                 }
                 val meta = listOfNotNull(
-                    if (isOpen) deliveryEtaLabel(distanceKm) else null,
                     distanceKm?.let { distanceLabel(it) },
                     priceTierLabel(vendor.effectivePriceTier)
                 )
-                if (meta.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = RatingGreen, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            meta.joinToString("  •  "),
-                            fontSize = 13.sp,
-                            color = TextSecondary,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                if (meta.isNotEmpty()) Text(
+                    meta.joinToString(" · "), fontSize = 13.5.sp, lineHeight = 18.sp, color = TextSecondary, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)
+                )
                 if (!vendor.address.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -820,10 +775,10 @@ fun RestaurantInfoCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth().testTag("restaurant_info_card"),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
@@ -891,7 +846,7 @@ fun RestaurantInfoCard(
                 ) {
                     offers.forEach { o ->
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = NaturalPrimaryContainer,
                             border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.25f))
                         ) {
@@ -1052,7 +1007,7 @@ fun MenuDishRow(
                 Box(
                     modifier = Modifier
                         .size(width = 124.dp, height = 116.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(18.dp))
                 ) {
                     ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
                 }
@@ -1062,14 +1017,14 @@ fun MenuDishRow(
                             quantity = quantityInCart,
                             onIncrease = onIncrease,
                             onDecrease = onDecrease,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().border(2.5.dp, BackgroundLight, RoundedCornerShape(50)).padding(2.dp),
                             testTagPrefix = "hotel_item_${product.id}"
                         )
                     } else {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = Color.White,
-                            border = BorderStroke(1.dp, OutlineBorder),
+                            border = null,
                             modifier = Modifier.fillMaxWidth().height(34.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -1097,7 +1052,7 @@ private fun formatRupees(v: Double): String =
 fun MenuBrowseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         color = TextPrimary,
         contentColor = Color.White,
         shadowElevation = 8.dp,
@@ -1122,7 +1077,7 @@ fun MenuCategorySheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = com.example.ui.theme.BackgroundLight,
         modifier = Modifier.testTag("menu_category_sheet").then(com.example.ui.components.globalTapFeedbackModifier)
     ) {
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
@@ -1134,7 +1089,7 @@ fun MenuCategorySheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable { onSelect(id) }
                         .padding(vertical = 12.dp, horizontal = 4.dp)
                 ) {

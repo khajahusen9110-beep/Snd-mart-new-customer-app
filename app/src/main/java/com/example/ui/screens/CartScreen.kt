@@ -178,11 +178,9 @@ fun CartScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Cart", fontWeight = FontWeight.ExtraBold) },
+                title = { com.example.ui.components.ScreenTitle("Your cart") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 actions = {
                     if (freshItems.isNotEmpty()) {
@@ -213,7 +211,8 @@ fun CartScreen(
             if (freshItems.isNotEmpty()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shadowElevation = 8.dp,
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    shadowElevation = 12.dp,
                     color = MaterialTheme.colorScheme.surface
                 ) {
                     Column(
@@ -226,9 +225,9 @@ fun CartScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(Modifier.padding(start = 6.dp, end = 14.dp)) {
                                 Text(
-                                    "Total to Pay",
+                                    "To pay",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextSecondary
                                 )
@@ -236,7 +235,7 @@ fun CartScreen(
                                     "₹${"%.0f".format(payable)}",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = NaturalPrimary
+                                    color = TextPrimary
                                 )
                             }
                             Button(
@@ -252,15 +251,16 @@ fun CartScreen(
                                 },
                                 enabled = hotelClosedMessage == null,
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .weight(1f)
+                                    .heightIn(min = 56.dp)
                                     .testTag("proceed_to_checkout_button"),
                                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(24.dp)
+                                shape = RoundedCornerShape(50)
                             ) {
                                 if (unavailableItems.isNotEmpty()) {
-                                    Text("Remove unavailable items & continue", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("Remove unavailable items & continue", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                                 } else {
-                                    Text("Proceed to Checkout", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text("Checkout", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                                 }
@@ -282,8 +282,8 @@ fun CartScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
+                shape = RoundedCornerShape(28.dp),
+                color = Color.White
             ) {
                 Row(
                     modifier = Modifier
@@ -297,36 +297,36 @@ fun CartScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (!isHotelCartSelected) NaturalPrimaryContainer else Color.Transparent)
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(if (!isHotelCartSelected) NaturalPrimary else Color.Transparent)
                             .clickable { isHotelCartSelected = false }
                             .padding(vertical = 10.dp)
                             .testTag("tab_grocery_cart"),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Grocery Cart ($groceryCount)",
+                            text = "Grocery ($groceryCount)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = if (!isHotelCartSelected) NaturalOnPrimaryContainer else TextSecondary
+                            color = if (!isHotelCartSelected) Color.White else TextSecondary
                         )
                     }
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (isHotelCartSelected) NaturalPrimaryContainer else Color.Transparent)
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(if (isHotelCartSelected) NaturalPrimary else Color.Transparent)
                             .clickable { isHotelCartSelected = true }
                             .padding(vertical = 10.dp)
                             .testTag("tab_hotel_cart"),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Hotel Cart ($hotelCount)",
+                            text = "Hotel food ($hotelCount)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = if (isHotelCartSelected) NaturalOnPrimaryContainer else TextSecondary
+                            color = if (isHotelCartSelected) Color.White else TextSecondary
                         )
                     }
                 }
@@ -345,35 +345,12 @@ fun CartScreen(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.ShoppingCart,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = if (isHotelCartSelected) "Your hotel cart is empty" else "Your grocery cart is empty",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Explore items in your city and add them to cart.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = onBack,
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(24.dp)
-                        ) {
-                            Text("Start Shopping")
-                        }
-                    }
+                    com.example.ui.components.BrandEmpty(
+                        com.example.R.drawable.art_basket,
+                        title = if (isHotelCartSelected) "Your hotel cart is empty" else "Your grocery cart is empty",
+                        body = "Explore items in your city and add them to cart.",
+                        action = "Start shopping", onAction = onBack
+                    )
                 }
             } else {
                 LazyColumn(
@@ -384,7 +361,7 @@ fun CartScreen(
                     if (errorLoadingPrices != null) {
                         item {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -414,7 +391,7 @@ fun CartScreen(
                     } else {
                         item {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = PastelSage,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -430,7 +407,7 @@ fun CartScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Prices verified live with ${cityId ?: "your city"}'s current stock",
+                                        text = "Prices checked just now",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = DarkGreenText,
                                         fontWeight = FontWeight.SemiBold
@@ -443,7 +420,7 @@ fun CartScreen(
                     if (hotelClosedMessage != null) {
                         item {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = NaturalBadgeRed.copy(alpha = 0.12f),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f)),
                                 modifier = Modifier
@@ -473,7 +450,7 @@ fun CartScreen(
                     } else if (perItemUnavailable.isNotEmpty()) {
                         item {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = NaturalBadgeRed.copy(alpha = 0.12f),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f)),
                                 modifier = Modifier
@@ -521,7 +498,7 @@ fun CartScreen(
                             val isFreeUnlocked = subtotal >= threshold
                             val amountNeeded = (threshold - subtotal).coerceAtLeast(0.0)
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = if (isFreeUnlocked) PastelSage else PastelPeach,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -587,7 +564,7 @@ fun CartScreen(
                         item {
                             Column {
                                 Text(
-                                    "Add more items 🍽️",
+                                    "Add more items",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -616,20 +593,20 @@ fun CartScreen(
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                            border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    "Bill Details",
+                                    "Bill",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 feeNudge?.let { t ->
-                                    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                                        Text("🎉 $t", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857), modifier = Modifier.padding(10.dp))
+                                    Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                        Text(t, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857), modifier = Modifier.padding(10.dp))
                                     }
                                 }
                                 BillRow("Item Subtotal", "₹${"%.2f".format(subtotal)}")
@@ -647,19 +624,19 @@ fun CartScreen(
                                         color = SuccessGreen
                                     )
                                 }
-                                BillRow("Delivery Fee", "Calculated at checkout", color = TextSecondary)
+                                BillRow("Delivery fee", "Calculated at checkout", color = TextSecondary)
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                                 BillRow(
-                                    "Total to Pay",
+                                    "To pay",
                                     "₹${"%.2f".format(payable)}",
                                     isBold = true,
-                                    fontSize = 16.sp,
-                                    color = NaturalPrimary
+                                    fontSize = 19.sp,
+                                    color = TextPrimary
                                 )
                                 if (promoDiscount > 0 || autoCouponDiscount > 0) {
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "You save ₹${"%.0f".format(promoDiscount + autoCouponDiscount)} 🎉",
+                                        text = "You save ₹${"%.0f".format(promoDiscount + autoCouponDiscount)}",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = SuccessGreen
@@ -695,13 +672,9 @@ fun CartItemRow(
             .fillMaxWidth()
             .alpha(if (isPurchasable) 1f else 0.6f)
             .testTag("cart_item_$tagSuffix"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (!isPurchasable) NaturalBadgeRed.copy(alpha = 0.4f) else com.example.ui.theme.OutlineSoft
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = if (!isPurchasable) androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.4f)) else null
     ) {
         Row(
             modifier = Modifier
@@ -711,8 +684,8 @@ fun CartItemRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(68.dp)
+                    .clip(RoundedCornerShape(18.dp))
             ) {
                 ProductImage(
                     url = item.product.imageUrl,
@@ -726,14 +699,15 @@ fun CartItemRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    fontSize = 15.5.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (!item.cartItem.customNote.isNullOrBlank() || !item.cartItem.customPhotoPath.isNullOrBlank()) {
                     Text(
-                        text = listOfNotNull(item.cartItem.customNote?.takeIf { it.isNotBlank() }?.let { "✏️ $it" }, item.cartItem.customPhotoPath?.takeIf { it.isNotBlank() }?.let { "📷 Photo added" }).joinToString(" · "),
+                        text = listOfNotNull(item.cartItem.customNote?.takeIf { it.isNotBlank() }?.let { "Note: $it" }, item.cartItem.customPhotoPath?.takeIf { it.isNotBlank() }?.let { "Photo added" }).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         maxLines = 2,
@@ -750,7 +724,7 @@ fun CartItemRow(
                         text = "Total: ₹${"%.0f".format(item.totalPrice)}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        color = NaturalPrimary
+                        color = TextPrimary
                     )
                 }
                 if (rowMessage != null) {
@@ -781,7 +755,7 @@ fun CartItemRow(
                     onClick = onRemove,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = NaturalBadgeRed),
                     border = androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.5f)),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.testTag("remove_cart_item_$tagSuffix")
                 ) {
                     Text("Remove", fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -796,9 +770,9 @@ fun CartItemRow(
 private fun RecommendedFoodCard(product: ResolvedProduct, onAdd: () -> Unit) {
     var added by remember { mutableStateOf(false) }
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft),
+        border = null,
         modifier = Modifier.width(132.dp)
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
@@ -808,7 +782,7 @@ private fun RecommendedFoodCard(product: ResolvedProduct, onAdd: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(88.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(12.dp))
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(

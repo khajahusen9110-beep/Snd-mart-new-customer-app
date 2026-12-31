@@ -76,7 +76,7 @@ private fun DealsTopBar(title: String, sub: String?, onBack: () -> Unit, actions
                 if (sub != null) Text(sub, fontSize = 11.sp, color = Dl.Muted, maxLines = 1)
             }
         },
-        navigationIcon = { IconButton(onClick = { AppFeedback.tap(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Dl.Ink) } },
+        navigationIcon = { com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = { AppFeedback.tap(); onBack() }, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp) },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Dl.Page)
     )
@@ -99,7 +99,7 @@ private fun DealsSearchField(value: String, onChange: (String) -> Unit, onSearch
 @Composable
 private fun CenterMessage(title: String, text: String, action: String? = null, onAction: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(Dl.BrandSoft), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(26.dp)).background(Dl.BrandSoft), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.LocalOffer, null, tint = Dl.Brand, modifier = Modifier.size(30.dp))
         }
         Spacer(Modifier.height(12.dp))
@@ -283,7 +283,7 @@ fun DealsListContent(
         }
     }
 
-    if (sortOpen) ModalBottomSheet(onDismissRequest = { sortOpen = false }, containerColor = Color.White) {
+    if (sortOpen) ModalBottomSheet(onDismissRequest = { sortOpen = false }, containerColor = com.example.ui.theme.BackgroundLight) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Text("Sort deals", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             DealSort.entries.forEach { s ->
@@ -368,7 +368,7 @@ fun DealDetailContent(
 
                 if (d.couponCode != null) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Dl.GreenSoft).dashedBorder(Dl.Green, 14.dp).padding(12.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Dl.GreenSoft).dashedBorder(Dl.Green, 14.dp).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -377,7 +377,7 @@ fun DealDetailContent(
                         }
                         Button(
                             onClick = { onCopy(d.couponCode); copied = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = Dl.Green), shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Dl.Green), shape = RoundedCornerShape(50),
                             modifier = Modifier.testTag("copy_coupon")
                         ) {
                             Icon(if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy, null, modifier = Modifier.size(16.dp))
@@ -388,7 +388,7 @@ fun DealDetailContent(
                 }
 
                 // how it works, in three short steps
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("How to get this deal", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Dl.Ink)
                     Step(1, "Tap the button below. ${d.storeName} opens in your browser or app.")
                     Step(2, if (d.couponCode != null) "Add the item and paste the code at checkout." else "Add the item. The offer price shows on the store.")
@@ -401,7 +401,7 @@ fun DealDetailContent(
                 if (!detail.terms.isNullOrBlank()) {
                     Text(
                         if (showTerms) "Hide offer terms" else "Offer terms", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Dl.Brand,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { showTerms = !showTerms }.padding(vertical = 4.dp)
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { showTerms = !showTerms }.padding(vertical = 4.dp)
                     )
                     if (showTerms) Text(detail.terms, fontSize = 12.sp, color = Dl.Muted, lineHeight = 17.sp)
                 }
@@ -416,7 +416,7 @@ fun DealDetailContent(
         }
         Surface(shadowElevation = 12.dp, color = Color.White) {
             Button(
-                onClick = onBuy, enabled = !opening, shape = RoundedCornerShape(14.dp),
+                onClick = onBuy, enabled = !opening, shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = Dl.Brand),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp).testTag("buy_on_store")
             ) {

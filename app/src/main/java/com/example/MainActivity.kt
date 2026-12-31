@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -47,8 +48,8 @@ import com.example.ui.components.LocalActivePromo
 import com.example.ui.components.LocationDetectionState
 import com.example.ui.components.LocationRequirementDialog
 import com.example.ui.components.OfferRibbon
-import com.example.ui.components.navIconScale
-import com.example.ui.components.navTopIndicator
+import com.example.ui.components.BrandBottomBar
+import com.example.ui.components.BrandTab
 import com.example.ui.components.PromoState
 import com.example.ui.screens.*
 import com.example.ui.theme.*
@@ -92,12 +93,12 @@ sealed class Screen(val route: String, val title: String) {
     object StoreDetail : Screen("store/{storeId}", "Shop") {
         fun createRoute(storeId: String) = "store/$storeId"
     }
-    object ReferEarn : Screen("refer_earn", "Refer & Earn")
-    object AgentCode : Screen("agent_code", "Agent Code")
-    object MyReviews : Screen("my_reviews", "My Reviews")
-    object AddressBook : Screen("address_book", "Saved Addresses")
-    object EditProfile : Screen("edit_profile", "Edit Profile")
-    object HelpSupport : Screen("help_support/{orderNumber}", "Help & Support") {
+    object ReferEarn : Screen("refer_earn", "Refer and earn")
+    object AgentCode : Screen("agent_code", "Agent code")
+    object MyReviews : Screen("my_reviews", "My reviews")
+    object AddressBook : Screen("address_book", "Saved addresses")
+    object EditProfile : Screen("edit_profile", "Edit profile")
+    object HelpSupport : Screen("help_support/{orderNumber}", "Help and support") {
         fun createRoute(orderNumber: String? = null) = "help_support/${orderNumber ?: "none"}"
     }
     object Auth : Screen("auth", "Account")
@@ -725,127 +726,51 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                             bottomBar = {
                                 if (isTopLevelDestination) {
-                                    Column {
-                                    HorizontalDivider(color = com.example.ui.theme.OutlineSoft, thickness = 1.dp)
-                                    NavigationBar(
-                                        containerColor = Color.White,
-                                        tonalElevation = 0.dp
-                                    ) {
-                                        val groceryCart by repository.groceryCart.collectAsState()
-                                        val hotelCart by repository.hotelCart.collectAsState()
-                                        val cartCount = groceryCart.sumOf { it.quantity } + hotelCart.sumOf { it.quantity }
-
-                                        val navItemColors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = NaturalPrimary,
-                                            selectedTextColor = NaturalPrimary,
-                                            indicatorColor = NaturalPrimaryContainer,
-                                            unselectedIconColor = TextSecondary,
-                                            unselectedTextColor = TextSecondary
-                                        )
-
-                                NavigationBarItem(
-                                    selected = (currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route),
-                                    onClick = {
-                                        // Home always goes back to the all-in-one home (Food and Stores are sections inside it)
-                                        if (currentDestination != Screen.Hub.route) navController.navigate(Screen.Hub.route) {
-                                            popUpTo(Screen.Hub.route) { inclusive = true }
-                                            launchSingleTop = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route))) {
-                                        Icon(
-                                            if ((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) Icons.Filled.Storefront else Icons.Outlined.Storefront,
-                                            contentDescription = "Home"
-                                        )
+                                    val groceryCart by repository.groceryCart.collectAsState()
+                                    val hotelCart by repository.hotelCart.collectAsState()
+                                    val cartCount = groceryCart.sumOf { it.quantity } + hotelCart.sumOf { it.quantity }
+                                    fun openTab(route: String) = navController.navigate(route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    },
-                                    label = { Text("Home", fontWeight = if ((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)).testTag("nav_item_home")
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentDestination == Screen.Cart.route,
-                                    onClick = {
-                                        navController.navigate(Screen.Cart.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale(currentDestination == Screen.Cart.route)) {
-                                        BadgedBox(
-                                            badge = {
-                                                if (cartCount > 0) {
-                                                    Badge(containerColor = NaturalBadgeRed, contentColor = Color.White) {
-                                                        Text("$cartCount", fontWeight = FontWeight.Bold)
-                                                    }
+                                    BrandBottomBar(
+                                        tabs = listOf(
+                                            BrandTab(R.drawable.nav_home, "Home", "nav_item_home") {
+                                                // Home always goes back to the all-in-one home (Food and Stores are sections inside it)
+                                                if (currentDestination != Screen.Hub.route) navController.navigate(Screen.Hub.route) {
+                                                    popUpTo(Screen.Hub.route) { inclusive = true }
+                                                    launchSingleTop = true
                                                 }
-                                            }
-                                        ) {
-                                            Icon(
-                                                if (currentDestination == Screen.Cart.route) Icons.Filled.ShoppingCart else Icons.Outlined.ShoppingCart,
-                                                contentDescription = "Cart"
-                                            )
+                                            },
+                                            BrandTab(R.drawable.nav_orders, "Orders", "nav_item_orders") { openTab(Screen.Orders.route) },
+                                            BrandTab(R.drawable.nav_cart, "Cart", "nav_item_cart", badge = cartCount) { openTab(Screen.Cart.route) },
+                                            BrandTab(R.drawable.nav_user, "Profile", "nav_item_profile") { openTab(Screen.Profile.route) }
+                                        ),
+                                        selected = when (currentDestination) {
+                                            Screen.Orders.route -> 1
+                                            Screen.Cart.route -> 2
+                                            Screen.Profile.route -> 3
+                                            else -> 0
                                         }
-                                    }
-                                    },
-                                    label = { Text("Cart", fontWeight = if (currentDestination == Screen.Cart.route) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator(currentDestination == Screen.Cart.route).testTag("nav_item_cart")
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentDestination == Screen.Orders.route,
-                                    onClick = {
-                                        navController.navigate(Screen.Orders.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale(currentDestination == Screen.Orders.route)) {
-                                        Icon(
-                                            if (currentDestination == Screen.Orders.route) Icons.Filled.ReceiptLong else Icons.Outlined.ReceiptLong,
-                                            contentDescription = "Orders"
-                                        )
-                                    }
-                                    },
-                                    label = { Text("Orders", fontWeight = if (currentDestination == Screen.Orders.route) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator(currentDestination == Screen.Orders.route).testTag("nav_item_orders")
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentDestination == Screen.Profile.route,
-                                    onClick = {
-                                        navController.navigate(Screen.Profile.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
-                                        Icon(
-                                            if (currentDestination == Screen.Profile.route) Icons.Filled.Person else Icons.Outlined.Person,
-                                            contentDescription = "Profile"
-                                        )
-                                    }
-                                    },
-                                    label = { Text("Profile", fontWeight = if (currentDestination == Screen.Profile.route) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator(currentDestination == Screen.Profile.route).testTag("nav_item_profile")
-                                )
+                                    )
+                                }
                             }
-                                    }
+                        ) { innerPadding ->
+                    // The home starts with the green header, so the strip behind the phone's own status icons is green there too
+                    val greenTop = currentDestination == Screen.Hub.route
+                    val view = androidx.compose.ui.platform.LocalView.current
+                    LaunchedEffect(greenTop) {
+                        androidx.core.view.WindowCompat.getInsetsController(window, view).run {
+                            isAppearanceLightStatusBars = !greenTop
+                            isAppearanceLightNavigationBars = true
                         }
                     }
-                ) { innerPadding ->
-                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                            .drawBehind { if (greenTop) drawRect(NaturalPrimary, size = androidx.compose.ui.geometry.Size(size.width, innerPadding.calculateTopPadding().toPx() + 1f)) }
+                            .padding(innerPadding).consumeWindowInsets(innerPadding)
+                    ) {
                         var verifiedHasAddress by remember { mutableStateOf<Boolean?>(null) }
 
                         LaunchedEffect(Unit) {
@@ -1632,7 +1557,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                             }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                        shape = RoundedCornerShape(20.dp)
+                                        shape = RoundedCornerShape(50)
                                     ) {
                                         Text("Switch & Clear Cart")
                                     }

@@ -408,11 +408,9 @@ fun OrderDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(order?.orderNumber ?: "Order Details", fontWeight = FontWeight.Bold) },
+                title = { com.example.ui.components.ScreenTitle(order?.orderNumber ?: "Your order") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 actions = {
                     IconButton(onClick = { loadOrderData(isSilent = false) }, modifier = Modifier.testTag("refresh_detail_button")) {
@@ -426,7 +424,7 @@ fun OrderDetailScreen(
         bottomBar = {
             if (order != null) {
                 // Delivered: "Reorder" (puts the same items back in the cart, skipping what is no longer available)
-                // and "Rate Order" while no review has been given for this order
+                // and "Rate order" while no review has been given for this order
                 val hasReviewed = reviewSubmitted || reviewedOrderIds.contains(orderId)
                 val delivered = order!!.status.lowercase() == "delivered"
                 var reordering by remember { mutableStateOf(false) }
@@ -461,7 +459,7 @@ fun OrderDetailScreen(
                                     }
                                 },
                                 modifier = Modifier.weight(1f).height(48.dp).testTag("reorder_button"),
-                                shape = RoundedCornerShape(24.dp)
+                                shape = RoundedCornerShape(50)
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -474,11 +472,11 @@ fun OrderDetailScreen(
                                     .height(48.dp)
                                     .testTag("rate_order_button"),
                                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(24.dp)
+                                shape = RoundedCornerShape(50)
                             ) {
                                 Icon(Icons.Default.Star, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Rate Order", fontWeight = FontWeight.Bold)
+                                Text("Rate order", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -529,7 +527,7 @@ fun OrderDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("upi_payment_pending_banner"),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(22.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)),
                                 border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFF9800))
                             ) {
@@ -553,7 +551,7 @@ fun OrderDetailScreen(
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Column {
                                             Text(
-                                                "Payment Pending",
+                                                "Payment pending",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color(0xFFE65100)
@@ -625,7 +623,7 @@ fun OrderDetailScreen(
                                                 .height(44.dp)
                                                 .testTag("pay_now_button"),
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(50)
                                         ) {
                                             if (isPayingUpi) {
                                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -665,7 +663,7 @@ fun OrderDetailScreen(
                                                 .testTag("check_payment_status_button"),
                                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE65100)),
                                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF9800)),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(50)
                                         ) {
                                             if (isCheckingPaymentStatus) {
                                                 CircularProgressIndicator(color = Color(0xFFE65100), modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -696,7 +694,7 @@ fun OrderDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("upi_expired_cancelled_banner"),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(22.dp),
                                 colors = CardDefaults.cardColors(containerColor = PastelCoral),
                                 border = androidx.compose.foundation.BorderStroke(1.5.dp, NaturalBadgeRed.copy(alpha = 0.4f))
                             ) {
@@ -713,7 +711,7 @@ fun OrderDetailScreen(
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column {
                                         Text(
-                                            "Order Cancelled",
+                                            "Order cancelled",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = NaturalBadgeRed
@@ -738,9 +736,9 @@ fun OrderDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("delivery_otp_card"),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = PastelPeach),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.2f))
+                                shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = NaturalPrimary),
+                                border = null
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -748,39 +746,9 @@ fun OrderDetailScreen(
                                         .padding(16.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Default.VerifiedUser,
-                                            contentDescription = null,
-                                            tint = NaturalPrimary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            "DELIVERY VERIFICATION OTP",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            color = NaturalPrimary,
-                                            letterSpacing = 1.sp
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = deliveryAssignment!!.deliveryOtp!!,
-                                        fontSize = 34.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 8.sp,
-                                        color = NaturalPrimary
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        "Share this code with your delivery partner to confirm delivery.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary,
-                                        textAlign = TextAlign.Center
+                                    DeliveryCode(
+                                        deliveryAssignment!!.deliveryOtp!!,
+                                        "Tell this code to the rider when your order reaches you."
                                     )
                                 }
                             }
@@ -792,30 +760,15 @@ fun OrderDetailScreen(
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth().testTag("own_delivery_otp_card"),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = PastelPeach),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.2f))
+                                shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = NaturalPrimary),
+                                border = null
                             ) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("DELIVERY OTP", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = NaturalPrimary, letterSpacing = 1.sp)
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = ownDeliveryOtp!!,
-                                        fontSize = 34.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 8.sp,
-                                        color = NaturalPrimary
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        "Give this code to the shop's delivery person when you get your order. Do not share it before.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary,
-                                        textAlign = TextAlign.Center
-                                    )
+                                    DeliveryCode(ownDeliveryOtp!!, "Give this code to the shop's delivery person when you get your order. Do not share it before.")
                                 }
                             }
                         }
@@ -837,9 +790,9 @@ fun OrderDetailScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("live_tracking_loading_card"),
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(22.dp),
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                                        border = null
                                     ) {
                                         Row(
                                             modifier = Modifier
@@ -865,9 +818,9 @@ fun OrderDetailScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("live_tracking_card"),
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(22.dp),
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                                        border = null
                                     ) {
                                         Column(modifier = Modifier.padding(16.dp)) {
                                             // A. Live ETA countdown
@@ -918,13 +871,13 @@ fun OrderDetailScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("order_stepper_card"),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                            border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    "Order Progress",
+                                    "Your order",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -942,13 +895,13 @@ fun OrderDetailScreen(
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                            border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    "Items Ordered (${orderItems.count { !it.isRejected }})",
+                                    "Items (${orderItems.count { !it.isRejected }})",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -973,7 +926,7 @@ fun OrderDetailScreen(
                                                 Text(item.productName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (item.isRejected) TextSecondary else Color.Unspecified, textDecoration = if (item.isRejected) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
                                                 if (item.isRejected) Text("Not available at the store. Removed from your bill.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
                                                 if (!item.customNote.isNullOrBlank() || !item.customPhotoPath.isNullOrBlank()) {
-                                                    Text(listOfNotNull(item.customNote?.takeIf { it.isNotBlank() }?.let { "✏️ $it" }, item.customPhotoPath?.takeIf { it.isNotBlank() }?.let { "📷 Photo sent to the shop" }).joinToString(" · "), fontSize = 12.sp)
+                                                    Text(listOfNotNull(item.customNote?.takeIf { it.isNotBlank() }?.let { "$it" }, item.customPhotoPath?.takeIf { it.isNotBlank() }?.let { "Photo sent to the shop" }).joinToString(" · "), fontSize = 12.sp)
                                                 }
                                                 Text(
                                                     "${item.quantity} x ₹${"%.0f".format(item.unitPrice)}${if (!item.variantLabel.isNullOrBlank()) " (${item.variantLabel})" else ""}",
@@ -999,12 +952,12 @@ fun OrderDetailScreen(
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                            border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text("Payment Summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Bill", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 val displayPaymentMethod = when (currentOrder.paymentMethod.lowercase()) {
                                     "cash" -> if (currentOrder.paymentStatus.lowercase() == "cod") "Cash on Delivery (COD)" else "Cash"
@@ -1014,14 +967,14 @@ fun OrderDetailScreen(
                                     else -> currentOrder.paymentMethod.uppercase()
                                 }
                                 BillRow("Delivery", "Express Delivery")
-                                BillRow("Payment Method", displayPaymentMethod)
-                                BillRow("Payment Status", currentOrder.paymentStatus.capitalize())
+                                BillRow("Payment", displayPaymentMethod)
+                                BillRow("Payment status", currentOrder.paymentStatus.capitalize())
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                                 BillRow("Subtotal", "₹${"%.2f".format(currentOrder.subtotal)}")
                                 if (currentOrder.discountAmount > 0) {
                                     BillRow("Discount", "-₹${"%.2f".format(currentOrder.discountAmount)}", color = SuccessGreen)
                                 }
-                                BillRow("Delivery Fee", "₹${"%.2f".format(currentOrder.deliveryFee)}")
+                                BillRow("Delivery fee", "₹${"%.2f".format(currentOrder.deliveryFee)}")
                                 TaxesChargesRow(
                                     handlingFee = currentOrder.handlingFee,
                                     platformFee = currentOrder.platformFee ?: 0.0,
@@ -1039,7 +992,7 @@ fun OrderDetailScreen(
                                     BillRow("Advance paid online", "₹${"%.2f".format(currentOrder.advanceAmount ?: 0.0)}")
                                     BillRow("Pay in cash on delivery", "₹${"%.2f".format(currentOrder.codAmount ?: 0.0)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
                                 } else {
-                                BillRow("Total Paid / Due", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
+                                BillRow("Total", "₹${"%.2f".format(currentOrder.totalAmount)}", isBold = true, fontSize = 16.sp, color = NaturalPrimary)
                                 }
                                 com.example.ui.components.CashbackNote(currentOrder)
 
@@ -1091,7 +1044,7 @@ fun OrderDetailScreen(
                                             .height(48.dp)
                                             .testTag("retry_upi_payment_button"),
                                         colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = RoundedCornerShape(50)
                                     ) {
                                         if (isPayingUpi) {
                                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -1100,7 +1053,7 @@ fun OrderDetailScreen(
                                         } else {
                                             Icon(Icons.Default.Payment, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                             Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Pay Now via UPI (₹${"%.0f".format(currentOrder.totalAmount)})", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                            Text("Pay by UPI (₹${"%.0f".format(currentOrder.totalAmount)})", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                         }
                                     }
                                 }
@@ -1112,12 +1065,12 @@ fun OrderDetailScreen(
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                            border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text("Need Help with this Order?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Need help?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     "Chat with the Myzaar assistant on WhatsApp. It will show this order and help you.",
@@ -1132,7 +1085,7 @@ fun OrderDetailScreen(
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                     },
                                     modifier = Modifier.fillMaxWidth().testTag("help_whatsapp_button"),
-                                    shape = RoundedCornerShape(20.dp)
+                                    shape = RoundedCornerShape(50)
                                 ) {
                                     Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(16.dp), tint = SuccessGreen)
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -1151,10 +1104,10 @@ fun OrderDetailScreen(
         AlertDialog(
             modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { showReviewDialog = false },
-            title = { Text("Rate Your Experience", fontWeight = FontWeight.Bold) },
+            title = { Text("How was it?", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Hotel / Shop Rating", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Hotel or shop", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         (1..5).forEach { star ->
                             Icon(
@@ -1170,14 +1123,14 @@ fun OrderDetailScreen(
                     OutlinedTextField(
                         value = vendorComment,
                         onValueChange = { vendorComment = it },
-                        label = { Text("Food / Item Feedback") },
+                        label = { Text("Tell us about the food or items") },
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
 
                     if (!isOwnDelivery) {
-                        Text("Delivery Partner Rating", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text("Rider", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             (1..5).forEach { star ->
                                 Icon(
@@ -1193,7 +1146,7 @@ fun OrderDetailScreen(
                         OutlinedTextField(
                             value = partnerComment,
                             onValueChange = { partnerComment = it },
-                            label = { Text("Delivery Feedback") },
+                            label = { Text("Tell us about the delivery") },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -1249,14 +1202,14 @@ fun OrderDetailScreen(
                     },
                     enabled = !isSubmittingReview,
                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
                     if (isSubmittingReview) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Submitting...")
                     } else {
-                        Text("Submit Review")
+                        Text("Send")
                     }
                 }
             },
@@ -1277,6 +1230,22 @@ fun OrderDetailScreen(
     }
 }
 
+/** Delivery code on the green card: each digit in its own white box so it can be read out at the door. */
+@Composable
+private fun DeliveryCode(code: String, hint: String) {
+    Text("Delivery code", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        code.forEach { c ->
+            Box(Modifier.size(width = if (code.length > 4) 36.dp else 48.dp, height = 54.dp).clip(RoundedCornerShape(16.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                Text("$c", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = NaturalPrimaryDark)
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Text(hint, fontSize = 13.sp, lineHeight = 18.sp, color = Color.White, textAlign = TextAlign.Center)
+}
+
 @Composable
 fun OrderStatusStepper(
     currentStatus: String,
@@ -1284,11 +1253,11 @@ fun OrderStatusStepper(
     cancellationReason: String? = null
 ) {
     val steps = listOf(
-        "pending" to "Order Placed",
-        "confirmed" to "Order Confirmed",
-        "preparing" to "Preparing Food / Packing",
-        "ready" to "Ready for Dispatch",
-        "out_for_delivery" to "Out for Delivery",
+        "pending" to "Order placed",
+        "confirmed" to "Order confirmed",
+        "preparing" to "Being prepared",
+        "ready" to "Ready to leave",
+        "out_for_delivery" to "On the way",
         "delivered" to "Delivered"
     )
 
@@ -1305,7 +1274,7 @@ fun OrderStatusStepper(
         val isUpiTimeout = effectiveReason.contains("UPI payment not received within 15 minutes", ignoreCase = true)
 
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = PastelCoral,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1367,14 +1336,14 @@ fun OrderStatusStepper(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(
                         shape = CircleShape,
-                        color = if (isDone) NaturalPrimary else TextMuted.copy(alpha = 0.3f),
-                        modifier = Modifier.size(24.dp)
+                        color = if (isCurrent) BrandOrange else if (isDone) NaturalPrimary else SurfaceVariantLight,
+                        modifier = Modifier.size(30.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (isDone) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Default.Check, contentDescription = null, tint = if (isCurrent) InkOnOrange else Color.White, modifier = Modifier.size(17.dp))
                             } else {
-                                Text("${index + 1}", fontSize = 11.sp, color = TextMuted)
+                                Text("${index + 1}", fontSize = 12.sp, color = TextMuted)
                             }
                         }
                     }
@@ -1383,9 +1352,9 @@ fun OrderStatusStepper(
                         val nextDone = historyByStatus[steps[index + 1].first] != null
                         Box(
                             modifier = Modifier
-                                .width(2.dp)
-                                .height(32.dp)
-                                .background(if (nextDone) NaturalPrimary else TextMuted.copy(alpha = 0.3f))
+                                .width(4.dp)
+                                .height(28.dp)
+                                .background(if (nextDone) NaturalPrimary else SurfaceVariantLight)
                         )
                     }
                 }
@@ -1469,7 +1438,7 @@ fun LiveEtaCountdownBanner(
     }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = PastelSage,
         modifier = Modifier
             .fillMaxWidth()
@@ -1499,7 +1468,7 @@ fun LiveEtaCountdownBanner(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "ESTIMATED ARRIVAL",
+                        text = "Reaches you in about",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = DarkGreenText.copy(alpha = 0.8f),
@@ -1516,7 +1485,7 @@ fun LiveEtaCountdownBanner(
 
             // Live indicator badge
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = Color.White.copy(alpha = 0.9f)
             ) {
                 Row(
@@ -1547,9 +1516,9 @@ fun LiveEtaCountdownBanner(
 fun OwnDeliveryInfoCard() {
     Card(
         modifier = Modifier.fillMaxWidth().testTag("own_delivery_info_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+        border = null
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -1583,9 +1552,9 @@ fun FindingDeliveryPartnerCard() {
         modifier = Modifier
             .fillMaxWidth()
             .testTag("finding_partner_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+        border = null
     ) {
         Row(
             modifier = Modifier
@@ -1640,7 +1609,7 @@ fun DeliveryPartnerCardContent(
     onCallClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1673,7 +1642,7 @@ fun DeliveryPartnerCardContent(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = deliveryPartner.name.ifBlank { "Delivery Partner" },
+                        text = deliveryPartner.name.ifBlank { "Your rider" },
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.bodyLarge
                     )
@@ -1683,7 +1652,7 @@ fun DeliveryPartnerCardContent(
                     ).joinToString(" • ")
 
                     Text(
-                        text = if (vehicleInfo.isNotBlank()) vehicleInfo else "Delivery Partner",
+                        text = if (vehicleInfo.isNotBlank()) vehicleInfo else "Your rider",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -1695,7 +1664,7 @@ fun DeliveryPartnerCardContent(
                 Button(
                     onClick = { onCallClick() },
                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("call_partner_button")
                 ) {
@@ -1732,7 +1701,7 @@ fun LiveDeliveryMap(
     if (lat == null || lng == null) {
         // "Waiting for delivery partner to start sharing location..."
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
             modifier = Modifier
                 .fillMaxWidth()
@@ -1766,7 +1735,7 @@ fun LiveDeliveryMap(
                         color = TextSecondary
                     )
                     Text(
-                        text = "Live GPS updates will appear automatically",
+                        text = "The rider's place updates by itself",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextMuted
                     )
@@ -1797,10 +1766,10 @@ fun LiveDeliveryMap(
 
         // Live Map Container
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft),
-            shadowElevation = 2.dp,
+            border = null,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("live_delivery_map")
@@ -1820,7 +1789,7 @@ fun LiveDeliveryMap(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Live Delivery Tracking",
+                            text = "Where is my order",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1828,7 +1797,7 @@ fun LiveDeliveryMap(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = SuccessGreen.copy(alpha = 0.12f)
                     ) {
                         Text(
@@ -1849,8 +1818,8 @@ fun LiveDeliveryMap(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
                 ) {
                     SndmartMap(
                         modifier = Modifier.fillMaxSize(),
@@ -1968,7 +1937,7 @@ fun LiveDeliveryMap(
                                 context.startActivity(browserIntent)
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier.testTag("open_maps_button")
                     ) {

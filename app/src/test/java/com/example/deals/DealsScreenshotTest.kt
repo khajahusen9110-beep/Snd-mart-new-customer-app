@@ -64,7 +64,7 @@ class DealsScreenshotTest {
           if (key.startsWith("logo/")) {
             val name = key.removePrefix("logo/")
             c.drawColor(android.graphics.Color.WHITE)
-            p.color = (logoColors[name] ?: 0xFF6236D9).toInt()
+            p.color = (logoColors[name] ?: 0xFF177A48).toInt()
             c.drawCircle(120f, 120f, 110f, p)
             p.color = android.graphics.Color.WHITE; p.textSize = 120f; p.textAlign = Paint.Align.CENTER; p.isFakeBoldText = true
             c.drawText(name.take(1), 120f, 162f, p)

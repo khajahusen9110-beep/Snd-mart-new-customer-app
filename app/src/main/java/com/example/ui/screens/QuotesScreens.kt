@@ -74,7 +74,7 @@ fun QuoteRequestSheet(repository: SndmartRepository, storeId: String, product: S
                         }
                     }
                 },
-                enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)
+                enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(50)
             ) { Text(if (busy) "Please wait…" else "Send request", fontWeight = FontWeight.ExtraBold) }
         }
     }
@@ -105,28 +105,30 @@ fun MyQuotesScreen(repository: SndmartRepository, cityId: String?, onBack: () ->
         scope.launch { call().onSuccess { after?.invoke() }.onFailure { error = it.message }; busyId = null; tick++ }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("My price quotes", fontWeight = FontWeight.Bold) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { com.example.ui.components.ScreenTitle("My price quotes") }, navigationIcon = { com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = com.example.ui.theme.BackgroundLight)
+            ) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
             error?.let { msg -> item { Text("$msg (tap to retry)", color = MaterialTheme.colorScheme.error, modifier = Modifier.clickable { tick++ }) } }
             if (list == null && error == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            if (list != null && list!!.isEmpty()) item { Text("No quotes yet. On a custom product, tap “Get a quote” and the shop will send you a price.", color = TextSecondary) }
+            if (list != null && list!!.isEmpty()) item { com.example.ui.components.BrandEmpty(com.example.R.drawable.art_chat, "No price quotes yet", "On a made-to-order product, tap “Get a quote”. The shop will send you a price here.") }
             items(list.orEmpty(), key = { it.id }) { q ->
                 val (bg, fg) = when (q.status) {
-                    "requested" -> Color(0xFFFEF3C7) to Color(0xFF92400E); "quoted" -> Color(0xFFDBEAFE) to Color(0xFF1D4ED8)
-                    "accepted" -> Color(0xFFDCFCE7) to Color(0xFF166534); "used" -> Color(0xFFE0E7FF) to Color(0xFF4338CA); else -> Color(0xFFE5E7EB) to Color(0xFF4B5563)
+                    "requested" -> Color(0xFFFEF3C7) to Color(0xFF92400E); "quoted" -> Color(0xFFE1EFF0) to Color(0xFF1B6670)
+                    "accepted" -> Color(0xFFDCFCE7) to Color(0xFF166534); "used" -> Color(0xFFE3F1E6) to Color(0xFF0E4F30); else -> Color(0xFFE8E1D0) to Color(0xFF45554B)
                 }
-                Surface(shape = RoundedCornerShape(16.dp), color = SurfaceLight, border = BorderStroke(1.dp, OutlineSoft), modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = RoundedCornerShape(22.dp), color = SurfaceLight, border = null, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${q.productName}${q.variantLabel?.let { " - $it" } ?: ""} × ${q.quantity}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Surface(shape = RoundedCornerShape(8.dp), color = bg) { Text(q.statusLabel, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) }
+                            Surface(shape = RoundedCornerShape(12.dp), color = bg) { Text(q.statusLabel, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) }
                         }
                         Text(q.vendorName, fontSize = 12.sp, color = TextSecondary)
-                        q.note?.let { Text("✏️ $it", fontSize = 13.sp) }
-                        if (q.photoPath != null) Text("📷 Photo sent", fontSize = 12.sp, color = TextSecondary)
-                        if (q.status == "quoted" && q.quotedUnitPrice != null) Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFEFF6FF), border = BorderStroke(1.dp, Color(0xFF93C5FD))) {
+                        q.note?.let { Text("$it", fontSize = 13.sp) }
+                        if (q.photoPath != null) Text("Photo sent", fontSize = 12.sp, color = TextSecondary)
+                        if (q.status == "quoted" && q.quotedUnitPrice != null) Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFEDF5F5), border = BorderStroke(1.dp, Color(0xFF9CC9CD))) {
                             Column(Modifier.padding(10.dp).fillMaxWidth()) {
-                                Text("Price: ₹${"%.0f".format(q.quotedUnitPrice)} per piece · total ₹${"%.0f".format(q.total)}", fontWeight = FontWeight.Bold, color = Color(0xFF1D4ED8), fontSize = 14.sp)
+                                Text("Price: ₹${"%.0f".format(q.quotedUnitPrice)} per piece · total ₹${"%.0f".format(q.total)}", fontWeight = FontWeight.Bold, color = Color(0xFF1B6670), fontSize = 14.sp)
                                 q.vendorNote?.let { Text("“$it”", fontSize = 12.sp) }
                                 Text("Accept before it expires", fontSize = 12.sp, color = TextSecondary)
                             }

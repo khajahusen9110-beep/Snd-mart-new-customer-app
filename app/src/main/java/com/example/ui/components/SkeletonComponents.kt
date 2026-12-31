@@ -54,7 +54,7 @@ fun Modifier.shimmerEffect(): Modifier = composed {
 @Composable
 fun SkeletonBox(
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp)
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp)
 ) {
     Box(
         modifier = modifier
@@ -68,7 +68,7 @@ fun ProductCardSkeleton(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
@@ -82,7 +82,7 @@ fun ProductCardSkeleton(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(110.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(16.dp)
             )
             Spacer(modifier = Modifier.height(10.dp))
             // Product title skeleton
@@ -114,7 +114,7 @@ fun ProductCardSkeleton(
                     modifier = Modifier
                         .width(64.dp)
                         .height(32.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(22.dp)
                 )
             }
         }
@@ -149,7 +149,7 @@ fun HotelCardSkeleton(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
@@ -163,7 +163,7 @@ fun HotelCardSkeleton(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp),
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             )
             Column(modifier = Modifier.padding(14.dp)) {
                 Row(
@@ -180,7 +180,7 @@ fun HotelCardSkeleton(
                         modifier = Modifier
                             .width(44.dp)
                             .height(22.dp),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -195,13 +195,13 @@ fun HotelCardSkeleton(
                         modifier = Modifier
                             .width(70.dp)
                             .height(20.dp),
-                        shape = RoundedCornerShape(6.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
                     SkeletonBox(
                         modifier = Modifier
                             .width(90.dp)
                             .height(20.dp),
-                        shape = RoundedCornerShape(6.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
                 }
             }
@@ -231,7 +231,7 @@ fun OrderCardSkeleton(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
@@ -254,7 +254,7 @@ fun OrderCardSkeleton(
                     modifier = Modifier
                         .width(80.dp)
                         .height(24.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp)
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -284,7 +284,7 @@ fun OrderCardSkeleton(
                     modifier = Modifier
                         .width(90.dp)
                         .height(30.dp),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(12.dp)
                 )
             }
         }
@@ -313,7 +313,7 @@ fun NotificationCardSkeleton(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,

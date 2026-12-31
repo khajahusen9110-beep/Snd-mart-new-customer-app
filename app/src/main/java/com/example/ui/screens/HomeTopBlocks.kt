@@ -1,11 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Chat
@@ -30,33 +26,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
-import com.example.ui.components.AppBadgeCount
-import com.example.ui.theme.NaturalPrimary
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextPrimary
+import com.example.ui.components.BrandWordmark
+import com.example.ui.components.RoundIconButton
+import com.example.ui.theme.*
 
-// The top of the home screens in the new look: purple header (menu, city, logo, bell, WhatsApp), Grocery / Food tabs with a
-// pointer, a white pill search box and a "Shop Categories" heading. Kept out of HomeScreen on purpose: that function is at
-// the compiler's size limit. Used by the Grocery (Stores) screen and by the Food / old Grocery home.
+// The top of the Food, Grocery and Stores screens: a cream header (back or menu, title with the city, bell, WhatsApp),
+// round pills for the sections, a white pill search box and a section heading. Kept out of HomeScreen on purpose: that
+// function is at the compiler's size limit.
 
-private val HeaderPurple = Color(0xFF5B2FD0)
-private val HeaderPurpleDark = Color(0xFF4A22B8)
-private val TabIdle = Color(0xFFF1ECFD)
-private val BrandOrange = Color(0xFFFFB020)
-
-/** Purple bar: menu · city picker · SND Mart logo · bell with count · WhatsApp. */
+/** Cream bar: round back or menu button · screen title with the city under it · bell with count · WhatsApp. */
 @Composable
 fun HomeBrandHeader(
     cityName: String?,
@@ -65,83 +48,55 @@ fun HomeBrandHeader(
     onCity: () -> Unit,
     onBell: () -> Unit,
     onWhatsApp: () -> Unit,
+    /** The screen's name; without one the Myzaar name is shown. */
+    title: String? = null,
     leading: (@Composable () -> Unit)? = null
 ) {
-    Surface(color = HeaderPurple, contentColor = Color.White) {
+    Surface(color = BackgroundLight, contentColor = TextPrimary) {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 10.dp).testTag("home_brand_header"),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp).testTag("home_brand_header"),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (leading != null) leading() else IconButton(onClick = onMenu, modifier = Modifier.size(42.dp).testTag("header_menu")) {
-                Icon(Icons.Filled.Menu, contentDescription = "Menu", tint = Color.White, modifier = Modifier.size(26.dp))
-            }
-            Row(
-                Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onCity).padding(horizontal = 6.dp, vertical = 6.dp).testTag("header_city"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.LocationOn, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(2.dp))
-                Text(cityName ?: "Select city", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Change city", tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.weight(1f))
-            BrandLogo()
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onBell, modifier = Modifier.size(42.dp).testTag("header_bell")) {
-                Box {
-                    Icon(Icons.Outlined.Notifications, contentDescription = "Notifications", tint = Color.White, modifier = Modifier.size(26.dp))
-                    AppBadgeCount(unreadCount, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
+            if (leading != null) leading() else RoundIconButton(Icons.Filled.Menu, "Menu", onMenu, Modifier.testTag("header_menu"))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, fontSize = 23.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+                else BrandWordmark(28.dp, Modifier.padding(start = 4.dp))
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onCity).padding(horizontal = 3.dp, vertical = 2.dp).testTag("header_city"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.LocationOn, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(2.dp))
+                    Text(cityName ?: "Select city", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Change city", tint = TextSecondary, modifier = Modifier.size(17.dp))
                 }
             }
-            IconButton(onClick = onWhatsApp, modifier = Modifier.size(42.dp).testTag("header_whatsapp")) {
-                Icon(Icons.Filled.Chat, contentDescription = "Chat with us on WhatsApp", tint = Color.White, modifier = Modifier.size(26.dp))
-            }
+            Spacer(Modifier.width(8.dp))
+            RoundIconButton(Icons.Outlined.Notifications, "Notifications", onBell, Modifier.testTag("header_bell"), badge = unreadCount)
+            Spacer(Modifier.width(8.dp))
+            RoundIconButton(Icons.Filled.Chat, "Chat with us on WhatsApp", onWhatsApp, Modifier.testTag("header_whatsapp"), tint = NaturalPrimary)
         }
     }
 }
 
-/** App icon + "My" (white) "zaar" (orange) as one word, heavy italic. */
-@Composable
-private fun BrandLogo() {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("brand_logo")) {
-        // on narrow phones the name alone, so the bell and WhatsApp buttons keep their full size
-        if (LocalConfiguration.current.screenWidthDp >= 380) {
-            Image(painter = painterResource(R.drawable.sndmart_icon), contentDescription = null, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = Color.White)) { append("My") }
-                withStyle(SpanStyle(color = BrandOrange)) { append("zaar") }
-            },
-            fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 18.sp, maxLines = 1, softWrap = false
-        )
-    }
-}
-
-/** One big tab: icon, title, small line; the chosen one is purple with a pointer under it. */
+/** One round tab: icon, title and a small line; the chosen one is green. */
 @Composable
 private fun RowScope.ModeTab(icon: ImageVector, title: String, sub: String, selected: Boolean, enabled: Boolean = true, tag: String, compact: Boolean = false, onClick: () -> Unit) {
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = if (selected) HeaderPurple else TabIdle,
-            contentColor = if (selected) Color.White else TextPrimary,
-            shadowElevation = if (selected) 4.dp else 0.dp,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(enabled = enabled, onClick = onClick).testTag(tag)
-        ) {
-            Row(Modifier.padding(horizontal = if (compact) 6.dp else 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(if (compact) 20.dp else 26.dp))
-                Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
-                Column {
-                    Text(title, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 13.sp else 15.sp, maxLines = 1)
-                    Text(if (enabled) sub else "Coming soon", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (selected) Color.White.copy(alpha = 0.85f) else TextMuted)
-                }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (selected) NaturalPrimary else Color.White,
+        contentColor = if (selected) Color.White else TextPrimary,
+        modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).clickable(enabled = enabled, onClick = onClick).testTag(tag)
+    ) {
+        Row(Modifier.heightIn(min = 50.dp).padding(horizontal = if (compact) 6.dp else 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null, tint = if (selected) Color.White else NaturalPrimary, modifier = Modifier.size(if (compact) 19.dp else 24.dp))
+            Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
+            Column {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = if (compact) 13.sp else 15.sp, lineHeight = 18.sp, maxLines = 1)
+                if (!compact || !enabled) Text(if (enabled) sub else "Coming soon", fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (selected) Color.White.copy(alpha = 0.88f) else TextMuted)
             }
         }
-        if (selected) Box(Modifier.size(width = 18.dp, height = 8.dp).background(HeaderPurple, androidx.compose.foundation.shape.GenericShape { size, _ ->
-            moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close()
-        }))
     }
 }
 
@@ -197,28 +152,28 @@ fun HomePillSearch(
         singleLine = true,
         shape = RoundedCornerShape(28.dp),
         placeholder = { Text(hint, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search", tint = TextPrimary) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search", tint = NaturalPrimary) },
         trailingIcon = {
             when {
                 value.isNotEmpty() -> IconButton(onClick = { onChange("") }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search", tint = TextMuted) }
-                onVoice != null -> IconButton(onClick = onVoice, modifier = Modifier.testTag("voice_search")) { Icon(Icons.Filled.Mic, contentDescription = "Search by voice", tint = NaturalPrimary) }
+                onVoice != null -> RoundIconButton(Icons.Filled.Mic, "Search by voice", onVoice, Modifier.padding(end = 6.dp).testTag("voice_search"), size = 42.dp, tint = Color.White, container = BrandOrange)
                 onFilter != null -> IconButton(onClick = onFilter) { Icon(Icons.Filled.Tune, contentDescription = "Filters", tint = if (filterActive) NaturalPrimary else TextPrimary) }
             }
         },
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-            focusedBorderColor = NaturalPrimary, unfocusedBorderColor = Color(0xFFE5E1F2)
+            focusedBorderColor = NaturalPrimary, unfocusedBorderColor = Color.Transparent
         ),
         modifier = modifier.fillMaxWidth().testTag(tag)
     )
 }
 
-/** "Shop Categories" style heading with a "See All →" link. */
+/** Section heading with a "See all" link. */
 @Composable
-fun HomeSectionHeader(title: String, action: String? = "See All", onAction: () -> Unit = {}) {
+fun HomeSectionHeader(title: String, action: String? = "See all", onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = TextPrimary, modifier = Modifier.weight(1f))
-        if (action != null) Text("$action →", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = NaturalPrimary, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(4.dp).testTag("section_see_all"))
+        if (action != null) Text(action, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = NaturalPrimary, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onAction).padding(4.dp).testTag("section_see_all"))
     }
 }
 
@@ -226,14 +181,14 @@ fun HomeSectionHeader(title: String, action: String? = "See All", onAction: () -
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeMenuSheet(items: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
-    ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = onDismiss, containerColor = Color.White) {
+    ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = onDismiss, containerColor = com.example.ui.theme.BackgroundLight) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp).testTag("home_menu_sheet")) {
             items.forEach { (label, action) ->
                 Text(
                     label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextPrimary,
                     modifier = Modifier.fillMaxWidth().clickable { onDismiss(); action() }.padding(horizontal = 24.dp, vertical = 16.dp)
                 )
-                HorizontalDivider(color = Color(0xFFEEEAF7))
+                HorizontalDivider(color = Color(0xFFECE5D5))
             }
         }
     }

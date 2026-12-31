@@ -25,6 +25,8 @@ import com.example.data.repository.SndmartRepository
 import com.example.SndmartApp
 import com.example.data.session.UserSessionManager
 import com.example.service.PushTokenManager
+import androidx.compose.ui.draw.clip
+import com.example.ui.components.greenHeaderPattern
 import com.example.ui.components.noTapFeedback
 import com.example.ui.theme.*
 import kotlinx.coroutines.launch
@@ -85,7 +87,7 @@ fun ProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Account", fontWeight = FontWeight.ExtraBold) },
+                title = { com.example.ui.components.ScreenTitle("My Account") },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
@@ -103,18 +105,16 @@ fun ProfileScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, OutlineSoft),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(containerColor = NaturalPrimary, contentColor = Color.White)
                 ) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().greenHeaderPattern().padding(horizontal = 18.dp, vertical = 20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = PastelSage,
+                            color = Color.White,
                             modifier = Modifier.size(60.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -132,34 +132,34 @@ fun ProfileScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             if (isLoggedIn) {
                                 Text(
-                                    text = userName?.takeIf { it.isNotBlank() } ?: "Myzaar Customer",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp
+                                    text = userName?.takeIf { it.isNotBlank() } ?: "Myzaar customer",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 20.sp
                                 )
                                 if (!userEmail.isNullOrBlank()) {
                                     Text(
                                         text = userEmail!!,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
+                                        color = Color(0xFFD9EFE1)
                                     )
                                 }
                                 if (!userPhone.isNullOrBlank()) {
                                     Text(
                                         text = userPhone!!,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = TextMuted
+                                        color = Color(0xFFD9EFE1)
                                     )
                                 }
                             } else {
                                 Text(
                                     text = "Welcome to Myzaar",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp
                                 )
                                 Text(
                                     text = "Log in or sign up to manage your orders",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
+                                    color = Color(0xFFD9EFE1)
                                 )
                             }
                         }
@@ -167,8 +167,8 @@ fun ProfileScreen(
                         if (!isLoggedIn) {
                             Button(
                                 onClick = onRequireLogin,
-                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(20.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.testTag("profile_login_button")
                             ) {
                                 Text("Login")
@@ -182,15 +182,15 @@ fun ProfileScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, OutlineSoft),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    border = null,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column {
                         ProfileMenuItem(
                             icon = Icons.Outlined.Person,
-                            title = "Edit Profile",
+                            title = "Edit profile",
                             subtitle = "Update your name and phone number",
                             onClick = {
                                 if (isLoggedIn) onNavigateToEditProfile()
@@ -198,7 +198,7 @@ fun ProfileScreen(
                             },
                             testTag = "menu_item_edit_profile"
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.LocationCity,
                             title = "Delivery City",
@@ -206,7 +206,7 @@ fun ProfileScreen(
                             onClick = onNavigateToCityPicker,
                             testTag = "menu_item_city"
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.Notifications,
                             title = "Notifications & Alerts",
@@ -217,10 +217,10 @@ fun ProfileScreen(
                             },
                             testTag = "menu_item_notifications"
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.LocationOn,
-                            title = "Saved Addresses",
+                            title = "Saved addresses",
                             subtitle = "Manage delivery addresses",
                             onClick = {
                                 if (isLoggedIn) onNavigateToAddresses()
@@ -228,7 +228,7 @@ fun ProfileScreen(
                             },
                             testTag = "menu_item_addresses"
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.AccountBalanceWallet,
                             title = "Myzaar Wallet",
@@ -241,7 +241,7 @@ fun ProfileScreen(
                             testTag = "menu_item_wallet"
                         )
                         if (marketOn) {
-                            HorizontalDivider()
+                            HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                             ProfileMenuItem(
                                 icon = Icons.Outlined.Storefront,
                                 title = "Marketplace",
@@ -250,10 +250,10 @@ fun ProfileScreen(
                                 testTag = "menu_item_marketplace"
                             )
                         }
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.CardGiftcard,
-                            title = "Refer & Earn",
+                            title = "Refer and earn",
                             subtitle = "Share your code, earn wallet cash",
                             onClick = {
                                 if (isLoggedIn) onNavigateToReferEarn()
@@ -261,10 +261,10 @@ fun ProfileScreen(
                             },
                             testTag = "menu_item_refer"
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.Work,
-                            title = "Agent Code",
+                            title = "Agent code",
                             subtitle = "Referred by a Myzaar Agent? Enter their code",
                             onClick = {
                                 if (isLoggedIn) onNavigateToAgentCode()
@@ -272,10 +272,10 @@ fun ProfileScreen(
                             },
                             testTag = "menu_item_agent_code"
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.Star,
-                            title = "My Reviews",
+                            title = "My reviews",
                             subtitle = "Reviews you have submitted",
                             onClick = {
                                 if (isLoggedIn) onNavigateToMyReviews()
@@ -283,10 +283,10 @@ fun ProfileScreen(
                             },
                             testTag = "menu_item_reviews"
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.HelpOutline,
-                            title = "Help & Support",
+                            title = "Help and support",
                             subtitle = "Call, WhatsApp or email us",
                             onClick = onNavigateToHelp,
                             testTag = "menu_item_help"
@@ -308,7 +308,7 @@ fun ProfileScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(22.dp)
                     ) {
                         Column(modifier = Modifier.padding(start = 8.dp, end = 12.dp, top = 8.dp)) {
                             com.example.ui.components.WhatsAppOffersCheck(
@@ -332,11 +332,11 @@ fun ProfileScreen(
                             .height(48.dp)
                             .testTag("logout_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = PastelCoral),
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(50)
                     ) {
                         Icon(Icons.Default.ExitToApp, contentDescription = null, tint = NaturalBadgeRed)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Log Out", color = NaturalBadgeRed, fontWeight = FontWeight.Bold)
+                        Text("Log out", color = NaturalBadgeRed, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -366,7 +366,7 @@ fun ProfileScreen(
         AlertDialog(
             modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Log Out", fontWeight = FontWeight.Bold) },
+            title = { Text("Log out", fontWeight = FontWeight.Bold) },
             text = { Text("Are you sure you want to log out of your Myzaar account?") },
             confirmButton = {
                 Button(
@@ -392,14 +392,14 @@ fun ProfileScreen(
                     },
                     enabled = !isLoggingOut,
                     colors = ButtonDefaults.buttonColors(containerColor = NaturalBadgeRed),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
                     if (isLoggingOut) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Logging out...")
                     } else {
-                        Text("Log Out")
+                        Text("Log out")
                     }
                 }
             },
@@ -444,6 +444,9 @@ fun ProfileScreen(
     }
 }
 
+/** Soft circle colour behind each menu icon, always the same for the same row. */
+private fun menuTint(title: String): Color = listOf(PastelSage, PastelPeach, PastelMist, PastelMint)[Math.floorMod(title.length, 4)]
+
 @Composable
 fun ProfileMenuItem(
     icon: ImageVector,
@@ -456,19 +459,16 @@ fun ProfileMenuItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = NaturalPrimary,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
+        Box(Modifier.size(42.dp).clip(CircleShape).background(menuTint(title)), contentAlignment = Alignment.Center) {
+            Icon(imageVector = icon, contentDescription = null, tint = NaturalPrimaryDark, modifier = Modifier.size(22.dp))
+        }
+        Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.5.sp)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
         Icon(

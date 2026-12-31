@@ -797,7 +797,7 @@ fun HomeScreen(
         AlertDialog(
             modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { pendingHotelConflict = null },
-            title = { Text("Replace Hotel Cart Items?", fontWeight = FontWeight.Bold) },
+            title = { Text("Start a new food cart?", fontWeight = FontWeight.Bold) },
             text = {
                 Text("Your cart already has the most shops you can order from at once (3). Would you like to clear the cart and add this item?")
             },
@@ -929,8 +929,8 @@ fun HomeScreen(
         items = buildList {
             if (onNavigateToWallet != null) add("Wallet" to { onNavigateToWallet() })
             add("Cart" to onNavigateToCart)
-            add("Refer & Earn" to onNavigateToReferEarn)
-            add("Help & Support" to onNavigateToHelp)
+            add("Refer and earn" to onNavigateToReferEarn)
+            add("Help and support" to onNavigateToHelp)
             add("Chat on WhatsApp" to { openSupportWhatsApp(homeContext) })
             add("Refresh" to {
                 val cityId = homeCityId
@@ -957,25 +957,22 @@ fun HomeScreen(
                 onCity = onCityChangeRequested,
                 onBell = { onNavigateToNotifications?.invoke() },
                 onWhatsApp = { openSupportWhatsApp(homeContext) },
+                title = if (browsingMode == BrowsingMode.HOTELS) selectedFoodCategoryName?.takeIf { it.isNotEmpty() } ?: "Food" else "Grocery",
                 leading = if (browsingMode == BrowsingMode.HOTELS &&
                     (onExitSection != null || serviceMode != "food_only" || tierUi.open || !selectedFoodCategoryName.isNullOrEmpty())
                 ) {
                     {
-                        IconButton(
+                        RoundIconButton(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            if (tierUi.open || !selectedFoodCategoryName.isNullOrEmpty()) "Back to food home" else "Back to Groceries",
                             onClick = {
                                 if (tierUi.open) selectedTierKey = null
                                 else if (!selectedFoodCategoryName.isNullOrEmpty()) selectedFoodCategoryName = null
                                 else if (onExitSection != null) onExitSection()
                                 else browsingMode = BrowsingMode.GROCERY
                             },
-                            modifier = Modifier.size(42.dp).testTag("hotels_back_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = if (tierUi.open || !selectedFoodCategoryName.isNullOrEmpty()) "Back to food home" else "Back to Groceries",
-                                tint = Color.White
-                            )
-                        }
+                            modifier = Modifier.testTag("hotels_back_button")
+                        )
                     }
                 } else null
             )
@@ -1047,7 +1044,7 @@ fun HomeScreen(
                         Text("Please select your delivery city to view live stock & pricing")
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(onClick = onCityChangeRequested) {
-                            Text("Choose City")
+                            Text("Choose city")
                         }
                     }
                 }
@@ -1058,7 +1055,7 @@ fun HomeScreen(
                 val first = pendingScratchCards.first()
                 androidx.compose.material3.Surface(
                     onClick = { revealingScratchCard = first },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                     color = com.example.ui.theme.NaturalPrimary,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1159,7 +1156,7 @@ fun HomeScreen(
                                     products = recentGrocery,
                                     groceryCart = groceryCart,
                                     cityOpen = cityIsOpen,
-                                    title = "👀 Recently Viewed",
+                                    title = "Recently Viewed",
                                     onIncrease = { prod ->
                                         repository.addToCart(
                                             productId = prod.id, vendorId = null, cityId = selectedCity.id,
@@ -1315,10 +1312,10 @@ fun HomeScreen(
                                                 onClick = {
                                                     loadGroceryProducts(selectedCity.id, searchQuery, selectedCategoryId, reset = false)
                                                 },
-                                                shape = RoundedCornerShape(20.dp),
+                                                shape = RoundedCornerShape(50),
                                                 modifier = Modifier.testTag("load_more_grocery_button")
                                             ) {
-                                                Text("Load More Products (30)")
+                                                Text("Load more products")
                                             }
                                         }
                                     }
@@ -1554,7 +1551,7 @@ fun HomeScreen(
                                 item(key = "food_recently_viewed") {
                                     MostOrderedFoodRow(
                                         products = recentFood.vegOnly(vegOn),
-                                        title = "👀 Recently Viewed",
+                                        title = "Recently Viewed",
                                         onOpenHotel = { prod ->
                                             onNavigateToHotelMenu(prod.vendorId ?: "", prod.soldVendorName ?: "Hotel")
                                         }
@@ -1577,7 +1574,7 @@ fun HomeScreen(
                                 item(key = "food_99_store") {
                                     MostOrderedFoodRow(
                                         products = budgetFood.vegOnly(vegOn),
-                                        title = "💸 99 Store",
+                                        title = "99 Store",
                                         onOpenHotel = { prod ->
                                             onNavigateToHotelMenu(prod.vendorId ?: "", prod.soldVendorName ?: "Hotel")
                                         }
@@ -1619,10 +1616,10 @@ fun HomeScreen(
                                                 onClick = {
                                                     loadHotelsData(selectedCity.id, searchQuery, reset = false)
                                                 },
-                                                shape = RoundedCornerShape(20.dp),
+                                                shape = RoundedCornerShape(50),
                                                 modifier = Modifier.testTag("load_more_hotels_button")
                                             ) {
-                                                Text("Load More Hotels (20)")
+                                                Text("Load more hotels")
                                             }
                                         }
                                     }
@@ -1657,25 +1654,15 @@ fun NaturalFeaturedDealsBanner(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 140.dp)
-            .shadow(8.dp, RoundedCornerShape(18.dp), clip = false)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(26.dp))
             .background(theme.ocean)
     ) {
         if (photo != null) {
             ProductImage(url = photo, contentDescription = null, modifier = Modifier.matchParentSize())
             Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.2f)))))
         } else {
-            // Silhouette decorations (only without an admin photo)
-            Text(
-                text = "🥬",
-                fontSize = 58.sp,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 8.dp).alpha(0.25f)
-            )
-            Text(
-                text = "🍅",
-                fontSize = 44.sp,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-36).dp, y = 4.dp).alpha(0.20f)
-            )
+            // the app's own drawing (only without an admin photo)
+            com.example.ui.components.Art(com.example.R.drawable.art_veg, 122.dp, Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 6.dp))
         }
         Column(
             modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -1683,29 +1670,27 @@ fun NaturalFeaturedDealsBanner(
         ) {
             Column {
                 Text(
-                    text = "FARM FRESH DAILY",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
+                    text = "Farm fresh daily",
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Organic Farm\nFresh Picks",
                     color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 22.sp
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 27.sp
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
                 Text(
-                    text = "SHOP NOW",
-                    color = theme.ocean,
-                    fontSize = 10.sp,
+                    text = "Shop now",
+                    color = TextPrimary,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
             }
@@ -1798,8 +1783,7 @@ fun FoodPromoBanner(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 150.dp)
-            .shadow(8.dp, RoundedCornerShape(18.dp), clip = false)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(26.dp))
             .background(theme.foodPromoBrush)
     ) {
         if (!photo.isNullOrBlank()) {
@@ -1811,13 +1795,13 @@ fun FoodPromoBanner(
                     )
                 )
             )
-        }
+        } else com.example.ui.components.Art(com.example.R.drawable.art_biryani, 128.dp, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp))
         Column(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (coupon != null) {
-                Text("TODAY'S OFFER", color = Color(0xFFFFE2BB), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text("Today's offer", color = Color(0xFFFFE2BB), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = couponHeadline(coupon),
                     color = Color.White,
@@ -1843,21 +1827,21 @@ fun FoodPromoBanner(
                 Spacer(Modifier.height(6.dp))
                 Surface(
                     onClick = { onCopyCode(coupon.code) },
-                    shape = RoundedCornerShape(10.dp),
-                    color = androidx.compose.ui.graphics.lerp(theme.foodPromoStart, Color.Black, 0.14f)
+                    shape = RoundedCornerShape(50),
+                    color = Color.White
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                        Text("COPY CODE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(13.dp))
+                        Text("Copy code", color = TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 return@Column
             }
-            Text("HOT & FRESH", color = Color(0xFFFFE2BB), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            Text("Hot & fresh", color = Color(0xFFFFE2BB), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
             Text(
                 text = if (threshold != null) "FREE delivery\nabove ₹${threshold.toInt()}" else "Your favourite hotels, delivered",
                 color = Color.White,
@@ -1875,16 +1859,16 @@ fun FoodPromoBanner(
             Spacer(Modifier.height(6.dp))
             Surface(
                 onClick = onOrder,
-                shape = RoundedCornerShape(10.dp),
-                color = androidx.compose.ui.graphics.lerp(theme.foodPromoStart, Color.Black, 0.14f)
+                shape = RoundedCornerShape(50),
+                color = Color.White
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("ORDER NOW", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Text("Order now", color = TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
                 }
             }
         }
@@ -1901,7 +1885,7 @@ fun MostSellingRow(
     onDecrease: (ResolvedProduct) -> Unit,
     onSelectSize: (ResolvedProduct) -> Unit,
     cityOpen: Boolean = true,
-    title: String = "🔥 Most Selling",
+    title: String = "Most Selling",
     tint: Color = Color.Transparent
 ) {
     // Flat section (no tinted box): a strong title, then a row of 146dp cards.
@@ -1943,7 +1927,7 @@ fun MostSellingRow(
 fun MostOrderedFoodRow(
     products: List<ResolvedProduct>,
     onOpenHotel: (ResolvedProduct) -> Unit,
-    title: String = "🔥 Most Ordered",
+    title: String = "Most Ordered",
     tint: Color = Color.Transparent
 ) {
     Column(
@@ -1968,17 +1952,17 @@ fun MostOrderedFoodRow(
                     modifier = Modifier
                         .width(128.dp)
                         .clickable { onOpenHotel(product) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, OutlineSoft),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                    border = null,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(modifier = Modifier.padding(8.dp)) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(90.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(16.dp))
                         ) {
                             ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
                             if (product.soldCount > 0) {
@@ -1986,11 +1970,11 @@ fun MostOrderedFoodRow(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .padding(6.dp)
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(LocalCityTheme.current.soldBadgeBrush)
                                         .padding(horizontal = 7.dp, vertical = 3.dp)
                                 ) {
-                                    Text("🔥 ${product.soldCount} sold", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${product.soldCount} sold", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -2056,16 +2040,16 @@ fun SearchDishCard(
     val fPromo = promoFor(PromoKind.FOOD)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(78.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { onOpenHotel() }
             ) {
@@ -2107,7 +2091,7 @@ fun SearchDishCard(
                         Text(
                             "${pct.toInt()}% OFF",
                             color = Color.White,
-                            fontSize = 9.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
@@ -2190,7 +2174,7 @@ fun SearchDishCard(
             } else {
                 OutlinedButton(
                     onClick = onOpenHotel,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(50),
                     border = BorderStroke(1.5.dp, NaturalPrimary.copy(alpha = 0.4f)),
                     contentPadding = PaddingValues(horizontal = 12.dp)
                 ) {
@@ -2210,7 +2194,7 @@ fun SearchSuggestRow(
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         if (trendingSearches.isNotEmpty()) {
             Text(
-                "TRENDING",
+                "Trending",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = TextMuted,
@@ -2237,12 +2221,12 @@ private fun FlowRowPills(content: @Composable () -> Unit) {
 
 @Composable
 private fun SearchPill(text: String, trending: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(24.dp)
     Surface(
         shape = shape,
         color = if (trending) Color.Transparent else Color.White,
         border = BorderStroke(1.dp, if (trending) Color(0xFFFDBA74) else OutlineSoft),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.clip(shape).clickable { onClick() }
     ) {
         Row(
@@ -2270,11 +2254,11 @@ private fun SearchPill(text: String, trending: Boolean, onClick: () -> Unit) {
 @Composable
 fun FoodFilterToggleButton(active: Boolean, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = if (active) NaturalPrimary else Color.White,
         border = BorderStroke(1.dp, if (active) NaturalPrimary else com.example.ui.theme.OutlineBorder),
-        shadowElevation = 1.dp,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { onClick() }
+        shadowElevation = 0.dp,
+        modifier = Modifier.clip(RoundedCornerShape(18.dp)).clickable { onClick() }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -2308,10 +2292,10 @@ fun FoodSearchFiltersBar(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             androidx.compose.foundation.layout.FlowRow(
@@ -2319,10 +2303,10 @@ fun FoodSearchFiltersBar(
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 FoodChip(label = "All", selected = veg == "all", onClick = { onVegChange("all") })
-                FoodChip(label = "🟢 Veg", selected = veg == "veg", activeColor = Color(0xFF0F8A3F), onClick = { onVegChange("veg") })
-                FoodChip(label = "🔴 Non-Veg", selected = veg == "nonveg", activeColor = Color(0xFFB91C1C), onClick = { onVegChange("nonveg") })
+                FoodChip(label = "Veg", selected = veg == "veg", activeColor = Color(0xFF0F8A3F), onClick = { onVegChange("veg") })
+                FoodChip(label = "Non-veg", selected = veg == "nonveg", activeColor = Color(0xFFB91C1C), onClick = { onVegChange("nonveg") })
                 FoodChip(label = "Under ₹149", selected = budgetOnly, onClick = onBudgetToggle)
-                FoodChip(label = "⭐ 4.0+", selected = ratingOnly, onClick = onRatingToggle)
+                FoodChip(label = "4.0+", selected = ratingOnly, onClick = onRatingToggle)
                 FoodChip(label = "% Offers", selected = offersOnly, onClick = onOffersToggle)
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -2341,10 +2325,10 @@ fun FoodSearchFiltersBar(
                 )
                 Box(modifier = Modifier.weight(1f)) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, com.example.ui.theme.OutlineBorder),
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { expanded = true }
+                        border = null,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { expanded = true }
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp).fillMaxWidth(),
@@ -2373,7 +2357,7 @@ private fun FoodChip(
     activeColor: Color = NaturalPrimary,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     Surface(
         shape = shape,
         color = if (selected) activeColor else MaterialTheme.colorScheme.surfaceVariant,
@@ -2406,17 +2390,17 @@ fun GroceryProductCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("product_card_${product.id}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(126.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 ProductImage(
@@ -2427,14 +2411,14 @@ fun GroceryProductCard(
                 if (isInStockAndActive && product.isFeatured) {
                     Surface(
                         modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = theme.ocean,
                         contentColor = Color.White,
-                        shadowElevation = 2.dp
+                        shadowElevation = 0.dp
                     ) {
                         Text(
-                            text = "FEATURED",
-                            fontSize = 9.5.sp,
+                            text = "Featured",
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.4.sp,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -2446,12 +2430,12 @@ fun GroceryProductCard(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(6.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(theme.soldBadgeBrush)
                             .padding(horizontal = 6.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = "🔥 ${product.soldCount} sold",
+                            text = "${product.soldCount} sold",
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -2465,9 +2449,9 @@ fun GroceryProductCard(
                         modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Surface(shape = RoundedCornerShape(6.dp), color = NaturalBadgeRed, contentColor = Color.White) {
+                        Surface(shape = RoundedCornerShape(8.dp), color = NaturalBadgeRed, contentColor = Color.White) {
                             Text(
-                                text = "OUT OF STOCK",
+                                text = "Out of stock",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -2552,9 +2536,9 @@ fun GroceryProductCard(
                 }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, OutlineSoft),
+                    border = null,
                     modifier = Modifier.fillMaxWidth().height(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -2594,7 +2578,7 @@ fun GroceryVariantPickerSheet(
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(14.dp))
                 ) {
                     ProductImage(
                         url = product.imageUrl,
@@ -2637,7 +2621,7 @@ fun GroceryVariantPickerSheet(
                     val isVariantInStock = variant.isInStock
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isVariantInStock) 0.35f else 0.15f),
                         border = BorderStroke(
                             1.dp,
@@ -2696,7 +2680,7 @@ fun GroceryVariantPickerSheet(
 
                             if (!isVariantInStock) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant
                                 ) {
                                     Text(
@@ -2727,7 +2711,7 @@ fun GroceryVariantPickerSheet(
                     .fillMaxWidth()
                     .height(48.dp)
                     .testTag("close_variant_picker_button"),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
             ) {
                 Text(
@@ -2799,7 +2783,7 @@ fun HotelItemsCarousel(
                     colorFilter = if (isOpen) null else grayscaleFilter
                 )
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = Color.Black.copy(alpha = 0.78f),
                     contentColor = Color.White,
                     modifier = Modifier
@@ -2879,10 +2863,10 @@ fun HotelCard(
             .alpha(if (isOpen) 1f else 0.75f)
             .clickable { onClick() }
             .testTag("hotel_card_${vendor.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+        border = null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Box(
@@ -2915,12 +2899,12 @@ fun HotelCard(
                 ) {
                     if (vendor.isFeatured == true) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = NaturalOceanBlue,
                             contentColor = Color.White
                         ) {
                             Text(
-                                "FEATURED",
+                                "Featured",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -2931,12 +2915,12 @@ fun HotelCard(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = if (!vendor.isActive) NaturalBadgeRed else if (isOpen) SuccessGreen else TextMuted,
                         contentColor = Color.White
                     ) {
                         Text(
-                            text = if (!vendor.isActive) "CURRENTLY CLOSED" else if (isOpen) "OPEN NOW" else "CLOSED",
+                            text = if (!vendor.isActive) "Closed" else if (isOpen) "Open now" else "Closed",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -2973,7 +2957,7 @@ fun HotelCard(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
+                            .clip(RoundedCornerShape(9.dp))
                             .background(SuccessGreen)
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
@@ -3063,7 +3047,7 @@ fun ActiveCategoryFilterChip(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .testTag("active_food_category_filter_chip"),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         color = NaturalPrimaryContainer
     ) {
         Row(
@@ -3090,7 +3074,7 @@ fun ActiveCategoryFilterChip(
             }
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(onClick = onClear)
                     .testTag("clear_food_category_filter_button")
                     .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -3122,7 +3106,7 @@ fun FreeDeliveryBanner(threshold: Double, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .padding(vertical = 6.dp)
             .testTag("free_delivery_banner")
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFFFFF6E5))
             .drawBehind {
                 drawRoundRect(
@@ -3178,7 +3162,7 @@ fun RateUsPopup(
 ) {
     Dialog(onDismissRequest = onMaybeLater) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(26.dp),
             color = Color.White,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
@@ -3188,28 +3172,16 @@ fun RateUsPopup(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(5) {
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = "Star",
-                            tint = Color(0xFFFFB300),
-                            modifier = Modifier.size(28.dp).padding(horizontal = 2.dp)
-                        )
-                    }
-                }
+                com.example.ui.components.Art(com.example.R.drawable.art_star, 84.dp)
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = "Enjoying Myzaar?",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 22.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Your feedback helps us improve and helps other people in Sindhanur discover us. A quick 5-star rating would mean a lot!",
+                    text = "Your rating helps us get better, and helps others near you find us.",
                     fontSize = 14.sp,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
@@ -3222,7 +3194,7 @@ fun RateUsPopup(
                         .fillMaxWidth()
                         .testTag("rate_us_now_button")
                 ) {
-                    Text("Rate Us Now")
+                    Text("Rate us")
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -3233,13 +3205,13 @@ fun RateUsPopup(
                         onClick = onDontAskAgain,
                         modifier = Modifier.testTag("rate_us_dont_ask_button")
                     ) {
-                        Text("Don't Ask Again", fontSize = 12.sp, color = TextSecondary)
+                        Text("Don't ask again", fontSize = 12.sp, color = TextSecondary)
                     }
                     TextButton(
                         onClick = onMaybeLater,
                         modifier = Modifier.testTag("rate_us_maybe_later_button")
                     ) {
-                        Text("Maybe Later", fontSize = 12.sp, color = TextSecondary)
+                        Text("Maybe later", fontSize = 12.sp, color = TextSecondary)
                     }
                 }
             }

@@ -39,7 +39,7 @@ fun CheckoutLocationGate(
 ) {
     if (ready) return
     Surface(
-        shape = RoundedCornerShape(14.dp), color = NaturalPrimaryContainer, border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(18.dp), color = NaturalPrimaryContainer, border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f)),
         modifier = modifier.fillMaxWidth().testTag("checkout_location_hint")
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

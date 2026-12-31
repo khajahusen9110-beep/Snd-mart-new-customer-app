@@ -38,12 +38,11 @@ fun AgentCodeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Agent Code") },
+                title = { com.example.ui.components.ScreenTitle("Agent code") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = com.example.ui.theme.BackgroundLight)
             )
         }
     ) { padding ->
@@ -57,7 +56,7 @@ fun AgentCodeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Outlined.Work, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(32.dp))
+                    com.example.ui.components.Art(com.example.R.drawable.art_helper, 72.dp)
                     Text("Were you referred by a Myzaar Agent?", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, textAlign = TextAlign.Center)
                     Text(
                         "If a Myzaar Agent gave you a code (not a friend's referral code), enter it here. This is a one-time, permanent link.",

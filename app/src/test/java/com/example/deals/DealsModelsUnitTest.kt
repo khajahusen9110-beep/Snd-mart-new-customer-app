@@ -49,7 +49,7 @@ class DealsModelsUnitTest {
     }
 
     @Test fun badColourFallsBackToPurple() {
-        assertEquals(0xFF6236D9L, DealsJson.color("nope"))
-        assertEquals(0xFF6236D9L, DealsJson.color(null))
+        assertEquals(0xFF177A48L, DealsJson.color("nope"))
+        assertEquals(0xFF177A48L, DealsJson.color(null))
     }
 }

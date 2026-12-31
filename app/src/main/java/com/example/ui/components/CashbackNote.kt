@@ -31,7 +31,7 @@ fun CashbackNote(order: Order, modifier: Modifier = Modifier) {
     if (cashback <= 0.0) return
     Text(
         text = if (status == "delivered") "✅ ${rupees(cashback)} cashback added to wallet"
-        else "🎁 ${rupees(cashback)} cashback after delivery",
+        else "${rupees(cashback)} cashback after delivery",
         color = Color(0xFF00796B),
         fontWeight = FontWeight.Bold,
         style = MaterialTheme.typography.bodySmall,

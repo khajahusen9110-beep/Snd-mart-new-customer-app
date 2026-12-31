@@ -145,7 +145,7 @@ fun HelperScreen(repository: SndmartRepository, cityId: String?, userPhone: Stri
     val cityName = sm.selectedCity.collectAsState().value?.name
 
     Scaffold(
-        containerColor = Color(0xFFF7F7FA),
+        containerColor = Color(0xFFF7F3E8),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { HelperHeader(cityName, goBack) }
     ) { pad ->
@@ -219,7 +219,7 @@ private fun HelperBookForm(repository: SndmartRepository, cfg: HelperConfig, c: 
     val price = c.priceFor(minutes)
     val maxPhotos = if (c.photosAllowed) cfg.maxPhotos else 0
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Surface(shape = RoundedCornerShape(14.dp), color = HelperBlueSoft) {
+        Surface(shape = RoundedCornerShape(18.dp), color = HelperBlueSoft) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(c.name, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                 Text("${minutes} min · ₹${"%.0f".format(c.priceFor(minutes))}", fontWeight = FontWeight.Bold, color = HelperBlue)
@@ -247,7 +247,7 @@ private fun HelperBookForm(repository: SndmartRepository, cfg: HelperConfig, c: 
         addresses.forEach { a ->
             val id = a.id.orEmpty(); val picked = id == addressId
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(if (picked) 2.dp else 1.dp, if (picked) NaturalPrimary else OutlineSoft, RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(if (picked) 2.dp else 1.dp, if (picked) NaturalPrimary else OutlineSoft, RoundedCornerShape(16.dp))
                     .clickable { addressId = id }.padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -294,11 +294,11 @@ private fun HelperBookForm(repository: SndmartRepository, cfg: HelperConfig, c: 
             Text("I have read what the helper does and does not do.", fontSize = 13.sp)
         }
 
-        Surface(shape = RoundedCornerShape(14.dp), color = Color.White, border = BorderStroke(1.dp, OutlineSoft), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, border = null, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row { Text("Service charge ($minutes min)", Modifier.weight(1f), fontSize = 13.sp); Text("₹${"%.0f".format(price)}", fontSize = 13.sp) }
                 Row { Text("Total", Modifier.weight(1f), fontWeight = FontWeight.Bold); Text("₹${"%.0f".format(price)}", fontWeight = FontWeight.Bold) }
-                if (online) Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFFEF9C3)) {
+                if (online) Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFFEF9C3)) {
                     Row(Modifier.fillMaxWidth().padding(10.dp)) { Text("Pay now", Modifier.weight(1f), fontWeight = FontWeight.ExtraBold); Text("₹${"%.0f".format(price)}", fontWeight = FontWeight.ExtraBold) }
                 }
             }
@@ -329,7 +329,7 @@ private fun HelperBookForm(repository: SndmartRepository, cfg: HelperConfig, c: 
                     }
                 }
             },
-            enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = HelperBlue), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)
+            enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = HelperBlue), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(50)
         ) { Text(if (busy) "Please wait…" else (if (cfg.paymentMode == "upi" || (cfg.paymentMode == "both" && pay == "upi")) "Pay advance & book" else "Book helper") + " · ₹${"%.0f".format(price)}", fontWeight = FontWeight.ExtraBold) }
         if (cfg.supportPhone.isNotBlank()) Text("Need help? ${cfg.supportPhone}", fontSize = 12.sp, color = TextSecondary)
     }
@@ -342,7 +342,7 @@ private fun RuleBlock(title: String, items: List<HelperRuleItem>, good: Boolean)
         Text((if (good) "✓ " else "✕ ") + title, fontWeight = FontWeight.Bold, color = if (good) Color(0xFF047857) else Color(0xFFBE123C))
         items.forEach { r ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (r.imageUrl != null) AsyncImage(model = r.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)))
+                if (r.imageUrl != null) AsyncImage(model = r.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)))
                 Text(r.text, fontSize = 14.sp)
             }
         }
@@ -433,7 +433,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HelperSteps(booking.status)
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row { Text(booking.bookingNumber, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text(booking.statusLabel, fontWeight = FontWeight.Bold) }
                 Text("${booking.taskType} · ${booking.durationMinutes} min · ₹${"%.0f".format(booking.priceTotal)} · ${if (booking.paymentStatus == "paid") "paid online" else if (booking.paymentMethod == "upi") "UPI" else "pay cash after the work"}")
@@ -442,7 +442,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
                 if (booking.photoPaths.isNotEmpty()) Text("${booking.photoPaths.size} photo(s) shared with your helper", fontSize = 12.sp, color = TextSecondary)
             }
         }
-        if (booking.status == "pending_payment") Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
+        if (booking.status == "pending_payment") Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Pay ₹${"%.0f".format(booking.priceTotal)} to confirm your booking", fontWeight = FontWeight.Bold)
                 Text("Your request goes to helpers only after the payment. Pay within the time, or the booking lapses.", fontSize = 12.sp, color = TextSecondary)
@@ -455,7 +455,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
         )
         if (booking.status == "requested") Text("We are finding a helper near you. This can take a few minutes.", color = TextSecondary)
         booking.helper?.let { h ->
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Your helper", fontSize = 12.sp, color = TextSecondary)
                     Text(h.name + (if (h.totalRatings > 0) "  ★ ${"%.1f".format(h.avgRating ?: 0.0)} (${h.totalRatings})" else ""), fontWeight = FontWeight.Bold)
@@ -469,7 +469,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
         booking.startOtp?.let { CodeCard("Start code", it, "Tell this code to your helper when they arrive, to start the work.") }
         if (booking.status == "started") {
             val left = booking.endsAt?.let { com.example.util.parseIsoMillis(it) }?.let { ((it - now) / 1000).coerceAtLeast(0) }
-            Surface(shape = RoundedCornerShape(16.dp), color = HelperBlueSoft, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(22.dp), color = HelperBlueSoft, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(left?.let { "%02d:%02d".format(it / 60, it % 60) } ?: "Work in progress", fontSize = 34.sp, fontWeight = FontWeight.Black, color = HelperBlue)
                     Text("Time left", fontSize = 12.sp, color = TextSecondary)
@@ -483,7 +483,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
             val used = exts.count { it.status == "applied" }
             val extCat = cfg.categories.firstOrNull { it.id == booking.categoryId }
             val rate = extCat?.ratePer30 ?: cfg.ratePer30
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Need more time?", fontWeight = FontWeight.Bold)
                     when {
@@ -518,7 +518,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
             Text(if (booking.paymentStatus == "paid") "Work completed. Paid online, nothing more to pay." else "Work completed. Please pay ₹${"%.0f".format(booking.priceTotal)} to your helper (cash).", fontWeight = FontWeight.SemiBold)
             if (booking.rating != null) Text("You rated ${booking.rating}/5" + (booking.review?.let { " · $it" } ?: ""), color = TextSecondary)
             else {
-                Row { (1..5).forEach { n -> IconButton(onClick = { stars = n }) { Icon(Icons.Filled.Star, "$n star", tint = if (n <= stars) Color(0xFFFFB300) else Color(0xFFCFCFCF)) } } }
+                Row { (1..5).forEach { n -> IconButton(onClick = { stars = n }) { Icon(Icons.Filled.Star, "$n star", tint = if (n <= stars) Color(0xFFFFB300) else Color(0xFFCFC8B6)) } } }
                 OutlinedTextField(value = review, onValueChange = { if (it.length <= 300) review = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Say something about your helper (optional)") })
                 Button(onClick = {
                     if (stars == 0) error = "Choose a star rating" else { busy = true; scope.launch { HelperRepository.rate(id, stars, review).onFailure { error = it.message }; busy = false; tick++ } }
@@ -533,7 +533,7 @@ private fun HelperDetail(id: String, cfg: HelperConfig, refreshTick: Int, payBus
 
 @Composable
 private fun CodeCard(title: String, code: String, hint: String) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF1EFFA))) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EADB))) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text(code, fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp)

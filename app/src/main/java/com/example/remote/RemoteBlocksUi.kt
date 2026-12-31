@@ -35,9 +35,9 @@ private fun tone(color: String): Pair<Color, Color> = when (color) {
     "green" -> Color(0xFFDCFCE7) to Color(0xFF166534)
     "orange" -> Color(0xFFFFEDD5) to Color(0xFF9A3412)
     "red" -> Color(0xFFFEE2E2) to Color(0xFF991B1B)
-    "purple" -> Color(0xFFEDE9FE) to Color(0xFF5B21B6)
-    "grey" -> Color(0xFFF1F5F9) to Color(0xFF334155)
-    else -> Color(0xFFDBEAFE) to Color(0xFF1E40AF)
+    "purple" -> Color(0xFFE3F1E6) to Color(0xFF0E4F30)
+    "grey" -> Color(0xFFF0EADB) to Color(0xFF33423A)
+    else -> Color(0xFFE1EFF0) to Color(0xFF1B6670)
 }
 
 /**
@@ -58,7 +58,7 @@ fun RemoteBlocksStrip(slot: String, onScreen: (String) -> Unit, modifier: Modifi
             if (hidden) return@forEach
             val act = { if (b.actionType == "screen" && !b.actionValue.isNullOrBlank()) onScreen(b.actionValue) else if (b.actionType == "url" && !b.actionValue.isNullOrBlank()) runCatching { uri.openUri(b.actionValue) } }
             Surface(
-                shape = RoundedCornerShape(16.dp), color = bg, border = BorderStroke(1.dp, fg.copy(alpha = 0.2f)),
+                shape = RoundedCornerShape(22.dp), color = bg, border = BorderStroke(1.dp, fg.copy(alpha = 0.2f)),
                 modifier = Modifier.fillMaxWidth().then(if (b.actionType != "none" && b.buttonText == null) Modifier.clickable { act() } else Modifier)
             ) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -67,7 +67,7 @@ fun RemoteBlocksStrip(slot: String, onScreen: (String) -> Unit, modifier: Modifi
                         Text(b.title, fontWeight = FontWeight.ExtraBold, fontSize = if (b.kind == "notice") 14.sp else 16.sp, color = fg)
                         b.body?.let { Text(it, fontSize = 13.sp, color = fg.copy(alpha = 0.85f)) }
                     }
-                    if (b.buttonText != null && b.actionType != "none") Button(onClick = { act() }, colors = ButtonDefaults.buttonColors(containerColor = fg, contentColor = Color.White), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+                    if (b.buttonText != null && b.actionType != "none") Button(onClick = { act() }, colors = ButtonDefaults.buttonColors(containerColor = fg, contentColor = Color.White), shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
                         Text(b.buttonText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     if (b.kind == "notice") Text("✕", color = fg, modifier = Modifier.clickable { hidden = true }.padding(4.dp))

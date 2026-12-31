@@ -55,11 +55,11 @@ import kotlin.random.Random
  * Sndmart colours throughout; the confetti and sounds are drawn / synthesised by the app itself.
  */
 
-private val OfferMagenta = Color(0xFFC026D3)
+private val OfferMagenta = Color(0xFFC2410C)
 private val UnlockGreen = Color(0xFF0E9F6E)
 private val UnlockTeal = Color(0xFF0F766E)
 private val ConfettiColors = listOf(
-    NaturalPrimary, Color(0xFFFFC233), OfferMagenta, Color(0xFF22C55E), Color(0xFFF97316), Color(0xFF38BDF8)
+    NaturalPrimary, Color(0xFFFFC233), OfferMagenta, Color(0xFF22C55E), Color(0xFFF97316), Color(0xFF5BB0B6)
 )
 
 private class ConfettiPiece(
@@ -172,7 +172,7 @@ fun OfferCard(
         label = "shine_x"
     )
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(28.dp),
         color = Color.White,
         shadowElevation = 18.dp,
         modifier = modifier.fillMaxWidth(0.86f).testTag("coupon_popup_dialog")
@@ -206,11 +206,11 @@ fun OfferCard(
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "OFFER UNLOCKED FOR YOU",
+                        "You got an offer",
                         color = Color.White.copy(alpha = 0.9f),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp
+                        letterSpacing = 0.sp
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -246,7 +246,7 @@ fun OfferCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(18.dp))
                             .background(NaturalPrimaryContainer)
                             .clickable(onClick = onCopy)
                             .testTag("copy_coupon_code_button")
@@ -266,10 +266,10 @@ fun OfferCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("USE CODE", fontSize = 10.sp, color = TextMuted, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text("Use code", fontSize = 10.sp, color = TextMuted, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 Text(code, fontSize = 19.sp, fontWeight = FontWeight.Black, color = NaturalPrimaryDark, letterSpacing = 1.5.sp)
                             }
-                            Surface(shape = RoundedCornerShape(10.dp), color = if (copied) UnlockGreen else NaturalPrimary, contentColor = Color.White) {
+                            Surface(shape = RoundedCornerShape(14.dp), color = if (copied) UnlockGreen else NaturalPrimary, contentColor = Color.White) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
                                     Icon(if (copied) Icons.Default.Check else Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(5.dp))
@@ -282,7 +282,7 @@ fun OfferCard(
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
                     modifier = Modifier.fillMaxWidth().height(50.dp).testTag("coupon_popup_dismiss_button")
                 ) {
@@ -322,7 +322,7 @@ fun DiscountUnlockedBanner(
 fun DiscountUnlockedCard(title: String, subtitle: String?, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(24.dp),
             color = Color.Transparent,
             shadowElevation = 10.dp,
             modifier = Modifier.fillMaxWidth().testTag("discount_unlocked_banner")
@@ -356,7 +356,7 @@ fun DiscountUnlockedCard(title: String, subtitle: String?, modifier: Modifier = 
 @Composable
 fun UnlockNudge(text: String, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = UnlockGreen.copy(alpha = 0.09f),
         border = BorderStroke(1.dp, UnlockGreen.copy(alpha = 0.35f)),
         modifier = modifier.fillMaxWidth().testTag("unlock_nudge")

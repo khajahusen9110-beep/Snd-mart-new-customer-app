@@ -14,6 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.ui.components.Art
+import com.example.ui.components.greenHeaderPattern
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -115,11 +118,9 @@ fun WalletScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Myzaar Wallet", fontWeight = FontWeight.Bold) },
+                title = { com.example.ui.components.ScreenTitle("Myzaar Wallet") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 actions = {
                     IconButton(onClick = { load() }, modifier = Modifier.testTag("refresh_wallet_button")) {
@@ -155,7 +156,7 @@ fun WalletScreen(
                         item {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
@@ -174,34 +175,22 @@ fun WalletScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("wallet_balance_card"),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(26.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = Color.White),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(NaturalPrimary, NaturalPrimaryDark)))
-                                    .padding(22.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = PastelMint, modifier = Modifier.size(22.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
+                            Row(Modifier.fillMaxWidth().greenHeaderPattern().padding(horizontal = 20.dp, vertical = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Wallet balance", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD9EFE1))
+                                    Text(rupees(w.balance), fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        "WALLET BALANCE",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White.copy(alpha = 0.85f),
-                                        letterSpacing = 1.sp
+                                        "Cashback earned ${rupees(w.totalCashbackEarned)} · Used ${rupees(w.totalUsed)}",
+                                        fontSize = 13.sp, lineHeight = 17.sp,
+                                        color = Color(0xFFD9EFE1)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(rupees(w.balance), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    "Cashback earned ${rupees(w.totalCashbackEarned)} · Used ${rupees(w.totalUsed)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.85f)
-                                )
+                                Box(Modifier.size(84.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Art(com.example.R.drawable.art_wallet, 58.dp) }
                             }
                         }
                     }
@@ -209,8 +198,8 @@ fun WalletScreen(
                     if (w.expiringSoonAmount > 0.0) {
                         item {
                             Surface(
-                                color = Color(0xFFFFF3E0),
-                                shape = RoundedCornerShape(12.dp),
+                                color = PastelPeach,
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -356,7 +345,7 @@ fun WalletScreen(
                                     } else {
                                         OutlinedButton(
                                             onClick = { loadMore() },
-                                            shape = RoundedCornerShape(20.dp),
+                                            shape = RoundedCornerShape(50),
                                             modifier = Modifier.testTag("load_more_wallet_button")
                                         ) {
                                             Text("Load more")
