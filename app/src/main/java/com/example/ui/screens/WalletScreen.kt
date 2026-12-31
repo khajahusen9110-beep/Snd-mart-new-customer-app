@@ -127,7 +127,7 @@ fun WalletScreen(
                     }
                 },
                 // the balance is the first thing on the page: large, on the green band
-                below = wallet?.let { w -> { WalletBalanceBand(w) } }
+                below = { wallet?.let { w -> WalletBalanceBand(w) } }
             )
         }
     ) { paddingValues ->

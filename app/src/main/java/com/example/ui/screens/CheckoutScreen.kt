@@ -667,19 +667,17 @@ fun CheckoutScreen(
                 navigationIcon = {
                     com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
-                below = if (freshItems.isEmpty()) null else {
-                    {
-                        // what is being ordered, as photos
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            freshItems.take(4).forEach { ci ->
-                                Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp))) {
-                                    com.example.ui.components.ProductImage(ci.product.imageUrl, ci.product.name, Modifier.matchParentSize())
-                                    Text("${ci.cartItem.quantity}", color = Color.White, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(50)).background(NaturalPrimaryDark).padding(horizontal = 7.dp, vertical = 1.dp))
-                                }
+                below = {
+                    // what is being ordered, as photos
+                    if (freshItems.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        freshItems.take(4).forEach { ci ->
+                            Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp))) {
+                                com.example.ui.components.ProductImage(ci.product.imageUrl, ci.product.name, Modifier.matchParentSize())
+                                Text("${ci.cartItem.quantity}", color = Color.White, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(50)).background(NaturalPrimaryDark).padding(horizontal = 7.dp, vertical = 1.dp))
                             }
-                            if (freshItems.size > 4) Text("+${freshItems.size - 4}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                         }
+                        if (freshItems.size > 4) Text("+${freshItems.size - 4}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             )

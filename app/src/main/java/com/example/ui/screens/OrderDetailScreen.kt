@@ -417,7 +417,7 @@ fun OrderDetailScreen(
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
                 },
-                below = order?.takeIf { orderStepIndex(it.status, statusHistory) >= 0 }?.let { o -> { OrderStepBar(orderStepIndex(o.status, statusHistory)) } }
+                below = { order?.let { o -> orderStepIndex(o.status, statusHistory).takeIf { it >= 0 } }?.let { step -> OrderStepBar(step) } }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
