@@ -34,7 +34,7 @@ fun HomeModeToggle(
 ) {
     // Natural Tones Segmented Mode Pill
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = SurfaceVariantLight,
         modifier = Modifier
             .fillMaxWidth()
@@ -53,12 +53,12 @@ fun HomeModeToggle(
             val isGrocery = browsingMode == BrowsingMode.GROCERY
             val groceryAvailable = serviceMode != "food_only"
             Surface(
-                shape = RoundedCornerShape(11.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = if (isGrocery) Color(0xFFDCFCE7) else Color.Transparent,
                 shadowElevation = if (isGrocery) 3.dp else 0.dp,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable(enabled = groceryAvailable) { onSelect(BrowsingMode.GROCERY) }
                     .testTag("toggle_grocery")
             ) {
@@ -76,7 +76,7 @@ fun HomeModeToggle(
                             color = if (!groceryAvailable) TextSecondary.copy(alpha = 0.5f) else if (isGrocery) Color(0xFF15803D) else TextSecondary
                         )
                         if (!groceryAvailable) {
-                            Text("Coming Soon", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = NaturalPrimary)
+                            Text("Coming soon", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NaturalPrimary)
                         }
                     }
                 }
@@ -86,12 +86,12 @@ fun HomeModeToggle(
             val isHotel = browsingMode == BrowsingMode.HOTELS
             val hotelsAvailable = serviceMode != "grocery_only"
             Surface(
-                shape = RoundedCornerShape(11.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = if (isHotel) Color(0xFFFFEDD5) else Color.Transparent,
                 shadowElevation = if (isHotel) 3.dp else 0.dp,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable(enabled = hotelsAvailable) { onSelect(BrowsingMode.HOTELS) }
                     .testTag("toggle_hotels")
             ) {
@@ -109,7 +109,7 @@ fun HomeModeToggle(
                             color = if (!hotelsAvailable) TextSecondary.copy(alpha = 0.5f) else if (isHotel) Color(0xFFC2410C) else TextSecondary
                         )
                         if (!hotelsAvailable) {
-                            Text("Coming Soon", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = NaturalPrimary)
+                            Text("Coming soon", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NaturalPrimary)
                         }
                     }
                 }

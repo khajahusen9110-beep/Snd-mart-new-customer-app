@@ -25,10 +25,10 @@ internal fun trustTemperature(l: MarketListing): TrustTemp {
     val why = mutableListOf("Everyone starts at 36.5°C")
     fun add(v: Double, text: String) { t += v; why += (if (v >= 0) "+%.1f  %s" else "%.1f  %s").format(v, text) }
     if ("phone_verified" in l.badges) add(0.6, "Phone number verified")
-    if ("selfie_verified" in l.badges) add(0.8, "Selfie video checked by Sndmart")
+    if ("selfie_verified" in l.badges) add(0.8, "Selfie video checked by Myzaar")
     if ("documents_checked" in l.badges) add(0.6, "Documents checked")
     if ("ownership_proof" in l.badges) add(0.6, "Ownership proof seen")
-    if ("sndmart_checked" in l.badges) add(1.0, "Visited / checked by Sndmart team")
+    if ("sndmart_checked" in l.badges) add(1.0, "Visited / checked by Myzaar team")
     if (l.hasVideo) add(0.3, "Post has a real video")
     if (l.needsConfirmation) add(-0.8, "Seller has not confirmed it is still available")
     val v = (t * 10).toLong() / 10.0
@@ -69,7 +69,7 @@ internal fun TrustDialog(temp: TrustTemp, onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 trustReasons(temp).forEach { Text(it, style = MkType.BodySm, color = Mk.Ink) }
                 Spacer(Modifier.height(4.dp))
-                Text("Trust goes up only when Sndmart really checks something. Still meet in person before you pay anything.", style = MkType.Caption, color = Mk.Ink3)
+                Text("Trust goes up only when Myzaar really checks something. Still meet in person before you pay anything.", style = MkType.Caption, color = Mk.Ink3)
             }
         },
     )
@@ -80,4 +80,4 @@ internal fun trustReasons(temp: TrustTemp): List<String> =
     temp.reasons.drop(1).map { r ->
         val text = r.substringAfter("  ", r)
         if (r.startsWith("-")) "!  $text" else "✓  $text"
-    }.ifEmpty { listOf("No checks yet. This seller is new on Sndmart.") }
+    }.ifEmpty { listOf("No checks yet. This seller is new on Myzaar.") }

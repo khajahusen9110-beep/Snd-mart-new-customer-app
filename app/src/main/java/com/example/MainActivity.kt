@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -47,8 +48,8 @@ import com.example.ui.components.LocalActivePromo
 import com.example.ui.components.LocationDetectionState
 import com.example.ui.components.LocationRequirementDialog
 import com.example.ui.components.OfferRibbon
-import com.example.ui.components.navIconScale
-import com.example.ui.components.navTopIndicator
+import com.example.ui.components.BrandBottomBar
+import com.example.ui.components.BrandTab
 import com.example.ui.components.PromoState
 import com.example.ui.screens.*
 import com.example.ui.theme.*
@@ -92,30 +93,22 @@ sealed class Screen(val route: String, val title: String) {
     object StoreDetail : Screen("store/{storeId}", "Shop") {
         fun createRoute(storeId: String) = "store/$storeId"
     }
-    object ReferEarn : Screen("refer_earn", "Refer & Earn")
-    object AgentCode : Screen("agent_code", "Agent Code")
-    object MyReviews : Screen("my_reviews", "My Reviews")
-    object AddressBook : Screen("address_book", "Saved Addresses")
-    object EditProfile : Screen("edit_profile", "Edit Profile")
-    object HelpSupport : Screen("help_support/{orderNumber}", "Help & Support") {
+    object ReferEarn : Screen("refer_earn", "Refer and earn")
+    object AgentCode : Screen("agent_code", "Agent code")
+    object MyReviews : Screen("my_reviews", "My reviews")
+    object AddressBook : Screen("address_book", "Saved addresses")
+    object EditProfile : Screen("edit_profile", "Edit profile")
+    object HelpSupport : Screen("help_support/{orderNumber}", "Help and support") {
         fun createRoute(orderNumber: String? = null) = "help_support/${orderNumber ?: "none"}"
     }
     object Auth : Screen("auth", "Account")
     object LocationOnboarding : Screen("location_onboarding", "Delivery Location")
     object Notifications : Screen("notifications", "Notifications")
     object Market : Screen("market", "Marketplace")
-    object Deals : Screen("deals", "Online Deals")
-    object DealsList : Screen("deals_list?cat={cat}&store={store}&q={q}&title={title}&ending={ending}", "Deals") {
-        fun createRoute(a: com.example.ui.screens.deals.DealsListArgs) = "deals_list?cat=${android.net.Uri.encode(a.category.orEmpty())}&store=${android.net.Uri.encode(a.storeId.orEmpty())}" +
-            "&q=${android.net.Uri.encode(a.query.orEmpty())}&title=${android.net.Uri.encode(a.title)}&ending=${a.ending}"
-    }
-    object DealDetail : Screen("deal/{dealId}", "Deal") {
-        fun createRoute(id: String) = "deal/$id"
-    }
     object MarketDetail : Screen("market_listing/{listingId}", "Listing") {
         fun createRoute(id: String) = "market_listing/$id"
     }
-    // section = property / item / job when opened from that section's page; auto = go straight to the post form
+    // section = property / item when opened from that section's page; auto = go straight to the post form
     object MarketSell : Screen("market_sell?section={section}&auto={auto}", "Sell") {
         fun createRoute(section: String? = null, auto: Boolean = false) = "market_sell?section=${section.orEmpty()}&auto=$auto"
     }
@@ -123,7 +116,6 @@ sealed class Screen(val route: String, val title: String) {
         fun createRoute(section: String? = null) = "market_post?section=${section.orEmpty()}"
     }
     object MarketOffers : Screen("market_offers", "My offers")
-    object MarketApplications : Screen("market_applications", "My applications")
     object MarketSaved : Screen("market_saved", "Saved")
     object MarketDashboard : Screen("market_dashboard", "My dashboard")
     object MarketMap : Screen("market_map", "City map")
@@ -133,7 +125,6 @@ sealed class Screen(val route: String, val title: String) {
     // The all-in-one home: every section's tile and a short look at each; Food/Grocery live on "home" now
     object Hub : Screen("hub", "Home")
     object HubSearch : Screen("hub_search", "Search")
-    object Jobs : Screen("jobs", "Jobs")
     object MarketSection : Screen("market_section/{kind}", "Market") {
         fun createRoute(kind: String) = "market_section/$kind"
     }
@@ -624,7 +615,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val name = openScreenName ?: return@LaunchedEffect
                     if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
                     try {
-                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_applications" -> Screen.MarketApplications.route; "market_sell" -> Screen.MarketSell.createRoute(); "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
+                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_sell" -> Screen.MarketSell.createRoute(); "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
@@ -725,127 +716,60 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                             bottomBar = {
                                 if (isTopLevelDestination) {
-                                    Column {
-                                    HorizontalDivider(color = com.example.ui.theme.OutlineSoft, thickness = 1.dp)
-                                    NavigationBar(
-                                        containerColor = Color.White,
-                                        tonalElevation = 0.dp
-                                    ) {
-                                        val groceryCart by repository.groceryCart.collectAsState()
-                                        val hotelCart by repository.hotelCart.collectAsState()
-                                        val cartCount = groceryCart.sumOf { it.quantity } + hotelCart.sumOf { it.quantity }
-
-                                        val navItemColors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = NaturalPrimary,
-                                            selectedTextColor = NaturalPrimary,
-                                            indicatorColor = NaturalPrimaryContainer,
-                                            unselectedIconColor = TextSecondary,
-                                            unselectedTextColor = TextSecondary
-                                        )
-
-                                NavigationBarItem(
-                                    selected = (currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route),
-                                    onClick = {
-                                        // Home always goes back to the all-in-one home (Food and Stores are sections inside it)
-                                        if (currentDestination != Screen.Hub.route) navController.navigate(Screen.Hub.route) {
-                                            popUpTo(Screen.Hub.route) { inclusive = true }
-                                            launchSingleTop = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route))) {
-                                        Icon(
-                                            if ((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) Icons.Filled.Storefront else Icons.Outlined.Storefront,
-                                            contentDescription = "Home"
-                                        )
+                                    val groceryCart by repository.groceryCart.collectAsState()
+                                    val hotelCart by repository.hotelCart.collectAsState()
+                                    val cartCount = groceryCart.sumOf { it.quantity } + hotelCart.sumOf { it.quantity }
+                                    fun openTab(route: String) = navController.navigate(route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    },
-                                    label = { Text("Home", fontWeight = if ((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator((currentDestination == Screen.Hub.route || currentDestination == Screen.Home.route || currentDestination == Screen.Stores.route)).testTag("nav_item_home")
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentDestination == Screen.Cart.route,
-                                    onClick = {
-                                        navController.navigate(Screen.Cart.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale(currentDestination == Screen.Cart.route)) {
-                                        BadgedBox(
-                                            badge = {
-                                                if (cartCount > 0) {
-                                                    Badge(containerColor = NaturalBadgeRed, contentColor = Color.White) {
-                                                        Text("$cartCount", fontWeight = FontWeight.Bold)
-                                                    }
+                                    BrandBottomBar(
+                                        tabs = listOf(
+                                            BrandTab(R.drawable.nav_home, "Home", "nav_item_home") {
+                                                // Home always goes back to the all-in-one home (Food and Stores are sections inside it)
+                                                if (currentDestination != Screen.Hub.route) navController.navigate(Screen.Hub.route) {
+                                                    popUpTo(Screen.Hub.route) { inclusive = true }
+                                                    launchSingleTop = true
                                                 }
-                                            }
-                                        ) {
-                                            Icon(
-                                                if (currentDestination == Screen.Cart.route) Icons.Filled.ShoppingCart else Icons.Outlined.ShoppingCart,
-                                                contentDescription = "Cart"
-                                            )
+                                            },
+                                            BrandTab(R.drawable.nav_search, "Search", "nav_item_search") { navController.navigate(Screen.HubSearch.route) { launchSingleTop = true } },
+                                            BrandTab(R.drawable.nav_cart, "Cart", "nav_item_cart", badge = cartCount) { openTab(Screen.Cart.route) },
+                                            BrandTab(R.drawable.nav_orders, "Orders", "nav_item_orders") { openTab(Screen.Orders.route) },
+                                            BrandTab(R.drawable.nav_user, "Account", "nav_item_profile") { openTab(Screen.Profile.route) }
+                                        ),
+                                        selected = when (currentDestination) {
+                                            Screen.Cart.route -> 2
+                                            Screen.Orders.route -> 3
+                                            Screen.Profile.route -> 4
+                                            else -> 0
                                         }
-                                    }
-                                    },
-                                    label = { Text("Cart", fontWeight = if (currentDestination == Screen.Cart.route) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator(currentDestination == Screen.Cart.route).testTag("nav_item_cart")
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentDestination == Screen.Orders.route,
-                                    onClick = {
-                                        navController.navigate(Screen.Orders.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale(currentDestination == Screen.Orders.route)) {
-                                        Icon(
-                                            if (currentDestination == Screen.Orders.route) Icons.Filled.ReceiptLong else Icons.Outlined.ReceiptLong,
-                                            contentDescription = "Orders"
-                                        )
-                                    }
-                                    },
-                                    label = { Text("Orders", fontWeight = if (currentDestination == Screen.Orders.route) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator(currentDestination == Screen.Orders.route).testTag("nav_item_orders")
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentDestination == Screen.Profile.route,
-                                    onClick = {
-                                        navController.navigate(Screen.Profile.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
-                                        Icon(
-                                            if (currentDestination == Screen.Profile.route) Icons.Filled.Person else Icons.Outlined.Person,
-                                            contentDescription = "Profile"
-                                        )
-                                    }
-                                    },
-                                    label = { Text("Profile", fontWeight = if (currentDestination == Screen.Profile.route) FontWeight.Bold else FontWeight.Medium, fontSize = 11.sp) },
-                                    colors = navItemColors,
-                                    modifier = Modifier.navTopIndicator(currentDestination == Screen.Profile.route).testTag("nav_item_profile")
-                                )
+                                    )
+                                }
                             }
-                                    }
+                        ) { innerPadding ->
+                    // Every page starts with the dark green band or a photo that fades into it, so the strip behind the phone's own status icons is the same green
+                    val greenTop = true
+                    // the round cart button rises 20dp above the bar; the page may use the space beside it
+                    val barLift = if (isTopLevelDestination) 20.dp else 0.dp
+                    val pagePadding = PaddingValues(
+                        start = innerPadding.calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
+                        end = innerPadding.calculateEndPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
+                        top = innerPadding.calculateTopPadding(),
+                        bottom = (innerPadding.calculateBottomPadding() - barLift).coerceAtLeast(0.dp),
+                    )
+                    val view = androidx.compose.ui.platform.LocalView.current
+                    LaunchedEffect(greenTop) {
+                        androidx.core.view.WindowCompat.getInsetsController(window, view).run {
+                            isAppearanceLightStatusBars = !greenTop
+                            isAppearanceLightNavigationBars = true
                         }
                     }
-                ) { innerPadding ->
-                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                            .drawBehind { if (greenTop) drawRect(com.example.ui.components.BandGreen, size = androidx.compose.ui.geometry.Size(size.width, innerPadding.calculateTopPadding().toPx() + 1f)) }
+                            .padding(pagePadding).consumeWindowInsets(innerPadding)
+                    ) {
                         var verifiedHasAddress by remember { mutableStateOf<Boolean?>(null) }
 
                         LaunchedEffect(Unit) {
@@ -891,7 +815,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 val hubStores = rememberStoresConfig(hubCity?.id)
                                 val hubHelper = rememberHelperEnabled(hubCity?.id)
                                 val hubMode = hubCity?.serviceMode ?: "both"
-                                val hubDeals = com.example.ui.screens.rememberDealsEnabled()
                                 val hubMarketOn by produceState<Boolean>(true, hubCity?.id) {
                                     value = hubCity?.id?.let { com.example.data.repository.MarketRepository.settings(it).getOrNull()?.enabled } ?: true
                                 }
@@ -905,7 +828,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                         food = hubMode != "grocery_only",
                                         stores = hubMode != "food_only",
                                         storesAreShops = hubStores.enabled,
-                                        deals = hubDeals, // shows once Online Deals is switched on in City Admin
                                         market = hubMarketOn,
                                         helper = hubHelper,
                                     ),
@@ -915,8 +837,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                                 com.example.ui.screens.hub.HubSection.Food -> openFood(BrowsingMode.HOTELS)
                                                 com.example.ui.screens.hub.HubSection.Stores ->
                                                     if (hubStores.enabled) navController.navigate(Screen.Stores.route) { launchSingleTop = true } else openFood(BrowsingMode.GROCERY)
-                                                com.example.ui.screens.hub.HubSection.Deals -> navController.navigate(Screen.Deals.route)
-                                                com.example.ui.screens.hub.HubSection.Jobs -> navController.navigate(Screen.Jobs.route)
                                                 com.example.ui.screens.hub.HubSection.Property -> navController.navigate(Screen.MarketSection.createRoute("property"))
                                                 com.example.ui.screens.hub.HubSection.SecondHand -> navController.navigate(Screen.MarketSection.createRoute("item"))
                                                 com.example.ui.screens.hub.HubSection.Helper -> navController.navigate(Screen.Helper.route)
@@ -926,11 +846,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                         openHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
                                         openStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
                                         openListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                        openGovtJobs = {
-                                            com.example.ui.screens.market.JobsRequest.tab = com.example.ui.screens.market.JobsTab.Government
-                                            navController.navigate(Screen.Jobs.route)
-                                        },
-                                        openApplications = { navController.navigate(Screen.MarketApplications.route) },
                                         openAddress = { navController.navigate(Screen.AddressBook.route) },
                                         openNotifications = { navController.navigate(Screen.Notifications.route) },
                                         openProfile = {
@@ -953,21 +868,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onOpenHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
                                     onOpenStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onOpenGovtJobs = {
-                                        com.example.ui.screens.market.JobsRequest.tab = com.example.ui.screens.market.JobsTab.Government
-                                        navController.navigate(Screen.Jobs.route)
-                                    },
-                                )
-                            }
-
-                            composable(Screen.Jobs.route) {
-                                com.example.ui.screens.market.JobsScreen(
-                                    sessionManager = sessionManager,
-                                    onBack = { navController.popBackStack() },
-                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onPostWork = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.createRoute("job", auto = true)) else navController.navigate(Screen.Auth.route) },
-                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
-                                    onReport = { navController.navigate(Screen.HelpSupport.createRoute()) },
                                 )
                             }
 
@@ -1030,7 +930,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onNavigateToWallet = { navController.navigate(Screen.Wallet.route) },
                                     onNavigateToHelper = { navController.navigate(Screen.Helper.route) },
                                     onNavigateToMarket = { navController.navigate(Screen.Market.route) },
-                                    onNavigateToDeals = { navController.navigate(Screen.Deals.route) },
                                     onNavigateToOrder = { id -> navController.navigate(Screen.OrderDetail.createRoute(id)) },
                                     onNavigateToStores = {
                                         navController.navigate(Screen.Stores.route) { popUpTo(Screen.Home.route) { inclusive = true } }
@@ -1168,42 +1067,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 )
                             }
 
-                            composable(Screen.Deals.route) {
-                                com.example.ui.screens.deals.DealsHomeScreen(
-                                    onBack = { navController.popBackStack() },
-                                    onOpenDeal = { navController.navigate(Screen.DealDetail.createRoute(it)) },
-                                    onOpenList = { navController.navigate(Screen.DealsList.createRoute(it)) }
-                                )
-                            }
-                            composable(
-                                Screen.DealsList.route,
-                                arguments = listOf("cat", "store", "q", "title", "ending").map { k ->
-                                    androidx.navigation.navArgument(k) { type = androidx.navigation.NavType.StringType; defaultValue = "" }
-                                }
-                            ) { entry ->
-                                val a = entry.arguments
-                                com.example.ui.screens.deals.DealsListScreen(
-                                    args = com.example.ui.screens.deals.DealsListArgs(
-                                        category = a?.getString("cat")?.takeIf { it.isNotBlank() },
-                                        storeId = a?.getString("store")?.takeIf { it.isNotBlank() },
-                                        query = a?.getString("q")?.takeIf { it.isNotBlank() },
-                                        title = a?.getString("title")?.takeIf { it.isNotBlank() } ?: "Deals",
-                                        ending = a?.getString("ending") == "true"
-                                    ),
-                                    onBack = { navController.popBackStack() },
-                                    onOpenDeal = { navController.navigate(Screen.DealDetail.createRoute(it)) }
-                                )
-                            }
-                            composable(
-                                Screen.DealDetail.route,
-                                arguments = listOf(androidx.navigation.navArgument("dealId") { type = androidx.navigation.NavType.StringType })
-                            ) { entry ->
-                                com.example.ui.screens.deals.DealDetailScreen(
-                                    dealId = entry.arguments?.getString("dealId").orEmpty(),
-                                    onBack = { navController.popBackStack() },
-                                    onOpenDeal = { navController.navigate(Screen.DealDetail.createRoute(it)) }
-                                )
-                            }
                             composable(Screen.Market.route) {
                                 com.example.ui.screens.market.MarketScreen(
                                     onTab = goMarketTab,
@@ -1282,7 +1145,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onBack = { navController.popBackStack() },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) },
                                     onOffers = { navController.navigate(Screen.MarketOffers.route) },
-                                    onApplications = { navController.navigate(Screen.MarketApplications.route) },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
                                     mapSlot = { lat, lng ->
                                         val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
@@ -1353,16 +1215,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     onTab = goMarketTab,
                                 )
                             }
-                            composable(Screen.MarketApplications.route) {
-                                com.example.ui.screens.market.MarketOffersScreen(
-                                    sessionManager = sessionManager,
-                                    onBack = { navController.popBackStack() },
-                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
-                                    startTab = 1,
-                                    onTab = goMarketTab,
-                                )
-                            }
 
                             composable(Screen.Notifications.route) {
                                 NotificationsScreen(
@@ -1397,7 +1249,6 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                     },
                                     onOpenHelper = { navController.navigate(Screen.Helper.route) },
                                     onOpenMarket = { navController.navigate(Screen.Market.route) },
-                                    onOpenDeals = { navController.navigate(Screen.Deals.route) },
                                     onOpenAddresses = { navController.navigate(Screen.AddressBook.route) },
                                     onNotAvailable = {
                                         navController.navigate(Screen.Home.route) { popUpTo(Screen.Stores.route) { inclusive = true } }
@@ -1600,7 +1451,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 },
                                 onNotifyMe = {
                                     showLocationDialog = false
-                                    snackbarMessage = "We'll notify you when Sndmart launches in your area!"
+                                    snackbarMessage = "We'll notify you when Myzaar launches in your area!"
                                     showCityPicker = true
                                 }
                             )
@@ -1632,7 +1483,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                             }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                        shape = RoundedCornerShape(20.dp)
+                                        shape = RoundedCornerShape(50)
                                     ) {
                                         Text("Switch & Clear Cart")
                                     }

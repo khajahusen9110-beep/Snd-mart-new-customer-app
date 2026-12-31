@@ -42,9 +42,9 @@ fun rememberStoresConfig(cityId: String?): StoresConfig {
 @Composable
 fun RowScope.StoresToggleTab(onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(11.dp),
+        shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
-        modifier = Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).clickable(onClick = onClick).testTag("toggle_stores")
+        modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).testTag("toggle_stores")
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
             Text("Stores", fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = TextSecondary)

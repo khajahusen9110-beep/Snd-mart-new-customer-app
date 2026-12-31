@@ -67,14 +67,14 @@ fun SupabaseSettingsDialog(
                     onValueChange = { currentKey = it },
                     label = { Text("Supabase Anon Key (Public)") },
                     modifier = Modifier.fillMaxWidth().testTag("supabase_anon_key_input"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     maxLines = 4
                 )
 
                 if (testResult != null) {
                     val isSuccess = testResult!!.startsWith("Success")
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = if (isSuccess) PastelMint else PastelCoral,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -108,11 +108,11 @@ fun SupabaseSettingsDialog(
                         }
                     },
                     modifier = Modifier.fillMaxWidth().testTag("test_supabase_connection_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                    shape = RoundedCornerShape(18.dp),
                     enabled = !isTesting
                 ) {
-                    if (isTesting) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
+                    if (isTesting) CircularProgressIndicator(color = InkOnOrange, modifier = Modifier.size(20.dp))
                     else Text("Test Live Connection (Ping)")
                 }
             }
@@ -123,8 +123,8 @@ fun SupabaseSettingsDialog(
                     sessionManager.saveCustomAnonKey(currentKey.trim())
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                shape = RoundedCornerShape(20.dp)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                shape = RoundedCornerShape(18.dp)
             ) {
                 Text("Save")
             }

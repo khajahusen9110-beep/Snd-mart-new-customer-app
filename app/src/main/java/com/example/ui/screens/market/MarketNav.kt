@@ -30,7 +30,7 @@ enum class MarketTab { Home, Saved, Sell, Offers }
 /** Home, Saved, Sell and Offers, so people can move around the Marketplace without going back to the app home. */
 @Composable
 internal fun MarketBottomBar(selected: MarketTab, onTab: (MarketTab) -> Unit) {
-    NavigationBar(containerColor = Mk.Surface, tonalElevation = 0.dp) {
+    NavigationBar(containerColor = Mk.BrandDeep, tonalElevation = 0.dp, modifier = Modifier.clip(com.example.ui.components.SheetTop)) {
         listOf(
             Triple(MarketTab.Home, "Home", Icons.Outlined.Home to Icons.Rounded.Home),
             Triple(MarketTab.Saved, "Saved", Icons.Outlined.FavoriteBorder to Icons.Rounded.Favorite),
@@ -43,8 +43,8 @@ internal fun MarketBottomBar(selected: MarketTab, onTab: (MarketTab) -> Unit) {
                 icon = { Icon(if (on) icons.second else icons.first, null) },
                 label = { Text(label, style = MkType.Caption) },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Mk.BrandDeep, selectedTextColor = Mk.BrandDeep, indicatorColor = Mk.BrandSoft,
-                    unselectedIconColor = Mk.Ink2, unselectedTextColor = Mk.Ink2,
+                    selectedIconColor = Mk.OnOrange, selectedTextColor = Color.White, indicatorColor = Mk.Orange,
+                    unselectedIconColor = Color(0xFFD3EBDC), unselectedTextColor = Color(0xFFD3EBDC),
                 ),
             )
         }
@@ -77,7 +77,6 @@ internal fun SafetyReminder(onReadAgain: () -> Unit, modifier: Modifier = Modifi
 internal fun sellerTypeLabel(t: String?): String = when (t) {
     "owner" -> "Owner"
     "broker" -> "Broker"
-    "employer" -> "Employer"
     else -> "Person"
 }
 
@@ -97,15 +96,15 @@ private fun artFor(icon: ImageVector): ArtColors = when (icon) {
     Icons.Outlined.Landscape -> ArtColors(Color(0xFFEAF5E1), Color(0xFFD3EBC2), Color(0xFF3B6B17))
     Icons.Outlined.Bed -> ArtColors(Color(0xFFFFF0E3), Color(0xFFFFDDC2), Color(0xFF9A4A0B))
     Icons.Outlined.Storefront -> ArtColors(Color(0xFFFFF5DB), Color(0xFFFFE8AD), Color(0xFF8F5A00))
-    Icons.Outlined.TwoWheeler, Icons.Outlined.DirectionsCar -> ArtColors(Color(0xFFE3F2FC), Color(0xFFC6E3F7), Color(0xFF00639B))
-    else -> ArtColors(Color(0xFFF3EEFF), Color(0xFFE1D6FF), Mk.BrandDeep)
+    Icons.Outlined.TwoWheeler, Icons.Outlined.DirectionsCar -> ArtColors(Color(0xFFE1EFF0), Color(0xFFC9E2E4), Color(0xFF1B6670))
+    else -> ArtColors(Color(0xFFE9F3EA), Color(0xFFCDE6D3), Mk.BrandDeep)
 }
 
 /** Soft gradient with the category's icon in a white circle. Used where a post has no photo, or while it loads. */
 @Composable
-internal fun CategoryArt(icon: ImageVector, modifier: Modifier = Modifier, iconSize: Dp = 30.dp, label: String? = null) {
+internal fun CategoryArt(icon: ImageVector, modifier: Modifier = Modifier, iconSize: Dp = 30.dp, label: String? = null, iconBias: Float = 0f) {
     val c = remember(icon) { artFor(icon) }
-    Box(modifier.background(Brush.verticalGradient(listOf(c.top, c.bottom))), contentAlignment = Alignment.Center) {
+    Box(modifier.background(Brush.verticalGradient(listOf(c.top, c.bottom))), contentAlignment = androidx.compose.ui.BiasAlignment(0f, iconBias)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(iconSize * 2).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = c.ink, modifier = Modifier.size(iconSize))

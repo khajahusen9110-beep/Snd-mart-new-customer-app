@@ -144,13 +144,13 @@ private fun statusNoteFor(l: MarketListing): String? {
     val reason = l.reviewReason?.trim()?.trimEnd('.')?.takeIf { it.isNotEmpty() }
     return when (l.status) {
         "live" -> if (l.needsConfirmation) "Is it still available? Tap 'Still available', or it will be hidden soon." else null
-        "pending_review" -> if (reason == "edited_by_seller") "Hidden for a short time while Sndmart checks your change." else "Sndmart is checking this post. It shows to buyers after that."
+        "pending_review" -> if (reason == "edited_by_seller") "Hidden for a short time while Myzaar checks your change." else "Myzaar is checking this post. It shows to buyers after that."
         "hidden" -> when (reason) {
             "no_confirmation" -> "Hidden because you did not confirm it. Tap 'Still available' to show it again."
-            "auto_hidden_reports" -> "Hidden while Sndmart checks reports from buyers. We will tell you."
+            "auto_hidden_reports" -> "Hidden while Myzaar checks reports from buyers. We will tell you."
             "seller_blocked" -> "Hidden because your seller account is blocked."
-            null -> "Hidden by Sndmart. Contact support if you have a question."
-            else -> "Hidden by Sndmart: $reason. Contact support if you have a question."
+            null -> "Hidden by Myzaar. Contact support if you have a question."
+            else -> "Hidden by Myzaar: $reason. Contact support if you have a question."
         }
         "rejected" -> (if (reason != null) "Not approved: $reason. " else "Not approved. ") + "Fix it and post again."
         "expired" -> "This post expired. Post it again to get offers."
@@ -160,7 +160,7 @@ private fun statusNoteFor(l: MarketListing): String? {
 
 private fun statusTagFor(s: String): Pair<String, Tone> = when (s) {
     "draft" -> "Not posted yet" to Tone.Neutral
-    "pending_review" -> "Being checked by Sndmart" to Tone.Warn
+    "pending_review" -> "Being checked by Myzaar" to Tone.Warn
     "live" -> "Live" to Tone.Success
     "sold" -> "Sold" to Tone.Neutral
     "expired" -> "Expired" to Tone.Neutral
@@ -180,7 +180,7 @@ fun MarketSellScreen(
     onOpenListing: (String) -> Unit,
     onRequireLogin: () -> Unit,
     onTab: ((MarketTab) -> Unit)? = null,
-    /** property / item / job when opened from that section's own Sell button. */
+    /** property / item when opened from that section's own Sell button. */
     section: String? = null,
     /** Opened from a section's Sell button: a seller who can post goes straight to the post form. */
     autoPost: Boolean = false,
@@ -191,8 +191,6 @@ fun MarketSellScreen(
     var autoPostDone by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf<MarketSettings?>(null) }
-    var applicants by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
-    var applicantsFor by remember { mutableStateOf<MarketListing?>(null) }
     var seller by remember { mutableStateOf<MarketSeller?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var mine by remember { mutableStateOf<List<MarketListing>>(emptyList()) }
@@ -205,7 +203,6 @@ fun MarketSellScreen(
         MarketRepository.mySeller(u).onSuccess { seller = it; error = null }.onFailure { error = it.message }
         if (seller != null) {
             MarketRepository.myListings(u).onSuccess { mine = it }
-            if (mine.any { it.kind == "job" }) applicants = MarketRepository.applicantCounts()
         }
         loaded = true
         // from a section's Sell button: a seller who can post skips this page once
@@ -214,7 +211,7 @@ fun MarketSellScreen(
     }
 
     Scaffold(
-        topBar = { MkTopBar(postButtonText(section).let { if (section == null) "Sell on Sndmart" else it }, onBack) },
+        topBar = { MkTopBar(postButtonText(section).let { if (section == null) "Sell on Myzaar" else it }, onBack) },
         bottomBar = { if (onTab != null) MarketBottomBar(MarketTab.Sell, onTab) },
         containerColor = Mk.Canvas,
     ) { pad ->
@@ -224,7 +221,7 @@ fun MarketSellScreen(
                 !loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Mk.Brand)
                 s == null || s.status == "rejected" -> BecomeSeller(userId.orEmpty(), city?.id.orEmpty(), phone, s?.rejectionReason, settings?.sellerVideoRequired ?: true, settings?.reviewHours) { reload++ }
                 s.status == "pending" -> SellerPending(settings?.reviewHours) { reload++ }
-                s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Sndmart support if you think this is a mistake.", Modifier.align(Alignment.Center))
+                s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Myzaar support if you think this is a mistake.", Modifier.align(Alignment.Center))
                 else -> LazyColumn(contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item("post") {
                         MkPrimaryButton(if (section == null) "Post a new listing" else postButtonText(section), onPost, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
@@ -248,14 +245,6 @@ fun MarketSellScreen(
                             val ends = endsSoonText(l.expiresAt, l.status)
                             ends?.let { Text(it, style = MkType.Caption, color = Mk.Warn, modifier = Modifier.padding(top = 6.dp)) }
                             val launchReady = settings?.launchReady == true
-                            if (l.kind == "job" && l.status in setOf("live", "expired", "sold")) {
-                                val (total, new) = applicants[l.id] ?: (0L to 0L)
-                                MkSecondaryButton(
-                                    when { total == 0L -> "No one applied yet"; new > 0 -> "$total applied · $new new"; else -> "$total applied" },
-                                    { applicantsFor = l }, Modifier.fillMaxWidth().padding(top = 12.dp), compact = true, icon = Icons.Outlined.PeopleOutline,
-                                    tint = if (new > 0) Mk.Brand else Mk.Ink,
-                                )
-                            }
                             // the server only takes "still available" for a live post, or one hidden because nobody confirmed it
                             val canConfirm = (l.status == "live" && l.needsConfirmation) || (l.status == "hidden" && l.reviewReason == "no_confirmation")
                             val canSell = l.status in setOf("live", "pending_review", "hidden")
@@ -277,7 +266,6 @@ fun MarketSellScreen(
             }
         }
     }
-    applicantsFor?.let { l -> ApplicantsSheet(l.id, l.title) { applicantsFor = null; reload++ } }
 }
 
 @Composable
@@ -291,14 +279,14 @@ private fun SellerPending(reviewHours: Int? = null, onCheck: () -> Unit) {
         Text("We are checking you", style = MkType.H1, color = Mk.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Your details were sent. The Sndmart team checks them, " + (reviewHours?.let { "usually within ${reviewTimeText(it)}. " } ?: "usually the same day. ") + "We will send you a notification when you can post.",
+            "Your details were sent. The Myzaar team checks them, " + (reviewHours?.let { "usually within ${reviewTimeText(it)}. " } ?: "usually the same day. ") + "We will send you a notification when you can post.",
             style = MkType.Body, color = Mk.Ink2, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
         MkCard {
             listOf(
                 Triple("Details sent", true, false),
-                Triple("Sndmart team checks it", false, true),
+                Triple("Myzaar team checks it", false, true),
                 Triple("You can start posting", false, false),
             ).forEachIndexed { i, (t, done, now) ->
                 Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -361,7 +349,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
                 else "Tell us your name and phone. That is all you need to start. A short selfie video is optional, and it gets you the Verified tag faster.",
                 style = MkType.Body, color = Mk.Ink2,
             )
-            reviewHours?.let { Text("Sndmart usually checks new sellers within ${reviewTimeText(it)}.", style = MkType.Caption, color = Mk.Ink3) }
+            reviewHours?.let { Text("Myzaar usually checks new sellers within ${reviewTimeText(it)}.", style = MkType.Caption, color = Mk.Ink3) }
         }
         rejection?.let { MkNotice("Last time it was not approved: $it. You can try again.", Tone.Danger) }
 
@@ -375,7 +363,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
             Text("I am a", style = MkType.Label, color = Mk.Ink)
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("individual" to "Person", "owner" to "Owner", "broker" to "Broker", "employer" to "Employer").forEach { (k, v) ->
+                listOf("individual" to "Person", "owner" to "Owner", "broker" to "Broker").forEach { (k, v) ->
                     MkPill(v, type == k, { type = k })
                 }
             }
@@ -394,7 +382,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lock, null, tint = Mk.Ink3, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Your video and ID are private. Only the Sndmart team sees them.", style = MkType.Caption, color = Mk.Ink3)
+            Text("Your video and ID are private. Only the Myzaar team sees them.", style = MkType.Caption, color = Mk.Ink3)
         }
         error?.let { MkNotice(it, Tone.Danger) }
         if (missing.isNotEmpty()) Text("Add ${joinAnd(missing)} to continue.", style = MkType.Caption, color = Mk.Ink3)
@@ -442,7 +430,7 @@ private fun StepBar(step: Int, onGo: (Int) -> Unit) {
 @Composable
 fun MarketPostScreen(
     sessionManager: UserSessionManager, onBack: () -> Unit, onPosted: () -> Unit,
-    /** property / item / job: only that section's categories are offered (opened from its own page). null = all. */
+    /** property / item: only that section's categories are offered (opened from its own page). null = all. */
     section: String? = null,
     /** Draws a map where the seller can tap to move the item's pin (the app passes its normal map; tests pass nothing). */
     pinSlot: @Composable (lat: Double, lng: Double, onPick: (Double, Double) -> Unit) -> Unit = { _, _, _ -> },
@@ -487,49 +475,34 @@ fun MarketPostScreen(
     var needSelfie by remember { mutableStateOf(true) }
     var needVideo by remember { mutableStateOf(true) }
 
-    // Local work is paid by the day; a voice post from Jobs fills the form (the person checks it before posting)
-    var localIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var voiceDraft by remember { mutableStateOf<VoiceJobDraft?>(null) }
     LaunchedEffect(Unit) {
         MarketRepository.categories().onSuccess { cats = it }
-        localIds = MarketRepository.jobTypes().filterValues { it == "local" }.keys
-    }
-    LaunchedEffect(cats) {
-        if (cats.isEmpty() || voiceDraft != null) return@LaunchedEffect
-        VoiceJobDraft.take()?.let { d ->
-            voiceDraft = d
-            cats.firstOrNull { it.id == d.categoryId }?.let { c -> parentId = c.parentId; catId = c.id }
-            title = d.title; desc = d.description; d.price?.let { price = it }
-        }
     }
     LaunchedEffect(city?.id) {
         city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm; needSelfie = it.requirePlaceSelfie; needVideo = it.requireListingVideo } }
         deviceFix = currentFix(context)
     }
     val parents = cats.filter { it.parentId == null && (section == null || it.kind == section) }
-    // a section with one main category (Property, Jobs) opens straight on its types
+    // a section with one main category (Property) opens straight on its types
     LaunchedEffect(parents.size) { if (parentId == null && section != null) parents.singleOrNull()?.let { parentId = it.id } }
     val children = cats.filter { it.parentId == parentId }
     val cat = cats.firstOrNull { it.id == catId }
     val isItem = cat?.kind == "item"
     val isRent = cat?.kind == "property"
-    val isJob = cat?.kind == "job"
     // Plots, land and other things that are sold (not rented): one price, no deposit, no "per month"
-    // whole words only: "Houses & Flats (Sale)" and "Plots & Land" are sales, the job "Counter Staff & Salesman" is not
-    val isSale = cat != null && !isJob && Regex("""\b(sale|plots?|land)\b""", RegexOption.IGNORE_CASE).containsMatchIn(cat.name)
+    // whole words only: "Houses & Flats (Sale)" and "Plots & Land" are sales
+    val isSale = cat != null && Regex("""\b(sale|plots?|land)\b""", RegexOption.IGNORE_CASE).containsMatchIn(cat.name)
     LaunchedEffect(catId) {
         values.clear(); fields = emptyList()
-        // rent and salary are normally per month; things that are sold have one price
-        period = if (catId != null && catId in localIds) "day" else if (cat != null && !isSale && (isRent || isJob)) "month" else "once"
-        voiceDraft?.takeIf { it.categoryId != null && it.categoryId == catId }?.let { d -> period = d.period; values.putAll(d.values) }
+        // rent is normally per month; things that are sold have one price
+        period = if (!isSale && isRent) "month" else "once"
         catId?.let { id -> MarketRepository.fields(id).onSuccess { fields = it } }
     }
     val pinAt = pin ?: deviceFix?.let { it.lat to it.lng }
     val pinKm = if (pinAt != null && deviceFix != null) distanceKm(deviceFix!!.lat, deviceFix!!.lng, pinAt.first, pinAt.second) else null
     val pinTooFar = pinKm != null && pinKm > radiusKm
-    // Property and items: 2 photos and an explain video. Jobs: 1 photo, video optional.
-    val minPhotos = if (isJob) 1 else 2
-    val priceWord = if (isSale) "price" else if (isRent) "rent" else if (isJob) "salary" else "price"
+    val minPhotos = 2
+    val priceWord = if (isSale) "price" else if (isRent) "rent" else "price"
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -559,10 +532,10 @@ fun MarketPostScreen(
     val missingMedia = buildList {
         if (photos.size < minPhotos) add(if (minPhotos - photos.size == 1) "1 more photo" else "${minPhotos - photos.size} photos")
         if (needSelfie && selfie == null) add("a selfie")
-        if (needVideo && !isJob && videoFile == null) add("a short video")
+        if (needVideo && videoFile == null) add("a short video")
     }
     val requiredOk = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() } && fields.none { yearProblem(it.key, values[it.key]) != null }
-    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && (!needSelfie || selfie != null) && (!needVideo || isJob || videoFile != null) && requiredOk && !pinTooFar
+    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && (!needSelfie || selfie != null) && (!needVideo || videoFile != null) && requiredOk && !pinTooFar
 
     BackHandler(enabled = step > 0 && result == null && !busy) { step-- }
 
@@ -575,7 +548,7 @@ fun MarketPostScreen(
         scope.launch {
             suspend fun fail(m: String?) { error = m ?: "Something went wrong"; busy = false }
             tick("Checking your location...")
-            val fix = currentFix(context) ?: return@launch fail("Turn on location and allow it for Sndmart, then try again.")
+            val fix = currentFix(context) ?: return@launch fail("Turn on location and allow it for Myzaar, then try again.")
             val attrs = values.filterValues { it.isNotBlank() }.toMap()
             val id = MarketRepository.createDraft(
                 catId!!, title.trim(), desc.trim(), price.toDouble(), if (isSale) "once" else period, if (isSale) null else deposit.toDoubleOrNull(), condition,
@@ -662,14 +635,13 @@ fun MarketPostScreen(
                     // ---------------------------------------------------------------- 1. what is it
                     0 -> {
                         Text(
-                            when (section) { "item" -> "What are you selling?"; "property" -> "What kind of property?"; "job" -> "What kind of job?"; else -> "What are you posting?" },
+                            when (section) { "item" -> "What are you selling?"; "property" -> "What kind of property?"; else -> "What are you posting?" },
                             style = MkType.H1, color = Mk.Ink,
                         )
                         MkNotice(
                             when (section) {
                                 "item" -> "Stand near the item when you post. Your phone location must match."
                                 "property" -> "Stand at the property when you post. Your phone location must match."
-                                "job" -> "Post from your shop or work place. Your phone location must match."
                                 else -> "Stand near the item or property when you post. Your phone location must match."
                             },
                             Tone.Info, icon = Icons.Outlined.MyLocation,
@@ -729,13 +701,12 @@ fun MarketPostScreen(
                             Spacer(Modifier.height(12.dp))
                             MkField(
                                 title, { if (it.length <= 120) title = it }, "Title", required = true, maxChars = 120,
-                                placeholder = if (isJob) "Example: Cook needed for hotel" else if (isRent) "Example: 2 BHK house near bus stand" else "Example: Hero Splendor 2019, good condition",
+                                placeholder = if (isRent) "Example: 2 BHK house near bus stand" else "Example: Hero Splendor 2019, good condition",
                             )
                             Spacer(Modifier.height(14.dp))
                             MkField(
                                 desc, { if (it.length <= 2000) desc = it }, "Details", singleLine = false, minLines = 4, maxChars = 2000,
-                                placeholder = if (isJob) "Work hours, who can apply, food or stay, when to start..."
-                                else if (isRent || isSale) "Water, parking, road, rules, nearby places..."
+                                placeholder = if (isRent || isSale) "Water, parking, road, rules, nearby places..."
                                 else "How old is it, any damage, bill or box, why you are selling...",
                             )
                         }
@@ -744,10 +715,10 @@ fun MarketPostScreen(
                             Spacer(Modifier.height(12.dp))
                             MkField(
                                 price, { price = it.filter(Char::isDigit).take(9) },
-                                if (isSale) "Price (₹)" else if (isRent) "Rent (₹)" else if (isJob) "Salary (₹)" else "Price (₹)",
+                                if (isSale) "Price (₹)" else if (isRent) "Rent (₹)" else "Price (₹)",
                                 prefix = "₹ ", number = true, required = true, placeholder = "0",
                             )
-                            if (!isSale && (isRent || isJob)) {
+                            if (!isSale && isRent) {
                                 Spacer(Modifier.height(12.dp))
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("month" to "Per month", "day" to "Per day", "once" to "One time").forEach { (k, v) -> MkPill(v, period == k, { period = k }) }
@@ -832,7 +803,7 @@ fun MarketPostScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Photos", style = MkType.H2, color = Mk.Ink)
                             Text(
-                                (if (isJob) "At least 1" else "At least 2") + " · up to 8. Clear photos in daylight help buyers trust your post.",
+                                "At least 2 · up to 8. Clear photos in daylight help buyers trust your post.",
                                 style = MkType.Caption, color = Mk.Ink2,
                             )
                         }
@@ -869,15 +840,15 @@ fun MarketPostScreen(
                         Text("Proof", style = MkType.H2, color = Mk.Ink, modifier = Modifier.padding(top = 8.dp))
                         MediaTile(
                             Icons.Outlined.PhotoCamera,
-                            (if (isRent) "Selfie at the place" else if (isJob) "Selfie at the work place" else "Selfie with the item") + if (needSelfie) "" else " (optional)",
-                            "Only Sndmart sees it. It shows you are really there.",
+                            (if (isRent) "Selfie at the place" else "Selfie with the item") + if (needSelfie) "" else " (optional)",
+                            "Only Myzaar sees it. It shows you are really there.",
                             done = selfie != null, doneText = "Selfie taken", action = if (selfie != null) "Retake" else "Take",
                             onClick = { val (f, u) = newCacheFile(context, "jpg"); pendingSelfie = f to u; selfieLauncher.launch(u) }, thumb = selfie,
                         )
                         MediaTile(
                             Icons.Outlined.Videocam,
-                            if (isJob || !needVideo) (if (isRent) "Walk-through video (optional)" else "Short video (optional)") else if (isRent) "Walk-through video" else "Explain video",
-                            if (isJob) "Explain the job in 20 seconds. Buyers trust it more." else if (isRent) "Walk through the place and explain it (20 sec)." else "Show the item and explain it (20 sec).",
+                            if (!needVideo) (if (isRent) "Walk-through video (optional)" else "Short video (optional)") else if (isRent) "Walk-through video" else "Explain video",
+                            if (isRent) "Walk through the place and explain it (20 sec)." else "Show the item and explain it (20 sec).",
                             done = videoFile != null, doneText = "Video added", action = if (videoFile != null) "Record again" else "Record",
                             onClick = { val (f, u) = newCacheFile(context, "mp4"); pendingFile = f; videoLauncher.launch(u) },
                         )
@@ -911,7 +882,7 @@ fun MarketPostScreen(
                             MkDivider(Modifier.padding(horizontal = 12.dp))
                             ReviewRow("Location", !pinTooFar && pinAt != null, if (pinAt == null) "Waiting for your phone location" else if (pinTooFar) "Move the pin closer" else "Pin set on the map") { step = 1 }
                         }
-                        MkNotice("Sndmart may check your post before buyers see it. You will get a notification.", Tone.Info)
+                        MkNotice("Myzaar may check your post before buyers see it. You will get a notification.", Tone.Info)
                         error?.let { MkNotice(it, Tone.Danger) }
                     }
                 }
@@ -956,7 +927,7 @@ private fun PostedView(status: String, modifier: Modifier, onDone: () -> Unit) {
         Text(if (live) "Your listing is live!" else "Sent for checking", style = MkType.H1, color = Mk.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            if (live) "Buyers near you can see it now. Offers will show in My offers." else "The Sndmart team will check it soon. We will show it to buyers once it is approved.",
+            if (live) "Buyers near you can see it now. Offers will show in My offers." else "The Myzaar team will check it soon. We will show it to buyers once it is approved.",
             style = MkType.Body, color = Mk.Ink2, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(28.dp))
@@ -999,6 +970,5 @@ internal fun endsSoonText(expiresAt: String?, status: String, now: java.time.Ins
 internal fun postButtonText(section: String?): String = when (section) {
     "item" -> "Sell an item"
     "property" -> "Post a property"
-    "job" -> "Post a job"
     else -> "New listing"
 }

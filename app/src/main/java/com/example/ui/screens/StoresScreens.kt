@@ -26,12 +26,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -74,8 +77,7 @@ fun StoresScreen(
     onOpenHelp: () -> Unit = {},
     onOpenMarket: (() -> Unit)? = null,
     onOpenCart: () -> Unit = {},
-    onOpenDeals: (() -> Unit)? = null,
-    /** false when opened from a tile on the all-in-one home: only Stores, no Grocery/Food/Market/Deals tabs. */
+    /** false when opened from a tile on the all-in-one home: only Stores, no Grocery/Food/Market tabs. */
     showModeTabs: Boolean = true
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -165,10 +167,10 @@ fun StoresScreen(
     val searching = query.length >= 2
     val shopHits = remember(sorted, query) { matchShops(sorted, query) }
 
-    // "Buy again", "Under ₹99" and "Deals" shelves (empty ones are not shown)
+    // "Buy again", "Under ₹99" and "Below MRP" shelves (empty ones are not shown)
     val buyAgain by produceState<List<StoreQuickItem>>(emptyList(), cityId) { value = if (cityId != null) StoresRepository.buyAgain() else emptyList() }
     val under99 by produceState<List<StoreQuickItem>>(emptyList(), cityId, loc, locDone) { value = if (cityId != null && locDone) StoresRepository.shelf(cityId, "under_99", loc) else emptyList() }
-    val deals by produceState<List<StoreQuickItem>>(emptyList(), cityId, loc, locDone) { value = if (cityId != null && locDone) StoresRepository.shelf(cityId, "deals", loc) else emptyList() }
+    val belowMrp by produceState<List<StoreQuickItem>>(emptyList(), cityId, loc, locDone) { value = if (cityId != null && locDone) StoresRepository.shelf(cityId, "deals", loc) else emptyList() }
     // the city's live coupon, shown on open shop cards
     val coupon by produceState<com.example.data.model.Coupon?>(null, cityId) { value = cityId?.let { runCatching { repository.getPromoCoupon(it) }.getOrNull() } }
     val offerText = coupon?.let { "${com.example.util.couponHeadline(it)} · code ${it.code}" }
@@ -181,18 +183,18 @@ fun StoresScreen(
     // Banners made for the Stores tab; until the city adds any, the Grocery home banners show here
     LaunchedEffect(cityId) { val id = cityId ?: return@LaunchedEffect; banners = repository.getPromoBanners(id, "stores").ifEmpty { repository.getPromoBanners(id, "grocery") } }
     if (menuOpen) HomeMenuSheet(
-        items = listOf("My price quotes" to onOpenQuotes, "Wallet" to onOpenWallet, "Refer & Earn" to onOpenReferEarn, "Help & Support" to onOpenHelp, "Chat on WhatsApp" to { openSupportWhatsApp(ctx) }),
+        items = listOf("My price quotes" to onOpenQuotes, "Wallet" to onOpenWallet, "Refer and earn" to onOpenReferEarn, "Help and support" to onOpenHelp, "Chat on WhatsApp" to { openSupportWhatsApp(ctx) }),
         onDismiss = { menuOpen = false }
     )
     if (voiceOpen) VoiceLanguageSheet(onPick = { voiceOpen = false; startVoice(it) }, onDismiss = { voiceOpen = false })
-    if (allCategoriesOpen) ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = { allCategoriesOpen = false }, containerColor = androidx.compose.ui.graphics.Color.White) {
+    if (allCategoriesOpen) ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = { allCategoriesOpen = false }, containerColor = com.example.ui.theme.BackgroundLight) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).testTag("all_categories_sheet"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("All categories", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            Text("All categories", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
             val all = cfg?.categories.orEmpty()
-            all.chunked(4).forEach { row ->
+            all.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { c -> Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { RoundCat(c.name, c.imageUrl, catId == c.id, c.nameKn) { catId = c.id; allCategoriesOpen = false } } }
-                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                    row.forEach { c -> Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { RoundCat(c.name, c.imageUrl, catId == c.id, c.nameKn, Modifier.fillMaxWidth()) { catId = c.id; allCategoriesOpen = false } } }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -201,7 +203,7 @@ fun StoresScreen(
         topBar = {
             HomeBrandHeader(
                 cityName = cityName, unreadCount = unread, onMenu = { menuOpen = true }, onCity = onChangeCity,
-                onBell = onOpenNotifications, onWhatsApp = { openSupportWhatsApp(ctx) }
+                onBell = onOpenNotifications, onWhatsApp = { openSupportWhatsApp(ctx) }, title = "Stores"
             )
         },
         bottomBar = { StoresCartBar(cartNow, onOpenCart) }
@@ -211,12 +213,12 @@ fun StoresScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
         ) {
-            if (showModeTabs) item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket, onDeals = onOpenDeals) }
+            if (showModeTabs) item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket) }
             item { HomePillSearch(value = text, onChange = { text = it }, hint = "Search products in nearby shops", tag = "stores_search", onVoice = { voiceOpen = true }) }
             if (!searching) item { SearchSuggestions(recent, trending, onPick = { text = it; query = it }, onClearRecent = { com.example.data.local.StorePrefs.clearRecent(ctx) }) }
             item { com.example.remote.RemoteBlocksStrip("stores", onScreen = { com.example.remote.RemoteActions.open(it) }, modifier = Modifier.offset(x = (-16).dp)) }
             if (locDone && loc == null) item {
-                Surface(shape = RoundedCornerShape(14.dp), color = SurfaceLight, border = BorderStroke(1.dp, OutlineSoft), modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenAddresses)) {
+                Surface(shape = RoundedCornerShape(18.dp), color = SurfaceLight, border = null, modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenAddresses)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Filled.LocationOn, contentDescription = null, tint = NaturalPrimary)
                         Column(Modifier.weight(1f)) {
@@ -244,9 +246,9 @@ fun StoresScreen(
                     items(list, key = { it.storeId + ":" + it.productId }) { h -> StoreProductRow(h, onAdd = { addProduct(h.storeId, h.storeName, h.productId) }) { onOpenStore(h.storeId) } }
                 }
             } else {
-                if (cfg?.categories.orEmpty().isNotEmpty()) item { HomeSectionHeader("Shop by category", "See All") { allCategoriesOpen = true } }
+                if (cfg?.categories.orEmpty().isNotEmpty()) item { HomeSectionHeader("Shop by category", "See all") { allCategoriesOpen = true } }
                 if (cfg?.categories.orEmpty().isNotEmpty()) item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.testTag("store_category_row")) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("store_category_row")) {
                         item { RoundCat("All", null, catId == null) { catId = null } }
                         items(cfg?.categories.orEmpty(), key = { it.id }) { c -> RoundCat(c.name, c.imageUrl, catId == c.id, c.nameKn) { catId = c.id } }
                     }
@@ -256,13 +258,10 @@ fun StoresScreen(
                 }
                 if (catId == null && myShops.isNotEmpty() && ShopFilter.FAVOURITES !in filters) item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("my_shops_row")) {
-                        Text("My shops", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                        Text("My shops", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(myShops, key = { "fav:" + it.storeId }) { s ->
-                                Column(Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable { onOpenStore(s.storeId) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box { StorePhoto(cardInfo[s.storeId]?.logoUrl ?: s.bannerUrl, 64); if (!s.isOpen) Box(Modifier.matchParentSize().clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color(0x66FFFFFF))) }
-                                    Text(s.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 13.sp, modifier = Modifier.padding(top = 4.dp))
-                                }
+                                com.example.ui.components.PhotoTile(s.name, s.bannerUrl ?: cardInfo[s.storeId]?.logoUrl, com.example.R.drawable.art_basket, { onOpenStore(s.storeId) }, Modifier.size(width = 128.dp, height = 92.dp).alpha(if (s.isOpen) 1f else 0.6f))
                             }
                         }
                     }
@@ -271,22 +270,22 @@ fun StoresScreen(
                     QuickItemShelf("Buy again", "From your past shop orders", buyAgain, { qtyInCart(it.storeId, it.productId) }, { addProduct(it.storeId, it.storeName, it.productId) }, onOpenStore, "buy_again_row")
                 }
                 if (catId == null && cfg?.replaceGrocery == true) item {
-                    Surface(shape = RoundedCornerShape(16.dp), color = NaturalPrimaryContainer, border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f)), modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenGrocery).testTag("snd_mart_store_card")) {
+                    Surface(shape = RoundedCornerShape(22.dp), color = NaturalPrimaryContainer, border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f)), modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenGrocery).testTag("snd_mart_store_card")) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             StorePhoto(null, 56)
                             Column(Modifier.weight(1f)) {
-                                Text("SND Mart Store", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text("Fresh groceries & fruits from SND Mart", fontSize = 12.sp, color = TextMuted)
+                                Text("Myzaar Store", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("Fresh groceries & fruits from Myzaar", fontSize = 12.sp, color = TextMuted)
                             }
                             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextMuted)
                         }
                     }
                 }
                 val title = cfg?.categories?.firstOrNull { it.id == catId }?.name ?: "Shops near you"
-                item { Text(title + if (shops.isNotEmpty()) " · ${shops.size}" else "", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
+                item { Text(title + if (shops.isNotEmpty()) " · ${shops.size}" else "", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
                 if (sorted.isNotEmpty()) item { ShopFilterRow(filters, showFavourites = favourites.isNotEmpty()) { f -> filters = if (f in filters) filters - f else filters + f } }
                 error?.let { msg -> item { StoresErrorCard(msg, onRetry = { retry++ }) } }
-                if (stores == null && error == null) items(3) { Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).background(SurfaceVariantLight)) }
+                if (stores == null && error == null) items(3) { Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(26.dp)).background(SurfaceVariantLight)) }
                 if (stores != null && sorted.isEmpty()) item { StoresEmpty("No shops here yet", "We show shops within ${(cfg?.radiusKm ?: 5.0).toInt()} km of you. Please check again soon.") }
                 if (sorted.isNotEmpty() && shops.isEmpty()) item { StoresEmpty("No shop matches these filters", "Remove a filter to see more shops.") }
                 shops.forEachIndexed { i, s ->
@@ -300,7 +299,7 @@ fun StoresScreen(
                 }
                 if (shops.size in 0..1 && stores != null) item(key = "sponsored") { com.example.ui.components.SponsoredSlot(repository, cityId, "stores_home") }
                 if (catId == null) item { QuickItemShelf("Under ₹99", "Everyday items from open shops near you", under99, { qtyInCart(it.storeId, it.productId) }, { addProduct(it.storeId, it.storeName, it.productId) }, onOpenStore, "under_99_row") }
-                if (catId == null) item { QuickItemShelf("Deals", "Selling below MRP right now", deals, { qtyInCart(it.storeId, it.productId) }, { addProduct(it.storeId, it.storeName, it.productId) }, onOpenStore, "deals_row") }
+                if (catId == null) item { QuickItemShelf("Below MRP", "Shops near you selling for less today", belowMrp, { qtyInCart(it.storeId, it.productId) }, { addProduct(it.storeId, it.storeName, it.productId) }, onOpenStore, "deals_row") }
                 if (shops.isNotEmpty()) item {
                     StoresFootnote("Open shops first" + (if (loc != null) " · nearest first" else "") + " · within ${(cfg?.radiusKm ?: 5.0).toInt()} km")
                 }
@@ -309,30 +308,20 @@ fun StoresScreen(
     }
 }
 
-/** Round shop-category icon (image from the City Admin, first letter when there is none). */
+/** Shop category as a photo tile (image from the City Admin, a drawing when there is none). */
 @Composable
-private fun RoundCat(name: String, imageUrl: String?, selected: Boolean, nameKn: String? = null, onClick: () -> Unit) {
-    Column(Modifier.width(74.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).testTag("store_round_category"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(NaturalPrimaryContainer)
-                .border(if (selected) 2.dp else 0.dp, if (selected) NaturalPrimary else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            if (imageUrl != null) AsyncImage(imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else if (name == "All" || name == "All Categories") Icon(Icons.Filled.ShoppingBasket, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(28.dp))
-            else if (name == "More") Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(28.dp))
-            else Text(name.take(1), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = NaturalPrimary)
-        }
-        Text(name, fontSize = 12.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium, color = if (selected) NaturalPrimary else TextSecondary, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 14.sp)
-        if (nameKn != null) Text(nameKn, fontSize = 10.sp, color = TextMuted, maxLines = 1, textAlign = TextAlign.Center)
+private fun RoundCat(name: String, imageUrl: String?, selected: Boolean, nameKn: String? = null, modifier: Modifier = Modifier.width(108.dp), onClick: () -> Unit) {
+    Column(modifier.testTag("store_round_category"), horizontalAlignment = Alignment.CenterHorizontally) {
+        com.example.ui.components.PhotoTile(name, imageUrl, com.example.R.drawable.art_basket, onClick, Modifier.fillMaxWidth().height(92.dp), selected = selected)
+        if (nameKn != null) Text(nameKn, fontSize = 12.sp, lineHeight = 17.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
 @Composable
 private fun CategoryCard(c: StoreCategory, modifier: Modifier, onClick: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = SurfaceLight, border = BorderStroke(1.dp, OutlineSoft), modifier = modifier.clickable(onClick = onClick).testTag("store_category_card")) {
+    Surface(shape = RoundedCornerShape(22.dp), color = SurfaceLight, border = null, modifier = modifier.clickable(onClick = onClick).testTag("store_category_card")) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(12.dp)).background(NaturalPrimaryContainer), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(16.dp)).background(NaturalPrimaryContainer), contentAlignment = Alignment.Center) {
                 if (c.imageUrl != null) AsyncImage(c.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 else Text(c.name.take(1), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = NaturalPrimary)
             }
@@ -346,11 +335,7 @@ private fun CategoryCard(c: StoreCategory, modifier: Modifier, onClick: () -> Un
 
 @Composable
 internal fun StoresEmpty(title: String, text: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(Icons.Filled.Storefront, contentDescription = null, tint = TextMuted, modifier = Modifier.size(36.dp))
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text(text, fontSize = 13.sp, color = TextMuted, textAlign = TextAlign.Center)
-    }
+    com.example.ui.components.BrandEmpty(com.example.R.drawable.art_basket, title, text)
 }
 
 /** The shops of one category: open first, the nearest on top (marked "Nearest"). */
@@ -384,9 +369,9 @@ fun StoreCategoryScreen(
     val cart by repository.hotelCart.collectAsState()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Column { Text(cat?.name ?: "Shops", fontWeight = FontWeight.Bold); if (cat?.nameKn != null) Text(cat.nameKn, fontSize = 12.sp, color = TextMuted) } },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } }
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle(cat?.name ?: "Shops", cat?.nameKn) },
+                navigationIcon = { com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp) },
             )
         },
         bottomBar = { StoresCartBar(cart, onOpenCart) }
@@ -394,7 +379,7 @@ fun StoreCategoryScreen(
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).testTag("store_category_screen"), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
             if (!stores.isNullOrEmpty()) item { ShopFilterRow(filters, showFavourites = favourites.isNotEmpty()) { f -> filters = if (f in filters) filters - f else filters + f } }
             error?.let { msg -> item { StoresErrorCard(msg, onRetry = { retry++ }) } }
-            if (stores == null && error == null) items(3) { Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).background(SurfaceVariantLight)) }
+            if (stores == null && error == null) items(3) { Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(26.dp)).background(SurfaceVariantLight)) }
             if (stores != null && stores!!.isEmpty()) item { StoresEmpty("No shops here yet", "We show shops within ${(cfg?.radiusKm ?: 5.0).toInt()} km of you.") }
             if (!stores.isNullOrEmpty() && shops.isEmpty()) item { StoresEmpty("No shop matches these filters", "Remove a filter to see more shops.") }
             items(shops, key = { it.storeId }) { s ->
@@ -500,45 +485,54 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
     val bigShop = m != null && m.products.size >= 30 && m.categories.size >= 3
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Column { Text(m?.name ?: "Shop", fontWeight = FontWeight.Bold, maxLines = 1); if (m?.categoryName != null) Text(m.categoryName, fontSize = 12.sp, color = TextMuted) } },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-                actions = { if (m?.products?.any { it.needsQuote } == true) TextButton(onClick = onOpenQuotes) { Text("My quotes", fontWeight = FontWeight.Bold, color = StoreAccent) } }
-            )
+            // the shop's photo is the top of the page; until it is loaded (or when it failed) the plain green top is there
+            if (m == null) com.example.ui.components.SheetTopBar("Shop", onBack)
         },
         bottomBar = { StoreBottomBar(cartCount, cartTotal, if (m != null && !m.isOpen) "Order for later" else null, onCheckout) }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("store_detail_screen"), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                error?.let { msg -> item { StoresErrorCard(msg, onRetry = { retry++ }) } }
-                if (m == null && error == null) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = StoreAccent) }
+            val side = Modifier.padding(horizontal = 16.dp)
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val pastPhoto by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+            Column(Modifier.fillMaxSize()) {
+            // once the photo has scrolled away the shop's name stays on top with the back button
+            if (m != null && pastPhoto) com.example.ui.components.SheetTopBar(m.name, onBack)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("store_detail_screen"), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+                error?.let { msg -> item { Box(side) { StoresErrorCard(msg, onRetry = { retry++ }) } } }
+                if (m == null && error == null) item { LinearProgressIndicator(side.fillMaxWidth(), color = StoreAccent) }
                 if (m != null) {
-                    item { StoreHero(m) }
-                    item { StoreInfoCard(m, rating) }
-                    item { StoreInfoStrip(m, deliveryFee) }
-                    if (!m.isOpen) item { ClosedShopNote(m.open, cfg?.delivery) }
-                    coupon?.let { c -> if (m.isOpen || canOrder) item { StoreOfferStrip(com.example.util.couponHeadline(c), c.code) } }
-                    if (cartTotal > 0) item { FreeDeliveryProgress(cartTotal, freeAt) }
-                    rating?.takeIf { it.count > 0 }?.let { r -> item { StoreRatingContent(r) } }
+                    item {
+                        StoreHero(m, onBack) {
+                            if (m.products.any { it.needsQuote }) Surface(onClick = onOpenQuotes, shape = RoundedCornerShape(50), color = Color.White) {
+                                Text("My quotes", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = NaturalPrimary, modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp))
+                            }
+                        }
+                    }
+                    item { Box(side) { StoreInfoCard(m, rating) } }
+                    item { Box(side) { StoreInfoStrip(m, deliveryFee) } }
+                    if (!m.isOpen) item { Box(side) { ClosedShopNote(m.open, cfg?.delivery) } }
+                    coupon?.let { c -> if (m.isOpen || canOrder) item { Box(side) { StoreOfferStrip(com.example.util.couponHeadline(c), c.code) } } }
+                    if (cartTotal > 0) item { Box(side) { FreeDeliveryProgress(cartTotal, freeAt) } }
+                    rating?.takeIf { it.count > 0 }?.let { r -> item { Box(side) { StoreRatingContent(r) } } }
                     // Sponsored card between the shop's info and its products (City Admin: placement "Shop page")
-                    if (find.isBlank()) item { com.example.ui.components.SponsoredSlot(repository, cityId, "store_page") }
+                    if (find.isBlank()) item { com.example.ui.components.SponsoredSlot(repository, cityId, "store_page", side) }
                     item {
                         OutlinedTextField(
-                            value = find, onValueChange = { find = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
+                            value = find, onValueChange = { find = it }, singleLine = true, shape = RoundedCornerShape(18.dp),
                             placeholder = { Text("Search in ${m.name}") },
                             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                             trailingIcon = { if (find.isNotEmpty()) IconButton(onClick = { find = "" }) { Icon(Icons.Filled.Close, contentDescription = "Clear search") } },
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = StoreAccent),
-                            modifier = Modifier.fillMaxWidth().testTag("store_find")
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = StoreAccent, unfocusedBorderColor = Color.Transparent, focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                            modifier = side.fillMaxWidth().testTag("store_find")
                         )
                     }
                     if (find.isBlank()) stickyHeader {
-                        Surface(color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.fillMaxWidth()) {
-                            Column {
+                        Surface(color = com.example.ui.theme.BackgroundLight, modifier = Modifier.fillMaxWidth()) {
+                            Column(side) {
                                 StoreCategoryTiles(m, cat) { cat = it }
                                 if (bigShop) Surface(
-                                    shape = RoundedCornerShape(12.dp), color = StoreAccentSoft,
-                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).clickable { aisleOpen = true }.testTag("open_aisles")
+                                    shape = RoundedCornerShape(16.dp), color = StoreAccentSoft,
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(16.dp)).clickable { aisleOpen = true }.testTag("open_aisles")
                                 ) {
                                     Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Filled.ShoppingBasket, contentDescription = null, tint = StoreAccent, modifier = Modifier.size(18.dp))
@@ -556,9 +550,9 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
                         else -> m.products.filter { it.categoryId == cat }
                     }
                     if (shown.isEmpty()) item { StoresEmpty(if (find.isNotBlank()) "No match in this shop" else "No products yet", if (find.isNotBlank()) "Try another word." else "This shop has not added products here.") }
-                    // three cards per row with ADD on the photo
-                    items(shown.chunked(3), key = { row -> row.first().id }) { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // two big photo cards per row with ADD on the photo
+                    items(shown.chunked(2), key = { row -> row.first().id }) { row ->
+                        Row(side.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { p ->
                                 StoreGridProductCard(
                                     p, canOrder, qty(p.id), p.id in alerts,
@@ -566,10 +560,11 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
+            }
             }
             DiscountUnlockedBanner(title = unlocked, subtitle = freeAt?.let { "Your cart from this shop is above ₹${it.toInt()}" }, modifier = Modifier.align(Alignment.TopCenter))
         }

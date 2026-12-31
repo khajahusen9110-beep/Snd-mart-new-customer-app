@@ -113,7 +113,7 @@ fun CityPickerSheet(
             AlertDialog(
                 modifier = com.example.ui.components.globalTapFeedbackModifier,
                 onDismissRequest = { pendingCityChange = null },
-                title = { Text("Change Delivery City?", fontWeight = FontWeight.Bold) },
+                title = { Text("Change city?", fontWeight = FontWeight.Bold) },
                 text = {
                     Text("Changing your city to ${nextCity.name} will clear your current cart items, as prices and stock are city-specific. Do you wish to continue?")
                 },
@@ -124,10 +124,10 @@ fun CityPickerSheet(
                             pendingCityChange = null
                             applyCitySelection(c)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                        shape = RoundedCornerShape(20.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
-                        Text("Change City & Clear Cart")
+                        Text("Change city and empty cart")
                     }
                 },
                 dismissButton = {
@@ -148,7 +148,7 @@ fun CityPickerSheet(
     ModalBottomSheet(
         modifier = com.example.ui.components.globalTapFeedbackModifier,
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
@@ -165,12 +165,12 @@ fun CityPickerSheet(
             ) {
                 Column {
                     Text(
-                        text = "Select Delivery City",
+                        text = "Choose your city",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Active delivery cities from backend",
+                        text = "Myzaar delivers in these cities",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -190,7 +190,7 @@ fun CityPickerSheet(
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .clickable { onTriggerLocationDetect() }
                         .testTag("auto_detect_city_button"),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = PastelSage)
                 ) {
                     Row(
@@ -214,13 +214,13 @@ fun CityPickerSheet(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Detect My Location",
+                                text = "Use my location",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = NaturalOnPrimaryContainer
                             )
                             Text(
-                                text = "Using High Accuracy device GPS",
+                                text = "With your phone's GPS",
                                 fontSize = 11.sp,
                                 color = TextSecondary
                             )
@@ -240,7 +240,7 @@ fun CityPickerSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = PastelCoral.copy(alpha = 0.7f))
                 ) {
                     Row(
@@ -256,7 +256,7 @@ fun CityPickerSheet(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Backend Notice",
+                                text = "Notice",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = NaturalBadgeRed
@@ -272,7 +272,7 @@ fun CityPickerSheet(
                             FilledTonalButton(
                                 onClick = { showSupabaseSettings = true },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(50)
                             ) {
                                 Text("API Key", fontSize = 11.sp)
                             }
@@ -280,7 +280,7 @@ fun CityPickerSheet(
                             FilledTonalButton(
                                 onClick = { loadCities() },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(50)
                             ) {
                                 Text("Retry", fontSize = 11.sp)
                             }
@@ -324,7 +324,7 @@ fun CityPickerSheet(
                                     }
                                 }
                                 .testTag("city_item_${city.id}"),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSelected) PastelSage
                                 else MaterialTheme.colorScheme.surface

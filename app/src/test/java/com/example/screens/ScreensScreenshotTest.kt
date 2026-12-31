@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.Order
 import com.example.data.model.Product
 import com.example.data.model.ResolvedProduct
-import com.example.ui.screens.MenuGridCard
+import com.example.ui.screens.DishPhotoCard
 import com.example.ui.screens.OrderCardItem
 import com.example.ui.screens.OrderStatusBadge
 import com.example.ui.theme.NaturalPrimary
@@ -52,8 +52,8 @@ class ScreensScreenshotTest {
                 Column(Modifier.fillMaxWidth().background(Color(0xFFF5F5F8)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Featured", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MenuGridCard(dish("1", "Chicken Dum Biryani", 220.0, true), 0, modifier = Modifier.width(158.dp), tagPrefix = "featured_", onIncrease = {}, onDecrease = {})
-                        MenuGridCard(dish("2", "Half Mutton Biryani", 311.0, true), 2, modifier = Modifier.width(158.dp), tagPrefix = "featured_", onIncrease = {}, onDecrease = {})
+                        DishPhotoCard(dish("1", "Chicken Dum Biryani", 220.0, true), 0, true, emptyList(), {}, {}, {}, Modifier.width(158.dp), "featured_")
+                        DishPhotoCard(dish("2", "Half Mutton Biryani", 311.0, true), 2, true, emptyList(), {}, {}, {}, Modifier.width(158.dp), "featured_")
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("pending", "preparing", "out_for_delivery", "delivered", "cancelled").forEach { OrderStatusBadge(it) }

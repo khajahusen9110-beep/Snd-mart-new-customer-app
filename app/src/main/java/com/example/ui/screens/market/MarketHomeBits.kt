@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 /** Top of the Marketplace home. The City Admin can change the two lines in Settings. */
 @Composable
 internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifier: Modifier = Modifier) {
-    // a Sndmart-purple banner, like the logo and the banners on the app home
+    // a brand green banner, like the logo and the banners on the app home
     Column(
         modifier.fillMaxWidth().clip(MkShape.Lg)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Mk.Brand, Mk.BrandDeep)))
@@ -39,7 +39,7 @@ internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifi
             )
         }
         Spacer(Modifier.height(12.dp))
-        Text(title?.takeIf { it.isNotBlank() } ?: "Rent a house. Find a job.\nSafe and local.", style = MkType.Display, color = androidx.compose.ui.graphics.Color.White)
+        Text(title?.takeIf { it.isNotBlank() } ?: "Rent a house. Sell old things.\nSafe and local.", style = MkType.Display, color = androidx.compose.ui.graphics.Color.White)
         Spacer(Modifier.height(6.dp))
         Text(
             subtitle?.takeIf { it.isNotBlank() } ?: "Verified sellers${city?.let { " in $it" } ?: " near you"}. See the real place before you pay anything.",
@@ -51,8 +51,8 @@ internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifi
 internal val SAFETY_LINES = listOf(
     Icons.Outlined.VerifiedUser to "Every seller is checked: phone number and a selfie video.",
     Icons.Outlined.Lock to "The seller's number opens only after they accept your offer.",
-    Icons.Outlined.MoneyOff to "Never pay any advance before you see the house or meet the employer.",
-    Icons.Outlined.Password to "Sndmart never asks for your OTP, UPI PIN or a QR scan.",
+    Icons.Outlined.MoneyOff to "Never pay any advance before you see the house or the item.",
+    Icons.Outlined.Password to "Myzaar never asks for your OTP, UPI PIN or a QR scan.",
     Icons.Outlined.Flag to "See something wrong? Tap Report. We check every report.",
 )
 
@@ -71,6 +71,7 @@ internal fun SafetyStrip(onTips: () -> Unit, modifier: Modifier = Modifier) {
             Text("Safe by design", style = MkType.Label, color = Mk.BrandDeep)
             Text("Number opens only after the seller accepts your offer.", style = MkType.Caption, color = Mk.BrandDeep)
         }
+        Spacer(Modifier.width(10.dp))
         Text("Safety tips", style = MkType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Mk.Brand)
         Icon(Icons.Outlined.ChevronRight, null, tint = Mk.Brand, modifier = Modifier.size(18.dp))
     }
@@ -106,7 +107,7 @@ internal fun PostInviteCard(onSell: () -> Unit, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Have a house to rent or a job to give?", style = MkType.Title, color = Mk.Ink)
+                Text("Have a house to rent or something to sell?", style = MkType.Title, color = Mk.Ink)
                 Text("Post it free in 2 minutes. We check every post.", style = MkType.BodySm, color = Mk.Ink2)
             }
             Spacer(Modifier.width(8.dp))
@@ -119,13 +120,13 @@ private val KN_POINTS = listOf(
     "ಜಾಗ ಅಥವಾ ವಸ್ತುವನ್ನು ನೇರವಾಗಿ ನೋಡುವ ಮೊದಲು ಯಾರಿಗೂ ಮುಂಗಡ ಹಣ (ಅಡ್ವಾನ್ಸ್ / ಟೋಕನ್) ಕೊಡಬೇಡಿ.",
     "ಮಾರಾಟಗಾರರನ್ನು ಹಗಲಿನಲ್ಲಿ, ಜನರಿರುವ ಸ್ಥಳದಲ್ಲಿ ಭೇಟಿಯಾಗಿ. ಸಾಧ್ಯವಾದರೆ ಯಾರನ್ನಾದರೂ ಜೊತೆಗೆ ಕರೆದುಕೊಂಡು ಹೋಗಿ.",
     "OTP, UPI PIN, ಬ್ಯಾಂಕ್ ವಿವರ ಅಥವಾ ಆಧಾರ್ ಫೋಟೋವನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.",
-    "Sndmart ಕೇವಲ ಖರೀದಿದಾರರು ಮತ್ತು ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ. ನಿಮ್ಮ ಮತ್ತು ಮಾರಾಟಗಾರರ ನಡುವೆ ನಡೆಯುವ ಯಾವುದೇ ವಂಚನೆ, ನಷ್ಟ ಅಥವಾ ವಿವಾದಕ್ಕೆ Sndmart ಮತ್ತು ಅದರ ಮಾಲೀಕರು ಜವಾಬ್ದಾರರಲ್ಲ. ಎಲ್ಲಾ ವ್ಯವಹಾರ ನಿಮ್ಮದೇ ಜವಾಬ್ದಾರಿ.",
+    "Myzaar ಕೇವಲ ಖರೀದಿದಾರರು ಮತ್ತು ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ. ನಿಮ್ಮ ಮತ್ತು ಮಾರಾಟಗಾರರ ನಡುವೆ ನಡೆಯುವ ಯಾವುದೇ ವಂಚನೆ, ನಷ್ಟ ಅಥವಾ ವಿವಾದಕ್ಕೆ Myzaar ಮತ್ತು ಅದರ ಮಾಲೀಕರು ಜವಾಬ್ದಾರರಲ್ಲ. ಎಲ್ಲಾ ವ್ಯವಹಾರ ನಿಮ್ಮದೇ ಜವಾಬ್ದಾರಿ.",
 )
 private val EN_POINTS = listOf(
     "Never give advance money (advance / token / booking) to anyone before you see the place or the item in person.",
     "Meet the seller in daylight, in a place with people. Take someone with you if you can.",
     "Never share your OTP, UPI PIN, bank details or Aadhaar photo with anyone.",
-    "Sndmart only connects buyers and sellers. Sndmart and its owners are not responsible for any fraud, loss or dispute between you and the seller. Every deal is at your own risk.",
+    "Myzaar only connects buyers and sellers. Myzaar and its owners are not responsible for any fraud, loss or dispute between you and the seller. Every deal is at your own risk.",
 )
 
 /**

@@ -67,19 +67,17 @@ fun AddressBookScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Saved Addresses", fontWeight = FontWeight.Bold) },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle("Saved addresses") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
+                below = { com.example.ui.components.BandIntro(com.example.R.drawable.art_pin, "Where should we deliver?", if (addresses.isEmpty()) null else "${addresses.size} saved") },
                 actions = {
                     IconButton(onClick = { editing = null; showAddEdit = true }, modifier = Modifier.testTag("add_address_button")) {
                         Icon(Icons.Default.Add, contentDescription = "Add Address")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -96,24 +94,10 @@ fun AddressBookScreen(
                 ErrorCard(message = errorMessage!!, onRetry = { loadAddresses() }, modifier = Modifier.align(Alignment.Center))
             } else if (addresses.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = TextMuted, modifier = Modifier.size(64.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("No saved addresses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Detect your location via GPS to set exact doorstep delivery.", style = MaterialTheme.typography.bodySmall, color = TextSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Spacer(modifier = Modifier.height(20.dp))
-                        Button(
-                            onClick = { editing = null; showAddEdit = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.fillMaxWidth(0.85f).height(48.dp)
-                        ) {
-                            Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Detect My Location", fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    com.example.ui.components.BrandEmpty(
+                        com.example.R.drawable.art_home, "No saved addresses", "Detect your location via GPS to set exact doorstep delivery.",
+                        action = "Use my location", onAction = { editing = null; showAddEdit = true }
+                    )
                 }
             } else {
                 LazyColumn(
@@ -128,7 +112,7 @@ fun AddressBookScreen(
                                 .fillMaxWidth()
                                 .clickable { editing = null; showAddEdit = true }
                                 .testTag("detect_my_location_card"),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = PastelSage),
                             border = androidx.compose.foundation.BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f))
                         ) {
@@ -151,13 +135,13 @@ fun AddressBookScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "Detect My Current Location",
+                                        "Use my location",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = NaturalOnPrimaryContainer
                                     )
                                     Text(
-                                        "Using high-accuracy device GPS for doorstep pin",
+                                        "Find this place with your phone",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextSecondary
                                     )
@@ -249,12 +233,15 @@ private fun AddressCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(address.label, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Box(Modifier.size(50.dp).background(if (address.isDefault) NaturalPrimary else NaturalPrimaryContainer, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
+                        val l = address.label.lowercase()
+                        Icon(if ("home" in l) Icons.Default.Home else if ("work" in l || "office" in l) Icons.Default.Work else Icons.Default.LocationOn, contentDescription = null, tint = if (address.isDefault) Color.White else NaturalPrimary, modifier = Modifier.size(27.dp))
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(address.label, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
                 }
                 if (address.isDefault) {
-                    Surface(shape = RoundedCornerShape(8.dp), color = PastelSage) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = PastelSage) {
                         Text(
                             "Default",
                             color = DarkGreenText,
@@ -287,18 +274,19 @@ private fun AddressCard(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!address.isDefault) {
-                    OutlinedButton(onClick = onSetDefault, shape = RoundedCornerShape(14.dp), modifier = Modifier.testTag("set_default_button")) {
-                        Text("Set Default", fontSize = 12.sp)
+                    OutlinedButton(onClick = onSetDefault, shape = RoundedCornerShape(50), modifier = Modifier.testTag("set_default_button")) {
+                        Text("Make default", fontSize = 12.sp)
                     }
                 }
-                OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(14.dp), modifier = Modifier.testTag("edit_address_button")) {
+                OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(50), modifier = Modifier.testTag("edit_address_button")) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Edit on Map", fontSize = 12.sp)
+                    Text("Edit on map", fontSize = 12.sp)
                 }
-                OutlinedButton(onClick = onDelete, shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = NaturalBadgeRed), modifier = Modifier.testTag("delete_address_button")) {
+                OutlinedButton(onClick = onDelete, shape = RoundedCornerShape(50), colors = ButtonDefaults.outlinedButtonColors(contentColor = NaturalBadgeRed), modifier = Modifier.testTag("delete_address_button")) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Delete", fontSize = 12.sp)

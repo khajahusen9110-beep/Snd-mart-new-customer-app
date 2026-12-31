@@ -55,16 +55,15 @@ class HomeRemainingScreenshotTest {
     composeTestRule.mainClock.autoAdvance = true
     composeTestRule.setContent {
       SndmartTheme {
-        Column(Modifier.fillMaxWidth()) {
-          HorizontalDivider(color = OutlineSoft)
-          NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
-            val c = NavigationBarItemDefaults.colors(selectedIconColor = NaturalPrimary, selectedTextColor = NaturalPrimary, indicatorColor = NaturalPrimaryContainer, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary)
-            NavigationBarItem(selected = true, onClick = {}, icon = { Box(Modifier.navIconScale(true)) { Icon(Icons.Filled.Home, null) } }, label = { Text("Home") }, colors = c, modifier = Modifier.navTopIndicator(true))
-            NavigationBarItem(selected = false, onClick = {}, icon = { Box(Modifier.navIconScale(false)) { Icon(Icons.Outlined.ShoppingCart, null) } }, label = { Text("Cart") }, colors = c, modifier = Modifier.navTopIndicator(false))
-            NavigationBarItem(selected = false, onClick = {}, icon = { Box(Modifier.navIconScale(false)) { Icon(Icons.Outlined.Receipt, null) } }, label = { Text("Orders") }, colors = c, modifier = Modifier.navTopIndicator(false))
-            NavigationBarItem(selected = false, onClick = {}, icon = { Box(Modifier.navIconScale(false)) { Icon(Icons.Outlined.Person, null) } }, label = { Text("Profile") }, colors = c, modifier = Modifier.navTopIndicator(false))
-          }
-        }
+        BrandBottomBar(
+          tabs = listOf(
+            BrandTab(com.example.R.drawable.nav_home, "Home", "nav_item_home") {},
+            BrandTab(com.example.R.drawable.nav_orders, "Orders", "nav_item_orders") {},
+            BrandTab(com.example.R.drawable.nav_cart, "Cart", "nav_item_cart", badge = 3) {},
+            BrandTab(com.example.R.drawable.nav_user, "Profile", "nav_item_profile") {}
+          ),
+          selected = 0
+        )
       }
     }
     composeTestRule.mainClock.advanceTimeBy(1500)

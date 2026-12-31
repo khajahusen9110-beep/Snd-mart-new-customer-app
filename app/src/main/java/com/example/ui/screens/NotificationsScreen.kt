@@ -96,35 +96,12 @@ fun NotificationsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.example.ui.components.SheetTopBar(
                 title = {
-                    Column {
-                        Text(
-                            text = "Notifications",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        if (unreadCount > 0) {
-                            Text(
-                                text = "$unreadCount unread",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = NaturalPrimary
-                            )
-                        }
-                    }
+                    com.example.ui.components.ScreenTitle("Notifications", if (unreadCount > 0) "$unreadCount unread" else null)
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("notifications_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextPrimary
-                        )
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.padding(start = 12.dp, end = 6.dp).testTag("notifications_back_button"), size = 42.dp)
                 },
                 actions = {
                     if (unreadCount > 0) {
@@ -147,19 +124,18 @@ fun NotificationsScreen(
                                 imageVector = Icons.Outlined.DoneAll,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
-                                tint = NaturalPrimary
+                                tint = Color.White
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Mark all read",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                color = NaturalPrimary
+                                color = Color.White
                             )
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -246,10 +222,10 @@ fun NotificationsScreen(
                                     } else {
                                         OutlinedButton(
                                             onClick = { loadNotifications(reset = false) },
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(50),
                                             modifier = Modifier.testTag("load_more_notifications_button")
                                         ) {
-                                            Text("Load More Notifications (20)")
+                                            Text("Load more")
                                         }
                                     }
                                 }
@@ -279,9 +255,9 @@ private fun NotificationCardItem(
         shape = AppCardShape,
         border = AppCardBorder,
         colors = CardDefaults.cardColors(
-            containerColor = if (!notification.isRead) NaturalPrimaryContainer.copy(alpha = 0.6f) else Color.White
+            containerColor = if (!notification.isRead) NaturalPrimaryContainer else Color.White
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -291,16 +267,16 @@ private fun NotificationCardItem(
         ) {
             // Icon
             Surface(
-                shape = CircleShape,
-                color = meta.tintColor.copy(alpha = 0.12f),
-                modifier = Modifier.size(42.dp)
+                shape = RoundedCornerShape(18.dp),
+                color = meta.tintColor.copy(alpha = 0.14f),
+                modifier = Modifier.size(54.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = meta.icon,
                         contentDescription = null,
                         tint = meta.tintColor,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(29.dp)
                     )
                 }
             }
@@ -324,8 +300,8 @@ private fun NotificationCardItem(
                     if (!notification.isRead) {
                         Surface(
                             shape = CircleShape,
-                            color = NaturalPrimary,
-                            modifier = Modifier.size(8.dp)
+                            color = BrandOrange,
+                            modifier = Modifier.size(11.dp)
                         ) {}
                     }
                 }
@@ -358,7 +334,7 @@ private fun NotificationCardItem(
                             modifier = Modifier.padding(start = 8.dp)
                         ) {
                             Text(
-                                text = "View Order",
+                                text = "View order",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = NaturalPrimary
@@ -392,34 +368,7 @@ private fun EmptyNotificationsView() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            shape = CircleShape,
-            color = NaturalPrimaryContainer,
-            modifier = Modifier.size(80.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.NotificationsNone,
-                    contentDescription = null,
-                    tint = NaturalPrimary,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = "No notifications yet",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Order status updates, live delivery tracking, and city announcements will appear right here.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
+        com.example.ui.components.BrandEmpty(com.example.R.drawable.art_bell, "No notifications yet", "News about your orders and your city will show here.")
     }
 }
 

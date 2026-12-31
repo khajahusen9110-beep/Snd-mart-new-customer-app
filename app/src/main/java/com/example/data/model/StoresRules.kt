@@ -120,7 +120,7 @@ fun noteWithMissingChoice(note: String?, choice: MissingItemChoice?): String? {
     return if (n.isBlank()) choice.note else "${choice.note}\n$n"
 }
 
-/** A product row of "Buy again" and the home shelves ("Under ₹99", "Deals"). */
+/** A product row of "Buy again" and the home shelves ("Under ₹99", "Below MRP"). */
 data class StoreQuickItem(
     val productId: String, val name: String, val imageUrl: String?, val price: Double, val mrp: Double?, val unit: String?,
     val storeId: String, val storeName: String, val isOpen: Boolean, val needsChoice: Boolean, val minOrderQty: Int, val distanceKm: Double? = null

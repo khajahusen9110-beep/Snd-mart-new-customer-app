@@ -37,13 +37,12 @@ fun AgentCodeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Agent Code") },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle("Agent code") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
+                },
+                below = { com.example.ui.components.BandIntro(com.example.R.drawable.art_helper, "Were you referred by a Myzaar Agent?") },
             )
         }
     ) { padding ->
@@ -52,16 +51,10 @@ fun AgentCodeScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Card(shape = AppCardShape, colors = appCardColors(), border = AppCardBorder, elevation = appCardElevation()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Outlined.Work, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(32.dp))
-                    Text("Were you referred by a Sndmart Agent?", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, textAlign = TextAlign.Center)
+                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                     Text(
-                        "If a Sndmart Agent gave you a code (not a friend's referral code), enter it here. This is a one-time, permanent link.",
-                        color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center
+                        "If a Myzaar Agent gave you a code (not a friend's referral code), enter it here. This is a one-time, permanent link.",
+                        color = TextSecondary, fontSize = 15.sp, lineHeight = 21.sp
                     )
                 }
             }

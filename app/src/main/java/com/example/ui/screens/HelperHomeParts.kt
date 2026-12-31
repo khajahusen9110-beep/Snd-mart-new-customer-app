@@ -37,11 +37,11 @@ fun rememberHelperEnabled(cityId: String?): Boolean {
 @Composable
 fun RowScope.HelperToggleTab(onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(11.dp),
+        shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag("toggle_helper")
     ) {

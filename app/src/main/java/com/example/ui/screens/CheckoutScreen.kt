@@ -662,21 +662,32 @@ fun CheckoutScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Checkout", fontWeight = FontWeight.Bold) },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle("Checkout") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                below = {
+                    // what is being ordered, as photos
+                    if (freshItems.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        freshItems.take(4).forEach { ci ->
+                            Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp))) {
+                                com.example.ui.components.ProductImage(ci.product.imageUrl, ci.product.name, Modifier.matchParentSize())
+                                Text("${ci.cartItem.quantity}", color = Color.White, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(50)).background(NaturalPrimaryDark).padding(horizontal = 7.dp, vertical = 1.dp))
+                            }
+                        }
+                        if (freshItems.size > 4) Text("+${freshItems.size - 4}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shadowElevation = 8.dp,
+                shape = com.example.ui.components.SheetTop,
+                shadowElevation = 12.dp,
                 color = MaterialTheme.colorScheme.surface
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -851,24 +862,24 @@ fun CheckoutScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 60.dp)
                             .testTag("place_order_button"),
                         enabled = !isPlaceOrderButtonDisabled,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = NaturalPrimary,
-                            disabledContainerColor = NaturalPrimary.copy(alpha = 0.4f)
+                            containerColor = BrandOrange, contentColor = InkOnOrange,
+                            disabledContainerColor = BrandOrange.copy(alpha = 0.45f), disabledContentColor = InkOnOrange.copy(alpha = 0.75f)
                         )
                     ) {
                         if (isPlacingOrder) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                            CircularProgressIndicator(color = InkOnOrange, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(placingOrderMessage)
                         } else if (unavailableItems.isNotEmpty()) {
                             Text("Remove unavailable items & continue", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         } else if (!locationReady) {
                             if (locAllowed && locSearching) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                                CircularProgressIndicator(color = InkOnOrange, modifier = Modifier.size(24.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                             }
                             Text(
@@ -876,16 +887,16 @@ fun CheckoutScreen(
                                 fontWeight = FontWeight.Bold, fontSize = 15.sp
                             )
                         } else if (isLoadingDeliveryFee) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                            CircularProgressIndicator(color = InkOnOrange, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Calculating Delivery...")
+                            Text("Working out delivery…")
                         } else {
-                            val totalText = if (totalAmount != null) " • ₹${"%.0f".format(totalAmount)}" else ""
+                            val totalText = if (totalAmount != null) " · ₹${"%.0f".format(totalAmount)}" else ""
                             if (advanceDue > 0.0) {
-                                Text("Pay ₹${"%.0f".format(advanceDue)} advance & place order", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text("Pay ₹${"%.0f".format(advanceDue)} advance & place order", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                             } else {
-                                val actionLabel = if (selectedPaymentMethod == "upi") "Pay via UPI" else "Confirm & Place Order"
-                                Text("$actionLabel$totalText", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                val actionLabel = if (selectedPaymentMethod == "upi") "Pay by UPI" else "Place order"
+                                Text("$actionLabel$totalText", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                             }
                         }
                     }
@@ -906,7 +917,7 @@ fun CheckoutScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = NaturalPrimaryContainer),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(22.dp)
                     ) {
                         Row(
                             modifier = Modifier.padding(16.dp),
@@ -920,11 +931,11 @@ fun CheckoutScreen(
                             }
                             Button(
                                 onClick = onRequireLogin,
-                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier.testTag("checkout_signin_button")
                             ) {
-                                Text("Sign In")
+                                Text("Sign in")
                             }
                         }
                     }
@@ -949,7 +960,7 @@ fun CheckoutScreen(
             if (hotelClosedMessage != null) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = NaturalBadgeRed.copy(alpha = 0.12f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f)),
                         modifier = Modifier
@@ -971,7 +982,7 @@ fun CheckoutScreen(
             } else if (unavailableItems.isNotEmpty()) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = NaturalBadgeRed.copy(alpha = 0.12f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f)),
                         modifier = Modifier
@@ -1023,39 +1034,33 @@ fun CheckoutScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Delivery Address",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            com.example.ui.components.BlockTitle("Deliver to")
+                            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(
                                     onClick = { showAddAddressDialog = true },
                                     modifier = Modifier.testTag("detect_address_button"),
-                                    colors = ButtonDefaults.textButtonColors(contentColor = NaturalPrimary)
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                    colors = ButtonDefaults.textButtonColors(containerColor = NaturalPrimaryContainer, contentColor = NaturalPrimaryDark)
                                 ) {
                                     Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Detect GPS", fontWeight = FontWeight.Bold)
+                                    Text("Use my location", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                                 }
                                 TextButton(
                                     onClick = { showAddAddressDialog = true },
                                     modifier = Modifier.testTag("add_address_button"),
-                                    colors = ButtonDefaults.textButtonColors(contentColor = NaturalPrimary)
+                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    colors = ButtonDefaults.textButtonColors(containerColor = NaturalPrimaryContainer, contentColor = NaturalPrimaryDark)
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Add New", fontWeight = FontWeight.Bold)
+                                    Text("Add new", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                                 }
                             }
                         }
@@ -1077,40 +1082,27 @@ fun CheckoutScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
                                     onClick = { showAddAddressDialog = true },
-                                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                    shape = RoundedCornerShape(18.dp),
                                     modifier = Modifier.fillMaxWidth().height(46.dp)
                                 ) {
                                     Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Detect My Location", fontWeight = FontWeight.Bold)
+                                    Text("Use my location", fontWeight = FontWeight.Bold)
                                 }
                             }
                         } else {
                             addresses.forEach { addr ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { selectedAddressId = addr.id }
-                                        .padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    RadioButton(
-                                        selected = selectedAddressId == addr.id,
-                                        onClick = { selectedAddressId = addr.id },
-                                        colors = RadioButtonDefaults.colors(selectedColor = NaturalPrimary),
-                                        modifier = Modifier.testTag("address_radio_${addr.id}")
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                com.example.ui.components.ChoiceTile(selectedAddressId == addr.id, { selectedAddressId = addr.id }, Modifier.fillMaxWidth().padding(top = 10.dp).testTag("address_radio_${addr.id}")) {
                                     Column {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Surface(
                                                 color = NaturalPrimaryContainer,
-                                                shape = RoundedCornerShape(4.dp)
+                                                shape = RoundedCornerShape(50)
                                             ) {
                                                 Text(
-                                                    text = addr.label.uppercase(),
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    text = addr.label,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = NaturalOnPrimaryContainer
@@ -1151,9 +1143,9 @@ fun CheckoutScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("delivery_method_section"),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -1161,11 +1153,7 @@ fun CheckoutScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                "Delivery Option",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                            com.example.ui.components.BlockTitle("Delivery")
                             if (isLoadingDeliveryFee) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = NaturalPrimary)
@@ -1179,7 +1167,7 @@ fun CheckoutScreen(
 
                         if (!isDeliveryAvailable) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1205,12 +1193,8 @@ fun CheckoutScreen(
                         } else {
                             // Fixed Card: "Express Delivery - arrives in about {N} min", plus fee ("FREE" when 0)
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    width = 1.5.dp,
-                                    color = NaturalPrimary.copy(alpha = 0.6f)
-                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                color = NaturalPrimaryContainer,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("express_delivery_card")
@@ -1225,20 +1209,7 @@ fun CheckoutScreen(
                                             modifier = Modifier.weight(1f),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = Color(0xFFFF9800).copy(alpha = 0.15f),
-                                                modifier = Modifier.size(36.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        Icons.Default.Bolt,
-                                                        contentDescription = null,
-                                                        tint = Color(0xFFE65100),
-                                                        modifier = Modifier.size(22.dp)
-                                                    )
-                                                }
-                                            }
+                                            com.example.ui.components.Art(com.example.R.drawable.art_scooter, 48.dp)
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Column {
                                                 Text(
@@ -1271,7 +1242,7 @@ fun CheckoutScreen(
                                         } else if (calculatedDeliveryFee == 0.0) {
                                             Surface(
                                                 color = NaturalPrimary.copy(alpha = 0.15f),
-                                                shape = RoundedCornerShape(4.dp)
+                                                shape = RoundedCornerShape(50)
                                             ) {
                                                 Text(
                                                     "FREE",
@@ -1328,7 +1299,7 @@ fun CheckoutScreen(
                                         val isFreeUnlocked = subtotalAfterDiscount >= freeDeliveryMinOrder
                                         val neededMore = (freeDeliveryMinOrder - subtotalAfterDiscount).coerceAtLeast(0.0)
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             color = if (isFreeUnlocked) PastelSage else PastelPeach.copy(alpha = 0.7f),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -1363,27 +1334,173 @@ fun CheckoutScreen(
                 }
             }
 
+            // Payment Selection
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = null
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        com.example.ui.components.BlockTitle("How you pay")
+                        Spacer(modifier = Modifier.height(10.dp))
+                        liveFix?.let { f ->
+                            val a = selectedAddress
+                            val farM = if (a?.lat != null && a.lng != null) FloatArray(1).also { android.location.Location.distanceBetween(f.latitude, f.longitude, a.lat, a.lng, it) }[0] else 0f
+                            Surface(shape = RoundedCornerShape(16.dp), color = if (farM > 300f) androidx.compose.ui.graphics.Color(0xFFFFF3E0) else androidx.compose.ui.graphics.Color(0xFFE8F5E9), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("live_location_note")) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text("ಡೆಲಿವರಿ ದೂರ ಮತ್ತು ಶುಲ್ಕ ನಿಮ್ಮ ಫೋನ್‌ನ ಈಗಿನ ಸ್ಥಳದಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("Delivery distance and fee are measured from your phone's current location, and the rider is sent there.", fontSize = 12.sp)
+                                    if (farM > 300f) Text("You are ${if (farM >= 1000f) "%.1f km".format(farM / 1000f) else "${farM.toInt()} m"} away from the saved address. The order will come to where you are now.", fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                        if (multiShop) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = androidx.compose.ui.graphics.Color(0xFFE3F1E6), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text("$shopCount shops · one delivery", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                    Text("Delivery in about ${etaCfg.first + etaCfg.second * shopCount} min. One rider brings everything once every shop has accepted. Cash on delivery for now. Delivery and handling are charged once.", fontSize = 12.sp)
+                                    if (!codAllowed) Text("Cash on delivery is not available for your account, so please order from one shop at a time.", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                        visiblePaymentMethods.chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEach { (methodKey, label) ->
+                                    val on = selectedPaymentMethod == methodKey
+                                    com.example.ui.components.ChoiceTile(on, {
+                                        selectedPaymentMethod = methodKey
+                                        Analytics.trackEvent("payment_method_selected", mapOf("method" to methodKey))
+                                    }, Modifier.weight(1f).fillMaxHeight().testTag("payment_radio_$methodKey")) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(if (methodKey == "upi") Icons.Default.PhoneAndroid else Icons.Default.Payments, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(28.dp))
+                                            Spacer(Modifier.weight(1f))
+                                            if (on) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(22.dp))
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                    }
+                                }
+                                if (row.size == 1 && visiblePaymentMethods.size > 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        if (selectedPaymentMethod == "upi") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable { payInBrowser = !payInBrowser }.padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(checked = payInBrowser, onCheckedChange = { payInBrowser = it })
+                                Text("UPI app ಕಾಣುತ್ತಿಲ್ಲವೇ? Browser ನಲ್ಲಿ pay ಮಾಡಿ", fontSize = 13.sp)
+                            }
+                        }
+                        if (advanceDue > 0.0) {
+                            val rest = codAdvance.second
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("cod_advance_note"),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text("ಮುಂಗಡ ಪಾವತಿ ₹${"%.0f".format(advanceDue)} (ಉಳಿದ ₹${"%.0f".format(rest)} ಡೆಲಿವರಿ ಸಮಯದಲ್ಲಿ ಕ್ಯಾಶ್)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CashbackTeal)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        "ನಿಮ್ಮ ಹಣ ಸಂಪೂರ್ಣ ಸುರಕ್ಷಿತ. ತಪ್ಪುದಾರಿಗೆಳೆಯುವ (ನಕಲಿ) ಆರ್ಡರ್‌ಗಳಿಂದ ನಮ್ಮ ಹಣ ಮತ್ತು ಅಂಗಡಿಯವರ ಶ್ರಮ ಉಳಿಸಲು ನಾವು ಮುಂಗಡ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದ್ದೇವೆ. ಈ ಹಣ ನಿಮ್ಮ ಬಿಲ್‌ನಲ್ಲೇ ಸೇರುತ್ತದೆ. ಅಂಗಡಿ ಆರ್ಡರ್ ಒಪ್ಪದಿದ್ದರೆ ಅಥವಾ ವಸ್ತು ಇಲ್ಲದಿದ್ದರೆ ನಿಮ್ಮ ಮುಂಗಡ ಹಣ ವಾಲೆಟ್‌ಗೆ ಹಿಂತಿರುಗುತ್ತದೆ.",
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+                        if (!codAllowed) {
+                            Text(
+                                text = "ಕ್ಯಾಶ್ ಆನ್ ಡೆಲಿವರಿ ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ (ಹಿಂದಿನ ರದ್ದಾದ ಆರ್ಡರ್‌ಗಳ ಕಾರಣದಿಂದ). ದಯವಿಟ್ಟು UPI ಮೂಲಕ ಪಾವತಿಸಿ.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NaturalBadgeRed,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Use Wallet Balance (only when the wallet is on and has money)
+            if (showWalletRow && wallet != null) {
+                item {
+                    val canUse = wallet.usable > 0.0
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = null
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = canUse) {
+                                    useWallet = !useWallet
+                                    CheckoutWalletChoice.useWallet = useWallet
+                                }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Checkbox(
+                                checked = useWallet && canUse,
+                                onCheckedChange = {
+                                    useWallet = it
+                                    CheckoutWalletChoice.useWallet = it
+                                },
+                                enabled = canUse,
+                                colors = CheckboxDefaults.colors(checkedColor = NaturalPrimary),
+                                modifier = Modifier.testTag("use_wallet_checkbox")
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Column(modifier = Modifier.weight(1f).padding(top = 10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Outlined.AccountBalanceWallet,
+                                        contentDescription = null,
+                                        tint = NaturalPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Use wallet balance", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                }
+                                Text(
+                                    if (canUse) "Use ${rupees(wallet.usable)} from wallet (Balance ${rupees(wallet.balance)})"
+                                    else "Balance ${rupees(wallet.balance)}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                if (!canUse && !wallet.reason.isNullOrBlank()) {
+                                    Text(wallet.reason, style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                                }
+                                Text(
+                                    "Up to ${wallet.maxUsePercent.toInt()}% of item total per order",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextMuted
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Coupon Code Section
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "Have a Coupon?",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        com.example.ui.components.BlockTitle("Use a coupon")
                         Spacer(modifier = Modifier.height(10.dp))
 
                         if (appliedCoupon != null) {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 color = NaturalPrimaryContainer.copy(alpha = 0.4f),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
@@ -1402,7 +1519,7 @@ fun CheckoutScreen(
                                             )
                                             if (appliedCoupon!!.isCashback) {
                                                 Text(
-                                                    "🎁 ${rupees(appliedCashback)} cashback after delivery" +
+                                                    "${rupees(appliedCashback)} cashback after delivery" +
                                                         (appliedCashbackDays?.let { " (valid $it days)" } ?: ""),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = CashbackTeal
@@ -1452,12 +1569,12 @@ fun CheckoutScreen(
                                         couponInput = it.uppercase()
                                         couponErrorMessage = null
                                     },
-                                    placeholder = { Text("Enter Coupon Code") },
+                                    placeholder = { Text("Coupon code") },
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("coupon_input"),
                                     singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     trailingIcon = {
                                         if (isValidatingCoupon) {
                                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -1468,8 +1585,8 @@ fun CheckoutScreen(
                                     onClick = { applyCouponCode(couponInput) },
                                     enabled = couponInput.isNotBlank() && !isValidatingCoupon,
                                     modifier = Modifier.testTag("apply_coupon_checkout_button"),
-                                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(12.dp)
+                                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                    shape = RoundedCornerShape(18.dp)
                                 ) {
                                     Text("Apply")
                                 }
@@ -1487,215 +1604,13 @@ fun CheckoutScreen(
                 }
             }
 
-            // Cooking + Delivery Instructions (optional)
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "Instructions (optional)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = cookingInstructions,
-                            onValueChange = { if (it.length <= 500) cookingInstructions = it },
-                            label = { Text("Cooking instructions (for the shop)") },
-                            placeholder = { Text("e.g. kam teekha, pyaaz nahi") },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 1,
-                            maxLines = 3,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = deliveryInstructions,
-                            onValueChange = { if (it.length <= 500) deliveryInstructions = it },
-                            label = { Text("Delivery instructions (for the partner)") },
-                            placeholder = { Text("e.g. gate pe call karein, 2nd floor") },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 1,
-                            maxLines = 3,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                    }
-                }
-            }
-
-            // Payment Selection
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "Payment Method",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        liveFix?.let { f ->
-                            val a = selectedAddress
-                            val farM = if (a?.lat != null && a.lng != null) FloatArray(1).also { android.location.Location.distanceBetween(f.latitude, f.longitude, a.lat, a.lng, it) }[0] else 0f
-                            Surface(shape = RoundedCornerShape(12.dp), color = if (farM > 300f) androidx.compose.ui.graphics.Color(0xFFFFF3E0) else androidx.compose.ui.graphics.Color(0xFFE8F5E9), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("live_location_note")) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text("📍 ಡೆಲಿವರಿ ದೂರ ಮತ್ತು ಶುಲ್ಕ ನಿಮ್ಮ ಫೋನ್‌ನ ಈಗಿನ ಸ್ಥಳದಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("Delivery distance and fee are measured from your phone's current location, and the rider is sent there.", fontSize = 12.sp)
-                                    if (farM > 300f) Text("You are ${if (farM >= 1000f) "%.1f km".format(farM / 1000f) else "${farM.toInt()} m"} away from the saved address. The order will come to where you are now.", fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                        if (multiShop) {
-                            Surface(shape = RoundedCornerShape(12.dp), color = androidx.compose.ui.graphics.Color(0xFFEDE9FE), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text("$shopCount shops · one delivery", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                                    Text("Delivery in about ${etaCfg.first + etaCfg.second * shopCount} min. One rider brings everything once every shop has accepted. Cash on delivery for now. Delivery and handling are charged once.", fontSize = 12.sp)
-                                    if (!codAllowed) Text("Cash on delivery is not available for your account, so please order from one shop at a time.", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
-                                }
-                            }
-                        }
-                        visiblePaymentMethods.forEach { (methodKey, label) ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedPaymentMethod = methodKey
-                                        Analytics.trackEvent("payment_method_selected", mapOf("method" to methodKey))
-                                    }
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = selectedPaymentMethod == methodKey,
-                                    onClick = {
-                                        selectedPaymentMethod = methodKey
-                                        Analytics.trackEvent("payment_method_selected", mapOf("method" to methodKey))
-                                    },
-                                    colors = RadioButtonDefaults.colors(selectedColor = NaturalPrimary),
-                                    modifier = Modifier.testTag("payment_radio_$methodKey")
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (selectedPaymentMethod == methodKey) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                            }
-                        }
-                        if (selectedPaymentMethod == "upi") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clickable { payInBrowser = !payInBrowser }.padding(top = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(checked = payInBrowser, onCheckedChange = { payInBrowser = it })
-                                Text("UPI app ಕಾಣುತ್ತಿಲ್ಲವೇ? Browser ನಲ್ಲಿ pay ಮಾಡಿ", fontSize = 13.sp)
-                            }
-                        }
-                        if (advanceDue > 0.0) {
-                            val rest = codAdvance.second
-                            Card(
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("cod_advance_note"),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text("ಮುಂಗಡ ಪಾವತಿ ₹${"%.0f".format(advanceDue)} (ಉಳಿದ ₹${"%.0f".format(rest)} ಡೆಲಿವರಿ ಸಮಯದಲ್ಲಿ ಕ್ಯಾಶ್)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CashbackTeal)
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        "ನಿಮ್ಮ ಹಣ ಸಂಪೂರ್ಣ ಸುರಕ್ಷಿತ. ತಪ್ಪುದಾರಿಗೆಳೆಯುವ (ನಕಲಿ) ಆರ್ಡರ್‌ಗಳಿಂದ ನಮ್ಮ ಹಣ ಮತ್ತು ಅಂಗಡಿಯವರ ಶ್ರಮ ಉಳಿಸಲು ನಾವು ಮುಂಗಡ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದ್ದೇವೆ. ಈ ಹಣ ನಿಮ್ಮ ಬಿಲ್‌ನಲ್ಲೇ ಸೇರುತ್ತದೆ. ಅಂಗಡಿ ಆರ್ಡರ್ ಒಪ್ಪದಿದ್ದರೆ ಅಥವಾ ವಸ್ತು ಇಲ್ಲದಿದ್ದರೆ ನಿಮ್ಮ ಮುಂಗಡ ಹಣ ವಾಲೆಟ್‌ಗೆ ಹಿಂತಿರುಗುತ್ತದೆ.",
-                                        fontSize = 12.sp
-                                    )
-                                }
-                            }
-                        }
-                        if (!codAllowed) {
-                            Text(
-                                text = "ಕ್ಯಾಶ್ ಆನ್ ಡೆಲಿವರಿ ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ (ಹಿಂದಿನ ರದ್ದಾದ ಆರ್ಡರ್‌ಗಳ ಕಾರಣದಿಂದ). ದಯವಿಟ್ಟು UPI ಮೂಲಕ ಪಾವತಿಸಿ.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NaturalBadgeRed,
-                                modifier = Modifier.padding(top = 6.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Use Wallet Balance (only when the wallet is on and has money)
-            if (showWalletRow && wallet != null) {
-                item {
-                    val canUse = wallet.usable > 0.0
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = canUse) {
-                                    useWallet = !useWallet
-                                    CheckoutWalletChoice.useWallet = useWallet
-                                }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Checkbox(
-                                checked = useWallet && canUse,
-                                onCheckedChange = {
-                                    useWallet = it
-                                    CheckoutWalletChoice.useWallet = it
-                                },
-                                enabled = canUse,
-                                colors = CheckboxDefaults.colors(checkedColor = NaturalPrimary),
-                                modifier = Modifier.testTag("use_wallet_checkbox")
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Column(modifier = Modifier.weight(1f).padding(top = 10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Outlined.AccountBalanceWallet,
-                                        contentDescription = null,
-                                        tint = NaturalPrimary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Use Wallet Balance", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                                }
-                                Text(
-                                    if (canUse) "Use ${rupees(wallet.usable)} from wallet (Balance ${rupees(wallet.balance)})"
-                                    else "Balance ${rupees(wallet.balance)}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                if (!canUse && !wallet.reason.isNullOrBlank()) {
-                                    Text(wallet.reason, style = MaterialTheme.typography.bodySmall, color = TextMuted)
-                                }
-                                Text(
-                                    "Up to ${wallet.maxUsePercent.toInt()}% of item total per order",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextMuted
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             // Bill Summary
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft)
+                    border = null
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         // The bill is closed by default: only the full amount to pay shows. Tap to see every line (item total, store fee,
@@ -1712,7 +1627,7 @@ fun CheckoutScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("To Pay", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
+                                    Text("To pay", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, modifier = Modifier.padding(end = 8.dp))
                                     if (totalAmount != null && isDeliveryAvailable) {
                                         if (billSaved > 0) Text(
                                             "₹${"%.0f".format(totalAmount + billSaved)}",
@@ -1721,15 +1636,15 @@ fun CheckoutScreen(
                                             style = MaterialTheme.typography.bodyMedium,
                                             modifier = Modifier.padding(end = 8.dp)
                                         )
-                                        Text("₹${"%.0f".format(totalAmount)}", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge, color = NaturalPrimary)
+                                        Text("₹${"%.0f".format(totalAmount)}", fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 33.sp, color = NaturalPrimary)
                                     } else {
                                         Text("--", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                     }
                                 }
                                 if (totalAmount != null && isDeliveryAvailable && billSaved > 0) {
-                                    Text("🎉 ${rupees(billSaved)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                    Text("${rupees(billSaved)} saved on the total!", color = NaturalPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                 }
-                                Text(if (billOpen) "Hide bill" else "View detailed bill", color = NaturalPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text(if (billOpen) "Hide bill" else "View detailed bill", color = NaturalPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             }
                             Icon(
                                 androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
@@ -1739,9 +1654,9 @@ fun CheckoutScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         feeInfo?.nudges?.firstOrNull()?.takeIf { rulesOn }?.let { n ->
-                            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFECFDF5), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34D399)), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                                 Column(Modifier.padding(10.dp)) {
-                                    Text("🎉 ${n.text}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857))
+                                    Text("${n.text}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857))
                                     Text("You save ₹${"%.0f".format(n.saves)}. Go back and add items.", fontSize = 12.sp, color = Color(0xFF065F46))
                                 }
                             }
@@ -1795,7 +1710,7 @@ fun CheckoutScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Delivery Fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                            Text("Delivery fee", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                             if (isLoadingDeliveryFee) {
                                 Text("Calculating...", style = MaterialTheme.typography.bodySmall, color = TextMuted)
                             } else if (!isDeliveryAvailable) {
@@ -1817,7 +1732,7 @@ fun CheckoutScreen(
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
-                        // Handling + platform fee sit under one "Fees & Other Charges" row; tap to see each (the To Pay total includes them)
+                        // Handling + platform fee sit under one "Other charges" row; tap to see each (the To Pay total includes them)
                         TaxesChargesRow(handlingFee = handlingFee, platformFee = platformFee)
 
                         if (walletApplied > 0.0) {
@@ -1836,12 +1751,48 @@ fun CheckoutScreen(
                         if (appliedCashback > 0.0) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "🎁 ${rupees(appliedCashback)} cashback after delivery",
+                                "${rupees(appliedCashback)} cashback after delivery",
                                 color = CashbackTeal,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
+                    }
+                }
+            }
+
+            // Cooking + Delivery Instructions (optional)
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = null
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        com.example.ui.components.BlockTitle("Any instructions?")
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = cookingInstructions,
+                            onValueChange = { if (it.length <= 500) cookingInstructions = it },
+                            label = { Text("Cooking instructions (for the shop)") },
+                            placeholder = { Text("e.g. kam teekha, pyaaz nahi") },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 1,
+                            maxLines = 3,
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = deliveryInstructions,
+                            onValueChange = { if (it.length <= 500) deliveryInstructions = it },
+                            label = { Text("Delivery instructions (for the partner)") },
+                            placeholder = { Text("e.g. gate pe call karein, 2nd floor") },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 1,
+                            maxLines = 3,
+                            shape = RoundedCornerShape(16.dp)
+                        )
                     }
                 }
             }
@@ -1869,7 +1820,7 @@ fun CheckoutScreen(
                             startUpiPayment(pending)
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange)
                 ) {
                     Text("Pay ${rupees(pending.totalAmount)} via UPI")
                 }

@@ -37,14 +37,12 @@ fun HelpSupportScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Help & Support", fontWeight = FontWeight.Bold) },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle("Help and support") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                below = { com.example.ui.components.BandIntro(com.example.R.drawable.art_chat, "How can we help you?", if (orderNumber != null) "We've pre-filled your order number ($orderNumber) for faster support." else "9 AM to 9 PM, all days") },
             )
         }
     ) { paddingValues ->
@@ -56,26 +54,13 @@ fun HelpSupportScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                "How can we help you?",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            if (orderNumber != null) {
-                Text(
-                    "We've pre-filled your order number ($orderNumber) for faster support.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-            }
-
             // WhatsApp Support
             SupportOptionCard(
                 icon = Icons.Default.Chat,
                 iconTint = SuccessGreen,
                 iconBg = PastelSage,
-                title = "WhatsApp Support",
-                subtitle = "Chat with the Sndmart assistant",
+                title = "WhatsApp",
+                subtitle = "Chat with the Myzaar assistant",
                 onClick = {
                     val text = if (orderNumber != null)
                         "Hi, I need help with my order $orderNumber"
@@ -92,10 +77,10 @@ fun HelpSupportScreen(
                 icon = Icons.Default.Email,
                 iconTint = NaturalPrimary,
                 iconBg = PastelSand,
-                title = "Email Support",
+                title = "Email",
                 subtitle = SUPPORT_EMAIL,
                 onClick = {
-                    val subject = if (orderNumber != null) "Help with Order $orderNumber" else "Sndmart Support"
+                    val subject = if (orderNumber != null) "Help with Order $orderNumber" else "Myzaar Support"
                     context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL?subject=${Uri.encode(subject)}")))
                 },
                 testTag = "help_email_button"
@@ -106,8 +91,8 @@ fun HelpSupportScreen(
                 icon = Icons.Default.Policy,
                 iconTint = TextSecondary,
                 iconBg = PastelSand,
-                title = "Privacy Policy & Terms",
-                subtitle = "How we use your data, and the rules for using Sndmart",
+                title = "Privacy and terms",
+                subtitle = "How we use your data, and the rules for using Myzaar",
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportConstants.PRIVACY_URL)))
                 },
@@ -149,15 +134,15 @@ private fun SupportOptionCard(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = CircleShape, color = iconBg, border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.OutlineSoft), modifier = Modifier.size(44.dp)) {
+            Surface(shape = RoundedCornerShape(20.dp), color = iconBg, border = null, modifier = Modifier.size(58.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = iconTint)
+                    Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(30.dp))
                 }
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, lineHeight = 24.sp)
+                Text(subtitle, fontSize = 14.sp, lineHeight = 19.sp, color = TextSecondary)
             }
             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
         }

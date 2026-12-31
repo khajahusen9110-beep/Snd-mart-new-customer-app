@@ -34,8 +34,6 @@ private val ALL_CATS = """[
  {"id":"rent_house","parent_id":"property","name_en":"Houses & Flats (Rent)","listing_kind":"property","min_price":0,"sort_order":2},
  {"id":"pg_room","parent_id":"property","name_en":"PG, Hostels & Single Rooms","listing_kind":"property","min_price":0,"sort_order":3},
  {"id":"plots_land","parent_id":"property","name_en":"Plots & Land","listing_kind":"property","min_price":0,"sort_order":4},
- {"id":"jobs","parent_id":null,"name_en":"Jobs","listing_kind":"job","min_price":0,"sort_order":5},
- {"id":"job_shop","parent_id":"jobs","name_en":"Shop Helper, Counter Staff & Salesman","listing_kind":"job","min_price":0,"sort_order":6},
  {"id":"vehicles","parent_id":null,"name_en":"Vehicles","listing_kind":"item","min_price":0,"sort_order":7},
  {"id":"veh_two","parent_id":"vehicles","name_en":"Two-Wheelers (Bikes & Scooters)","listing_kind":"item","min_price":0,"sort_order":8},
  {"id":"veh_car","parent_id":"vehicles","name_en":"Cars","listing_kind":"item","min_price":0,"sort_order":8},
@@ -147,11 +145,6 @@ private fun fieldsFor(cat: String) = when (cat) {
    {"key":"for_whom","label_en":"For whom","field_type":"select","options":["Boys","Girls","Anyone"],"is_required":true},
    {"key":"sharing","label_en":"Sharing","field_type":"select","options":["Single","2 sharing","3 sharing"],"is_required":true},
    {"key":"food_included","label_en":"Food included","field_type":"yesno","options":null,"is_required":false}]"""
-  "job_shop" -> """[
-   {"key":"employer_name","label_en":"Shop / company name","field_type":"text","options":null,"is_required":true},
-   {"key":"shift","label_en":"Shift","field_type":"select","options":["Day","Night","Part time"],"is_required":true},
-   {"key":"experience","label_en":"Experience","field_type":"select","options":["Fresher","1-2 years","3+ years"],"is_required":false},
-   {"key":"vacancies","label_en":"Vacancies","field_type":"number","options":null,"is_required":false}]"""
   in ITEM_FIELDS -> ITEM_FIELDS.getValue(cat)
   else -> "[]"
 }
@@ -206,7 +199,6 @@ class MarketPostCategoriesTest {
 
   @Test fun plots_land() = form("Property", "Plots & Land", "Khata", "17_post_plots_land")
   @Test fun pg_room() = form("Property", "PG, Hostels & Single Rooms", "Sharing", "18_post_pg_room")
-  @Test fun job_shop() = form("Jobs", "Shop Helper, Counter Staff & Salesman", "Shift", "19_post_job")
   @Test fun bike() = form("Vehicles", "Two-Wheelers (Bikes & Scooters)", "Owner", "20_post_bike")
   @Test fun car() = form("Vehicles", "Cars", "Fuel", "20b_post_car")
   @Test fun tractor_auto() = form("Vehicles", "Auto, Tempo, Pickup & Tractors", "Hours used", "20c_post_tractor_auto")
@@ -239,14 +231,6 @@ class MarketPostCategoriesTest {
     rule.onNodeWithText("Vehicles").performClick(); rule.waitForIdle()
     rule.onNodeWithText("Cars").performClick(); waitText("Fuel"); rule.waitForIdle()
     rule.onNodeWithText("RC available *").assertExists()
-  }
-  /** "Salesman" has the word "sale" inside it, but it is a job: it must ask for a salary per month, not a one-time price. */
-  @Test fun salesman_job_asks_salary_per_month() {
-    rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
-    waitText("What are you posting"); rule.waitForIdle()
-    rule.onNodeWithText("Jobs").performClick(); rule.waitForIdle()
-    rule.onNodeWithText("Shop Helper, Counter Staff & Salesman").performClick(); waitText("Salary"); rule.waitForIdle()
-    rule.onNodeWithText("Per month").assertExists()
   }
   /** Plots are sold once: one price, no "per month", no deposit. */
   @Test fun plots_are_one_price() {

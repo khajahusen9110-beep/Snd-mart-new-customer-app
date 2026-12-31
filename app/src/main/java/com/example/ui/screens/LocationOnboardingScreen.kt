@@ -367,7 +367,7 @@ fun LocationOnboardingScreen(
         }
     }
 
-    // Step 4: Save address handler - ONLY called on manual "Confirm Location" tap with validation
+    // Step 4: Save address handler - ONLY called on manual "Save and continue" tap with validation
     fun handleSaveAddress() {
         // Final pin position after customer dragging or searching
         val finalLat = pinLatLng?.lat ?: currentPinPosition.lat
@@ -459,16 +459,10 @@ fun LocationOnboardingScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.example.ui.components.SheetTopBar(
                 title = {
-                    Text(
-                        text = if (!hasLocationPermission) "Location Required" else "Set Delivery Location",
-                        fontWeight = FontWeight.Bold
-                    )
+                    com.example.ui.components.ScreenTitle(if (!hasLocationPermission) "Your location" else "Delivery location")
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
             )
         }
     ) { paddingValues ->
@@ -525,7 +519,7 @@ fun LocationOnboardingScreen(
                 ) {
                     // Header Card
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(26.dp),
                         color = PastelSage,
                         modifier = Modifier.size(72.dp)
                     ) {
@@ -562,7 +556,7 @@ fun LocationOnboardingScreen(
                     if (isDetectingGps) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = SurfaceVariantLight),
                             border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f))
                         ) {
@@ -586,7 +580,7 @@ fun LocationOnboardingScreen(
                                         color = TextPrimary
                                     )
                                     Text(
-                                        text = "Locating nearest Sndmart delivery hub",
+                                        text = "Locating nearest Myzaar delivery hub",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextSecondary
                                     )
@@ -600,7 +594,7 @@ fun LocationOnboardingScreen(
                     if (!isDetectingGps && detectedCity != null && detectedCityMessage != null) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = PastelSage.copy(alpha = 0.5f)),
                             border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.4f))
                         ) {
@@ -624,7 +618,7 @@ fun LocationOnboardingScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column {
                                         Text(
-                                            text = detectedCityMessage ?: "City Detected",
+                                            text = detectedCityMessage ?: "City found",
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = NaturalPrimary
@@ -653,7 +647,7 @@ fun LocationOnboardingScreen(
                     if (isUnsupportedArea) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = PastelCoral.copy(alpha = 0.4f)),
                             border = BorderStroke(1.dp, TangerineOrange.copy(alpha = 0.4f))
                         ) {
@@ -675,15 +669,15 @@ fun LocationOnboardingScreen(
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Sndmart is actively serving select hubs. You can pick an active city manually to explore and order.",
+                                    text = "Myzaar is actively serving select hubs. You can pick an active city manually to explore and order.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Button(
                                     onClick = { showManualCityPicker = true },
-                                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                    shape = RoundedCornerShape(18.dp),
                                     modifier = Modifier.testTag("pick_different_city_button")
                                 ) {
                                     Icon(Icons.Default.LocationCity, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -701,7 +695,7 @@ fun LocationOnboardingScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("active_cities_selection_card"),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(24.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ) {
@@ -716,7 +710,7 @@ fun LocationOnboardingScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column {
                                         Text(
-                                            text = "Select Your Delivery City",
+                                            text = "Choose your city",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = TextPrimary
@@ -755,7 +749,7 @@ fun LocationOnboardingScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(vertical = 4.dp)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(16.dp))
                                                 .clickable {
                                                     detectedCity = city
                                                     detectedCityMessage = "Selected: ${city.name}"
@@ -783,7 +777,7 @@ fun LocationOnboardingScreen(
                                                     triggerPinReverseGeocode(newCenter)
                                                 }
                                                 .testTag("city_item_${city.id}"),
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(16.dp),
                                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                         ) {
@@ -823,9 +817,9 @@ fun LocationOnboardingScreen(
                     // --- STEP 3 & 4: MAP PIN & CONFIRM DELIVERY ADDRESS FORM ---
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(26.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -833,7 +827,7 @@ fun LocationOnboardingScreen(
                                 .padding(18.dp)
                         ) {
                             Text(
-                                text = "Confirm Delivery Address",
+                                text = "Check your address",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -848,7 +842,7 @@ fun LocationOnboardingScreen(
 
                             // Places Autocomplete Search Box
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                                 modifier = Modifier.fillMaxWidth()
@@ -916,7 +910,7 @@ fun LocationOnboardingScreen(
                             // Autocomplete Suggestions Dropdown
                             AnimatedVisibility(visible = searchSuggestions.isNotEmpty()) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     shadowElevation = 6.dp,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
@@ -993,8 +987,8 @@ fun LocationOnboardingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(270.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
                             ) {
                                 SndmartMap(
                                     modifier = Modifier.fillMaxSize(),
@@ -1039,7 +1033,7 @@ fun LocationOnboardingScreen(
 
                                 // Top instruction pill
                                 Surface(
-                                    shape = RoundedCornerShape(20.dp),
+                                    shape = RoundedCornerShape(26.dp),
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                                     shadowElevation = 3.dp,
                                     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
@@ -1100,7 +1094,7 @@ fun LocationOnboardingScreen(
                                 // Live Geocoding Loading Indicator
                                 if (isReverseGeocoding) {
                                     Surface(
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(22.dp),
                                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                                         shadowElevation = 4.dp,
                                         modifier = Modifier
@@ -1157,7 +1151,7 @@ fun LocationOnboardingScreen(
                                 ).forEach { (label, icon, testTag) ->
                                     val isSelected = selectedLabel == label
                                     Surface(
-                                        shape = RoundedCornerShape(20.dp),
+                                        shape = RoundedCornerShape(26.dp),
                                         color = if (isSelected) NaturalPrimary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         border = BorderStroke(
                                             1.dp,
@@ -1195,7 +1189,7 @@ fun LocationOnboardingScreen(
                             OutlinedTextField(
                                 value = recipientName,
                                 onValueChange = { recipientName = it },
-                                label = { Text("Recipient Name *") },
+                                label = { Text("Name *") },
                                 leadingIcon = {
                                     Icon(Icons.Default.Person, contentDescription = null, tint = NaturalPrimary)
                                 },
@@ -1207,7 +1201,7 @@ fun LocationOnboardingScreen(
                                     focusedBorderColor = NaturalPrimary,
                                     focusedLabelColor = NaturalPrimary
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp)
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -1216,7 +1210,7 @@ fun LocationOnboardingScreen(
                             OutlinedTextField(
                                 value = phone,
                                 onValueChange = { phone = it },
-                                label = { Text("Contact Phone *") },
+                                label = { Text("Phone *") },
                                 leadingIcon = {
                                     Icon(Icons.Default.Phone, contentDescription = null, tint = NaturalPrimary)
                                 },
@@ -1229,7 +1223,7 @@ fun LocationOnboardingScreen(
                                     focusedBorderColor = NaturalPrimary,
                                     focusedLabelColor = NaturalPrimary
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp)
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -1254,7 +1248,7 @@ fun LocationOnboardingScreen(
                                     focusedBorderColor = NaturalPrimary,
                                     focusedLabelColor = NaturalPrimary
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp)
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -1275,12 +1269,12 @@ fun LocationOnboardingScreen(
                                     focusedBorderColor = NaturalPrimary,
                                     focusedLabelColor = NaturalPrimary
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp)
                             )
 
                             Spacer(modifier = Modifier.height(20.dp))
 
-                            // Step 4: "Confirm Location" Button
+                            // Step 4: "Save and continue" Button
                             Button(
                                 onClick = { handleSaveAddress() },
                                 modifier = Modifier
@@ -1288,15 +1282,15 @@ fun LocationOnboardingScreen(
                                     .height(50.dp)
                                     .testTag("confirm_delivery_address_button")
                                     .testTag("confirm_location_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
                                 enabled = !isSaving,
-                                shape = RoundedCornerShape(25.dp)
+                                shape = RoundedCornerShape(18.dp)
                             ) {
                                 if (isSaving) {
-                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                                    CircularProgressIndicator(color = InkOnOrange, modifier = Modifier.size(24.dp))
                                 } else {
                                     Text(
-                                        text = "Confirm Location",
+                                        text = "Save and continue",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     )
@@ -1371,25 +1365,14 @@ private fun LocationPermissionRequiredContent(
                 .padding(top = 20.dp, bottom = 100.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
-                shape = CircleShape,
-                color = PastelSage,
-                modifier = Modifier.size(88.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = NaturalPrimary,
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
+            Box(Modifier.size(148.dp).clip(CircleShape).background(PastelMint), contentAlignment = Alignment.Center) {
+                com.example.ui.components.Art(com.example.R.drawable.art_pin, 92.dp)
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Location Permission Required",
+                text = "Where should we deliver?",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
@@ -1399,7 +1382,7 @@ private fun LocationPermissionRequiredContent(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Sndmart needs your location to show nearby hotels and groceries, and for accurate delivery. This is required to continue.",
+                text = "Myzaar needs your location to show the hotels and shops near you. You need to allow it to continue.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
@@ -1410,9 +1393,8 @@ private fun LocationPermissionRequiredContent(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceLight)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1420,43 +1402,22 @@ private fun LocationPermissionRequiredContent(
                 ) {
                     PermissionBenefitRow(
                         icon = Icons.Outlined.Storefront,
-                        title = "Discover Nearby Stores",
-                        desc = "Browse active restaurants, fresh groceries, and food vendors delivering in your vicinity."
+                        title = "Shops and hotels near you",
+                        desc = "See only the ones that deliver to your area."
                     )
                     PermissionBenefitRow(
                         icon = Icons.Outlined.NearMe,
-                        title = "Accurate Doorstep Delivery",
-                        desc = "Ensures our delivery partners navigate directly to your house or apartment without calling."
+                        title = "The rider finds your door",
+                        desc = "The pin on the map shows the way to your house."
                     )
                     PermissionBenefitRow(
                         icon = Icons.Outlined.VerifiedUser,
-                        title = "Privacy Guaranteed",
-                        desc = "Your location is only used to service active orders and find nearby hubs."
+                        title = "Your privacy",
+                        desc = "Your location is only used for your orders and to find places near you."
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Primary In-Content CTA Button (ensures prominence and visibility directly in flow)
-            Button(
-                onClick = onRequestPermission,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("allow_location_access_inline_button"),
-                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                shape = RoundedCornerShape(27.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
-            ) {
-                Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Allow Location Access",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-            }
         }
 
         // Fixed bottom CTA bar ensures button is always visible on all screen sizes
@@ -1479,14 +1440,14 @@ private fun LocationPermissionRequiredContent(
                         .fillMaxWidth()
                         .height(54.dp)
                         .testTag("allow_location_access_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(27.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                    shape = RoundedCornerShape(18.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
                     Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Allow Location Access",
+                        text = "Allow location",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
@@ -1536,7 +1497,7 @@ private fun LocationPermissionDeniedContent(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Location Access Required",
+                text = "We need your location",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
@@ -1546,7 +1507,7 @@ private fun LocationPermissionDeniedContent(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Sndmart needs your location to show nearby hotels and groceries, and for accurate delivery. This is required to continue.",
+                text = "Myzaar needs your location to show the hotels and shops near you. You need to allow it to continue.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
@@ -1557,7 +1518,7 @@ private fun LocationPermissionDeniedContent(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = PastelCoral.copy(alpha = 0.25f)),
                 border = BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.3f))
             ) {
@@ -1574,7 +1535,7 @@ private fun LocationPermissionDeniedContent(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = if (isPermanentlyDenied) {
-                            "Permission was denied. Please open Settings and enable Location permission for Sndmart to continue."
+                            "Permission was denied. Please open Settings and enable Location permission for Myzaar to continue."
                         } else {
                             "Location permission is mandatory to service your doorstep and browse active merchants."
                         },
@@ -1607,13 +1568,13 @@ private fun LocationPermissionDeniedContent(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("open_settings_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                        shape = RoundedCornerShape(26.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Open Settings",
+                            text = "Open settings",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -1627,10 +1588,10 @@ private fun LocationPermissionDeniedContent(
                             .fillMaxWidth()
                             .height(48.dp)
                             .testTag("try_again_permission_button"),
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(50)
                     ) {
                         Text(
-                            text = "Try Again",
+                            text = "Try again",
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -1641,13 +1602,13 @@ private fun LocationPermissionDeniedContent(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("try_again_permission_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                        shape = RoundedCornerShape(26.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Try Again",
+                            text = "Try again",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -1661,12 +1622,12 @@ private fun LocationPermissionDeniedContent(
                             .fillMaxWidth()
                             .height(48.dp)
                             .testTag("open_settings_button"),
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(50)
                     ) {
                         Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Open Settings",
+                            text = "Open settings",
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -1687,7 +1648,7 @@ private fun PermissionBenefitRow(
         verticalAlignment = Alignment.Top
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(14.dp),
             color = PastelSage,
             modifier = Modifier.size(36.dp)
         ) {

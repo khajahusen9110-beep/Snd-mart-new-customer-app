@@ -69,10 +69,10 @@ fun MyReviewsScreen(
 
                 val rows = mutableListOf<ReviewRow>()
                 vRes.getOrNull()?.forEach {
-                    rows.add(ReviewRow("Hotel / Vendor", it.rating, it.comment, it.orderId, it.createdAt))
+                    rows.add(ReviewRow("Hotel or shop", it.rating, it.comment, it.orderId, it.createdAt))
                 }
                 dRes.getOrNull()?.forEach {
-                    rows.add(ReviewRow("Delivery Partner", it.rating, it.comment, it.orderId, it.createdAt))
+                    rows.add(ReviewRow("Your rider", it.rating, it.comment, it.orderId, it.createdAt))
                 }
                 // Newest first (createdAt desc by string sort).
                 reviews = rows.sortedByDescending { it.createdAt ?: "" }
@@ -86,19 +86,16 @@ fun MyReviewsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("My Reviews", fontWeight = FontWeight.Bold) },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle("My reviews") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 actions = {
                     IconButton(onClick = { loadReviews() }, modifier = Modifier.testTag("refresh_reviews_button")) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { paddingValues ->
@@ -115,13 +112,7 @@ fun MyReviewsScreen(
                 ErrorCard(message = errorMessage!!, onRetry = { loadReviews() }, modifier = Modifier.align(Alignment.Center))
             } else if (reviews.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.StarBorder, contentDescription = null, tint = TextMuted, modifier = Modifier.size(64.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("No reviews yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Reviews you submit after an order will appear here.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                    }
+                    com.example.ui.components.BrandEmpty(com.example.R.drawable.art_star, "No reviews yet", "Reviews you submit after an order will appear here.")
                 }
             } else {
                 LazyColumn(
@@ -155,10 +146,10 @@ private fun ReviewCard(review: ReviewRow) {
             ) {
                 AssistChip(
                     onClick = {},
-                    label = { Text(review.typeLabel, fontSize = 11.sp) },
+                    label = { Text(review.typeLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold) },
                     leadingIcon = {
                         Icon(
-                            if (review.typeLabel == "Hotel / Vendor") Icons.Default.Store else Icons.Default.DeliveryDining,
+                            if (review.typeLabel == "Hotel or shop") Icons.Default.Store else Icons.Default.DeliveryDining,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp)
                         )
@@ -171,7 +162,7 @@ private fun ReviewCard(review: ReviewRow) {
                             imageVector = if (star <= review.rating) Icons.Default.Star else Icons.Outlined.StarBorder,
                             contentDescription = null,
                             tint = AmberAccent,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }

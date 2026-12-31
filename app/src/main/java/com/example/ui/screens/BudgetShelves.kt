@@ -50,7 +50,7 @@ import com.example.util.distanceLabel
 import com.example.util.haversineKm
 
 /*
- * "Restaurants for every budget": one themed shelf per price tier (Luxury, Medium, Low budget) with
+ * "Hotels for every budget": one themed shelf per price tier (Luxury, Medium, Low budget) with
  * a gradient banner, tagline, price band and count, then a sideways row of restaurant cards styled
  * for that tier. Tiers come from each hotel's effective_price_tier (its typical dish price against
  * the city's thresholds, or the City Admin's choice).
@@ -62,7 +62,6 @@ private class ShelfStyle(
     val ribbon: String,
     val ribbonIcon: ImageVector,
     val cardBg: Color,
-    val cardBorder: Color,
     val nameColor: Color,
     val metaColor: Color,
     val ribbonBg: Color,
@@ -72,35 +71,32 @@ private class ShelfStyle(
 private fun PriceTier.shelfStyle(): ShelfStyle = when (this) {
     PriceTier.LUXURY -> ShelfStyle(
         tagline = "Fine dining, delivered",
-        ribbon = "LUXE",
+        ribbon = "Luxury",
         ribbonIcon = Icons.Filled.Diamond,
-        cardBg = Color(0xFF17120A),
-        cardBorder = Color(0xFFB8913A),
-        nameColor = Color(0xFFFFE7A3),
-        metaColor = Color(0xFFD6C49A),
-        ribbonBg = Color(0xFFFFD84D),
-        ribbonFg = Color(0xFF241A04)
+        cardBg = Color.White,
+        nameColor = TextPrimary,
+        metaColor = TextSecondary,
+        ribbonBg = Color(0xFF17241C),
+        ribbonFg = Color(0xFFFBE9B7)
     )
     PriceTier.MEDIUM -> ShelfStyle(
         tagline = "Everyday favourites",
-        ribbon = "POPULAR",
+        ribbon = "Popular",
         ribbonIcon = Icons.Filled.LocalFireDepartment,
         cardBg = Color.White,
-        cardBorder = Color(0xFFFBD5B5),
         nameColor = TextPrimary,
         metaColor = TextSecondary,
-        ribbonBg = Color(0xFFF08A24),
+        ribbonBg = Color(0xFFC2500F),
         ribbonFg = Color.White
     )
     PriceTier.LOW_BUDGET -> ShelfStyle(
         tagline = "Big taste, small bill",
-        ribbon = "VALUE",
+        ribbon = "Value",
         ribbonIcon = Icons.Filled.Savings,
         cardBg = Color.White,
-        cardBorder = Color(0xFFBDE5C8),
         nameColor = TextPrimary,
         metaColor = TextSecondary,
-        ribbonBg = Color(0xFF17713A),
+        ribbonBg = Color(0xFF177A48),
         ribbonFg = Color.White
     )
 }
@@ -135,7 +131,7 @@ fun BudgetShelves(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).testTag("budget_shelves"),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        ListingSectionHeader("Restaurants for every budget")
+        ListingSectionHeader("Hotels for every budget")
         PriceTier.values().forEach { tier ->
             val hotels = shelves[tier].orEmpty()
             if (hotels.isNotEmpty()) {
@@ -203,78 +199,20 @@ fun BudgetShelf(
     }
 }
 
-/** Gradient banner with a moving light sweep (stronger on Luxury). */
+/** Names the budget and opens the full list. */
 @Composable
 private fun ShelfBanner(tier: PriceTier, tagline: String, band: String, count: Int, onSeeAll: () -> Unit) {
-    val sweep = rememberInfiniteTransition(label = "shelf_sweep_${tier.key}")
-    val x by sweep.animateFloat(
-        initialValue = -0.3f,
-        targetValue = 1.3f,
-        animationSpec = infiniteRepeatable(
-            tween(if (tier == PriceTier.LUXURY) 2600 else 3600, easing = LinearEasing),
-            RepeatMode.Restart
-        ),
-        label = "sweep_x"
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(tier.start, tier.end)))
-            .clickable(onClick = onSeeAll)
-    ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val cx = x * size.width
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        (if (tier == PriceTier.LUXURY) Color(0xFFFFE7A3) else Color.White).copy(alpha = if (tier == PriceTier.LUXURY) 0.28f else 0.16f),
-                        Color.Transparent
-                    ),
-                    start = Offset(cx - 140f, 0f),
-                    end = Offset(cx + 140f, size.height)
-                )
-            )
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onSeeAll), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(tier.start, tier.end))), contentAlignment = Alignment.Center) {
+            Icon(tier.icon, contentDescription = null, tint = tier.accent, modifier = Modifier.size(23.dp))
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(tier.icon, contentDescription = null, tint = tier.accent, modifier = Modifier.size(26.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("RESTAURANTS", color = Color.White.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text(tier.label, color = tier.accent, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(tagline, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(band, color = Color.White.copy(alpha = 0.8f), fontSize = 11.5.sp, maxLines = 1)
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (tier == PriceTier.LUXURY) Color(0xFFFFD84D) else Color.White)
-                    .padding(start = 11.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-            ) {
-                Text(
-                    "See all $count",
-                    color = if (tier == PriceTier.LUXURY) Color(0xFF241A04) else tier.end,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = if (tier == PriceTier.LUXURY) Color(0xFF241A04) else tier.end,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+        Spacer(Modifier.width(11.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(tier.label, color = TextPrimary, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(band.ifBlank { tagline }, color = TextMuted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        Text("See all $count", color = NaturalPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -293,95 +231,13 @@ private fun TierHotelCard(
     LaunchedEffect(vendor.id, knownRating) {
         rating = knownRating ?: repository.getVendorRatingSummary(vendor.id)
     }
-    val grayscale = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
-    Card(
-        modifier = Modifier.width(236.dp).clickable(onClick = onClick).testTag("tier_card_${vendor.id}"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = style.cardBg),
-        border = BorderStroke(if (tier == PriceTier.LUXURY) 1.2.dp else 1.dp, style.cardBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (tier == PriceTier.LUXURY) 6.dp else 2.dp)
-    ) {
-        Column {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
-                ProductImage(
-                    url = vendor.bannerUrl,
-                    contentDescription = vendor.name,
-                    modifier = Modifier.fillMaxSize(),
-                    colorFilter = if (isOpen) null else grayscale
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))))
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(style.ribbonBg)
-                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                ) {
-                    Icon(style.ribbonIcon, contentDescription = null, tint = style.ribbonFg, modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text(style.ribbon, color = style.ribbonFg, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-                }
-                if (!isOpen) {
-                    Text(
-                        "CLOSED NOW",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF4B5563))
-                            .padding(horizontal = 6.dp, vertical = 3.dp)
-                    )
-                }
-                val r = rating?.first
-                if (r != null && r > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(Color(0xFF1F7A3A))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text("%.1f".format(r), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                        Spacer(Modifier.width(2.dp))
-                        Icon(Icons.Default.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
-                    }
-                }
-            }
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Text(
-                    vendor.name,
-                    color = style.nameColor,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val meta = listOfNotNull(
-                    if (isOpen) deliveryEtaLabel(distanceKm) else null,
-                    distanceKm?.let { distanceLabel(it) }
-                ).ifEmpty { listOfNotNull(vendor.address?.takeIf { it.isNotBlank() }) }
-                if (meta.isNotEmpty()) {
-                    Spacer(Modifier.height(3.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = style.metaColor, modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(meta.joinToString("  •  "), color = style.metaColor, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
+    val meta = listOfNotNull(if (isOpen) deliveryEtaLabel(distanceKm) else null, distanceKm?.let { distanceLabel(it) })
+        .ifEmpty { listOfNotNull(vendor.address?.takeIf { it.isNotBlank() }) }
+    com.example.ui.components.PhotoDealCard(
+        vendor.name, meta.joinToString("  ·  "), vendor.bannerUrl, onClick, Modifier.width(226.dp).testTag("tier_card_${vendor.id}"),
+        tag = if (isOpen) style.ribbon else "Closed now", tagColor = style.ribbonBg, tagText = style.ribbonFg,
+        rating = rating?.first?.takeIf { it > 0 }?.let { "%.1f".format(it) }, dimmed = !isOpen, height = 172.dp
+    )
 }
 
 @Composable
@@ -389,8 +245,8 @@ private fun SeeAllTile(tier: PriceTier, count: Int, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .width(120.dp)
-            .height(208.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(172.dp)
+            .clip(RoundedCornerShape(24.dp))
             .background(Brush.verticalGradient(listOf(tier.start, tier.end)))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center

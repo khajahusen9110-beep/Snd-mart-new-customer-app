@@ -76,7 +76,10 @@ private fun getHotelMenuItemTier(prod: ResolvedProduct, isHotelActive: Boolean, 
 // not just featured/recent) instead of filtering allProducts by a real category id.
 private const val RECOMMENDED_TAB_ID = "__recommended__"
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Place of the menu groups in the list: after the photo and the intro. */
+private const val MENU_TABS_INDEX = 2
+
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HotelMenuScreen(
     vendorId: String,
@@ -362,9 +365,8 @@ fun HotelMenuScreen(
     }
 
     LaunchedEffect(selectedCategoryId) {
-        if (menuListState.layoutInfo.totalItemsCount > 0) {
-            menuListState.animateScrollToItem(0)
-        }
+        // a new group starts at its first dish; opening the page itself stays at the photo
+        if (hasUserSelectedCategory && menuListState.firstVisibleItemIndex >= MENU_TABS_INDEX) menuListState.scrollToItem(MENU_TABS_INDEX)
     }
 
     // Single-hotel conflict dialog
@@ -373,7 +375,7 @@ fun HotelMenuScreen(
         AlertDialog(
             modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { pendingConflict = null },
-            title = { Text("Replace Hotel Cart Items?", fontWeight = FontWeight.Bold) },
+            title = { Text("Start a new food cart?", fontWeight = FontWeight.Bold) },
             text = {
                 Text("Your cart already has the most shops you can order from at once (3). Clear existing items and add from $vendorName?")
             },
@@ -386,8 +388,8 @@ fun HotelMenuScreen(
                             snackbarHostState.showSnackbar("Cart cleared and item added")
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(20.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                    shape = RoundedCornerShape(18.dp)
                 ) {
                     Text("Clear & Add")
                 }
@@ -400,95 +402,20 @@ fun HotelMenuScreen(
         )
     }
 
+    // Share, refresh and cart, on the photo and again on the bar that appears once the photo has scrolled away
+    val shareHotel = {
+        val url = "https://sndmart.in/hotel/$vendorId?name=${java.net.URLEncoder.encode(vendorName, "UTF-8")}"
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "Order from $vendorName on Myzaar!\n$url")
+        }
+        context.startActivity(Intent.createChooser(sendIntent, "Share $vendorName"))
+    }
+    val cartCountAll = hotelCart.sumOf { it.quantity }
+    var openDish by remember { mutableStateOf<ResolvedProduct?>(null) }
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = vendorName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                Icons.Default.Verified,
-                                contentDescription = "Verified",
-                                tint = NaturalPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        val openCloseLabel = clockLabel(vendor?.openingTime)?.let { open ->
-                            clockLabel(vendor?.closingTime)?.let { close -> "$open - $close" }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = if (isHotelOpen) "Open Now" else "Closed",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isHotelOpen) SuccessGreen else Color(0xFFD92D20)
-                            )
-                            if (openCloseLabel != null) {
-                                Text(
-                                    text = " · $openCloseLabel",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("hotel_menu_back_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            val url = "https://sndmart.in/hotel/$vendorId?name=${java.net.URLEncoder.encode(vendorName, "UTF-8")}"
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "Order from $vendorName on Sndmart!\n$url")
-                            }
-                            context.startActivity(Intent.createChooser(sendIntent, "Share $vendorName"))
-                        }
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = "Share hotel")
-                    }
-                    IconButton(
-                        onClick = {
-                            loadInitialData(forceRefresh = true)
-                        },
-                        modifier = Modifier.testTag("hotel_menu_refresh_button")
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh Menu")
-                    }
-                    IconButton(onClick = onNavigateToCart) {
-                        val count = hotelCart.sumOf { it.quantity }
-                        BadgedBox(
-                            badge = {
-                                if (count > 0) {
-                                    Badge(containerColor = NaturalPrimary, contentColor = Color.White) {
-                                        Text("$count", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        ) {
-                            Icon(Icons.Default.ShoppingCart, contentDescription = "View Cart")
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        },
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             AnimatedVisibility(
@@ -512,19 +439,14 @@ fun HotelMenuScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            if ((isLoadingCategories || isLoadingProducts) && allProducts.isEmpty()) {
-                // Rule 7: Skeleton loading state instead of a spinner
-                OrderListSkeleton(count = 5)
-            } else if (errorMessage != null && allProducts.isEmpty()) {
-                ErrorCard(
-                    message = errorMessage!!,
-                    onRetry = {
-                        loadInitialData(forceRefresh = true)
-                    },
-                    modifier = Modifier.align(Alignment.Center)
-                )
+            if (((isLoadingCategories || isLoadingProducts) && allProducts.isEmpty()) || (errorMessage != null && allProducts.isEmpty())) {
+                Column(Modifier.fillMaxSize()) {
+                    SheetTopBar(vendorName, onBack)
+                    if (errorMessage != null && !isLoadingProducts) ErrorCard(message = errorMessage!!, onRetry = { loadInitialData(forceRefresh = true) }, modifier = Modifier.padding(16.dp))
+                    else OrderListSkeleton(count = 5)
+                }
             } else {
-                // Filter items reacting to the selected category (Swiggy-style)
+                // Filter items reacting to the selected category 
                 // The item grid should always be filtered to whichever category is currently selected - never show all of this hotel's items unfiltered.
                 // Preserving existing sort logic: available+featured first, unavailable last
                 val categoryProducts = remember(allProducts, selectedCategoryId, isHotelOpen, effectiveSlots, vendorTopProducts) {
@@ -599,27 +521,59 @@ fun HotelMenuScreen(
                     else allProducts.filter { it.isFeatured && it.isHotelItemAvailable(effectiveSlots) }.take(10)
                 }
 
-                Column(modifier = Modifier.fillMaxSize()) {
-                    if (!isHotelOpen) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = NaturalBadgeRed.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.35f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                val showBar by remember { derivedStateOf { menuListState.firstVisibleItemIndex > 0 || menuListState.firstVisibleItemScrollOffset > 520 } }
+                val tabsPinned by remember { derivedStateOf { menuListState.firstVisibleItemIndex >= MENU_TABS_INDEX } }
+                LazyColumn(
+                    state = menuListState,
+                    modifier = Modifier.fillMaxSize().testTag("hotel_menu_items_list"),
+                    contentPadding = PaddingValues(bottom = 110.dp),
+                ) {
+                    // 1. the photo, and on the cream sheet the name with its three facts
+                    item(key = "hotel_banner_header") {
+                        val vLat = vendor?.latitude
+                        val vLng = vendor?.longitude
+                        val distanceKm = if (customerLatLng != null && vLat != null && vLng != null && !(vLat == 0.0 && vLng == 0.0)) {
+                            com.example.util.haversineKm(customerLatLng.first, customerLatLng.second, vLat, vLng).takeIf { it <= 50.0 }
+                        } else null
+                        fun pretty(t: String?) = clockLabel(t) ?: t.orEmpty()
+                        Column {
+                            PhotoHero(
+                                vendor?.bannerUrl, artForFood(vendorName), if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700) 236.dp else 292.dp, bottomShade = false,
+                                media = if (heroTopItems.isEmpty()) null else {
+                                    { HotelItemsCarousel(heroTopItems, vendorName, isHotelOpen, Modifier.fillMaxSize(), intervalMs = 3200L, bottomSpace = 28.dp) }
+                                },
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Info,
-                                    contentDescription = null,
-                                    tint = NaturalBadgeRed,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.testTag("hotel_menu_back_button"), size = 42.dp)
+                                    Spacer(Modifier.weight(1f))
+                                    RoundIconButton(Icons.Default.Share, "Share hotel", shareHotel, size = 42.dp)
+                                    RoundIconButton(Icons.Default.Refresh, "Refresh Menu", { loadInitialData(forceRefresh = true) }, Modifier.testTag("hotel_menu_refresh_button"), size = 42.dp)
+                                    RoundIconButton(Icons.Default.ShoppingCart, "View Cart", onNavigateToCart, size = 42.dp, badge = cartCountAll)
+                                }
+                            }
+                            HotelSheetHead(
+                                name = vendor?.name?.takeIf { it.isNotBlank() } ?: vendorName,
+                                rating = ratingSummary,
+                                isOpen = isHotelOpen,
+                                hoursLabel = effectiveSlots.takeIf { it.isNotEmpty() }?.map { "${pretty(it.startTime)} - ${pretty(it.endTime)}" }?.distinct()?.joinToString(", "),
+                                address = vendor?.address,
+                                cuisines = realTabs.map { it.category.name }.filter { it.isNotBlank() }.distinct(),
+                                distanceKm = distanceKm,
+                                freeDeliveryAt = freeDeliveryAt,
+                                couponText = menuCoupon?.let { c -> couponHeadline(c) + if (c.code.isNotBlank()) " · use ${c.code}" else "" },
+                                priceTier = vendor?.effectivePriceTier,
+                                modifier = Modifier.offset(y = (-26).dp),
+                            )
+                        }
+                    }
+
+                    // 2. everything that is not a dish: closed note, offers, search, chips, featured dishes
+                    item(key = "hotel_intro") {
+                        Column(Modifier.padding(horizontal = 16.dp).offset(y = (-14).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (!isHotelOpen) Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = PastelCoral) {
+                                Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Info, contentDescription = null, tint = NaturalBadgeRed, modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
                                 val cityClosureNow = com.example.util.cityClosure(city)
                                 val bannerMessage = when {
                                     cityClosureNow != null -> "${cityClosureNow.title}. ${cityClosureNow.message}"
@@ -632,241 +586,102 @@ fun HotelMenuScreen(
                                     else ->
                                         "This restaurant is currently closed. You can browse the menu, but ordering is unavailable."
                                 }
-                                Text(
-                                    text = bannerMessage,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = NaturalBadgeRed
-                                )
-                            }
-                        }
-                    }
-
-                    if (categories.isNotEmpty() || allProducts.isNotEmpty()) {
-                        OutlinedTextField(
-                            value = dishQuery,
-                            onValueChange = { dishQuery = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                                .testTag("hotel_dish_search_input"),
-                            placeholder = {
-                                Text(
-                                    "Search for dishes",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextSecondary
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.Search, contentDescription = "Search", tint = TextSecondary)
-                            },
-                            trailingIcon = {
-                                if (dishQuery.isNotEmpty()) {
-                                    IconButton(onClick = { dishQuery = "" }) {
-                                        Icon(Icons.Default.Clear, contentDescription = "Clear search", tint = TextSecondary)
-                                    }
-                                }
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = SurfaceVariantLight,
-                                focusedBorderColor = NaturalPrimary,
-                                unfocusedBorderColor = Color.Transparent
-                            ),
-                            singleLine = true
-                        )
-                    }
-
-                    if (allProducts.isNotEmpty()) {
-                        MenuFilterChips(
-                            diet = menuDiet,
-                            onDiet = { menuDiet = it },
-                            bestsellerOnly = bestsellerOnly,
-                            onBestseller = { bestsellerOnly = !bestsellerOnly },
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp)
-                        )
-                    }
-
-                    // 1 & 4: Horizontal category row (fixed at top, does not scroll away)
-                    if (categories.isNotEmpty()) {
-                        HotelCategoryTabsRow(
-                            tabs = orderedTabs,
-                            selectedCategoryId = selectedCategoryId,
-                            onCategorySelected = {
-                                selectedCategoryId = it
-                                hasUserSelectedCategory = true
-                            },
-                            listState = tabListState,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        HorizontalDivider(color = OutlineSoft, thickness = 1.dp)
-                    }
-
-                    // 3 & 4: Single scrollable grid/list of items below reacting to the selected tab
-                    if (displayedProducts.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Outlined.RestaurantMenu,
-                                    contentDescription = null,
-                                    tint = TextMuted,
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = when {
-                                        categories.isEmpty() && allProducts.isEmpty() -> "No menu items currently listed for this hotel."
-                                        trimmedQuery.isNotBlank() -> "No dishes match \"$trimmedQuery\"."
-                                        menuFiltersOn -> "No dishes in this category match these filters."
-                                        else -> "No items found in this category."
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextMuted
-                                )
-                            }
-                        }
-                    } else {
-                        LazyColumn(
-                            state = menuListState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("hotel_menu_items_list"),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 110.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            if (!vendor?.bannerUrl.isNullOrBlank()) {
-                                item(key = "hotel_banner_header") {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(16f / 9f)
-                                            .shadow(8.dp, RoundedCornerShape(18.dp))
-                                            .clip(RoundedCornerShape(18.dp))
-                                    ) {
-                                        if (heroTopItems.isNotEmpty()) {
-                                            HotelItemsCarousel(
-                                                topItems = heroTopItems,
-                                                vendorName = vendorName,
-                                                isOpen = isHotelOpen,
-                                                modifier = Modifier.fillMaxSize(),
-                                                intervalMs = 3200L
-                                            )
-                                        } else {
-                                            ProductImage(
-                                                url = vendor!!.bannerUrl,
-                                                contentDescription = vendorName,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        }
-                                    }
+                                    Text(bannerMessage, fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = NaturalBadgeRed)
                                 }
                             }
-
-                            item(key = "restaurant_info_card") {
-                                fun pretty(t: String?) = clockLabel(t) ?: t.orEmpty()
-                                val hours = effectiveSlots.takeIf { it.isNotEmpty() }
-                                    ?.joinToString(", ") { "${pretty(it.startTime)} - ${pretty(it.endTime)}" }
-                                val vLat = vendor?.latitude
-                                val vLng = vendor?.longitude
-                                val distanceKm = if (customerLatLng != null && vLat != null && vLng != null && !(vLat == 0.0 && vLng == 0.0)) {
-                                    com.example.util.haversineKm(customerLatLng.first, customerLatLng.second, vLat, vLng).takeIf { it <= 50.0 }
-                                } else null
-                                RestaurantInfoCard(
-                                    name = vendor?.name?.takeIf { it.isNotBlank() } ?: vendorName,
-                                    rating = ratingSummary,
-                                    isOpen = isHotelOpen,
-                                    hoursLabel = hours,
-                                    address = vendor?.address,
-                                    cuisines = realTabs.map { it.category.name }.filter { it.isNotBlank() }.distinct(),
-                                    distanceKm = distanceKm,
-                                    offers = listOfNotNull(
-                                        menuCoupon?.let { c -> couponHeadline(c) + if (c.code.isNotBlank()) " · use ${c.code}" else "" },
-                                        freeDeliveryAt?.takeIf { it > 0 }?.let { "Free delivery above ₹${it.toInt()}" }
-                                    ),
-                                    priceTier = vendor?.effectivePriceTier
-                                )
-                            }
-
-                            item(key = "hotel_menu_offer_banner") {
-                                OfferBanner(kind = PromoKind.FOOD)
-                            }
-
-                            if (featuredNow.isNotEmpty()) {
-                                item(key = "hotel_featured_row") {
-                                    Column(modifier = Modifier.testTag("hotel_featured_row")) {
-                                        Text(
-                                            text = "Featured",
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = TextPrimary
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        LazyRow(
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            contentPadding = PaddingValues(vertical = 4.dp)
-                                        ) {
-                                            items(featuredNow, key = { "featured_${it.id}" }) { product ->
-                                                MenuGridCard(
-                                                    product = product,
-                                                    quantityInCart = hotelCart.find { it.productId == product.id }?.quantity ?: 0,
-                                                    isHotelActive = isHotelOpen,
-                                                    vendorSlots = effectiveSlots,
-                                                    modifier = Modifier.width(158.dp),
-                                                    tagPrefix = "featured_",
-                                                    onIncrease = { addProduct(product) },
-                                                    onDecrease = { removeProduct(product) },
-                                                    onView = { viewProduct(product) }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
+                            OfferBanner(kind = PromoKind.FOOD)
                             // "Add ₹60 more to unlock 50% OFF" while this cart is below the coupon's minimum.
                             val nudgeCoupon = menuCoupon
                             val nudgeMin = nudgeCoupon?.minOrderAmount ?: 0.0
                             if (nudgeCoupon != null && nudgeMin > 0 && thisHotelItemCount > 0 && thisHotelTotalPrice < nudgeMin) {
-                                item(key = "unlock_nudge") {
-                                    UnlockNudge("Add ₹${kotlin.math.ceil(nudgeMin - thisHotelTotalPrice).toInt()} more to unlock ${couponHeadline(nudgeCoupon)}")
-                                }
+                                UnlockNudge("Add ₹${kotlin.math.ceil(nudgeMin - thisHotelTotalPrice).toInt()} more to unlock ${couponHeadline(nudgeCoupon)}")
                             }
-
-                            // One dish per row: details on the left, photo with ADD on the right.
-                            item(key = "menu_list_heading") {
-                                val heading = when {
-                                    trimmedQuery.isNotBlank() -> "Results for \"$trimmedQuery\""
-                                    else -> orderedTabs.firstOrNull { it.category.id == selectedCategoryId }?.category?.name ?: "Menu"
+                            HomePillSearch(dishQuery, { dishQuery = it }, "Search for dishes", tag = "hotel_dish_search_input")
+                            if (allProducts.isNotEmpty()) MenuFilterChips(
+                                diet = menuDiet, onDiet = { menuDiet = it },
+                                bestsellerOnly = bestsellerOnly, onBestseller = { bestsellerOnly = !bestsellerOnly },
+                            )
+                            if (featuredNow.isNotEmpty() && trimmedQuery.isBlank()) Column(modifier = Modifier.testTag("hotel_featured_row").padding(top = 6.dp)) {
+                                Text("Featured", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    items(featuredNow, key = { "featured_${it.id}" }) { product ->
+                                        DishPhotoCard(
+                                            product = product, quantityInCart = hotelCart.find { it.productId == product.id }?.quantity ?: 0,
+                                            isHotelActive = isHotelOpen, vendorSlots = effectiveSlots, modifier = Modifier.width(158.dp), tagPrefix = "featured_",
+                                            onIncrease = { addProduct(product) }, onDecrease = { removeProduct(product) }, onView = { viewProduct(product); openDish = product },
+                                        )
+                                    }
                                 }
-                                Text(
-                                    text = "$heading (${displayedProducts.size})",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = TextPrimary,
-                                    modifier = Modifier.padding(top = 6.dp)
-                                )
-                            }
-                            items(displayedProducts, key = { "dish_${it.id}" }) { product ->
-                                val qty = hotelCart.find { it.productId == product.id }?.quantity ?: 0
-                                MenuDishRow(
-                                    product = product,
-                                    quantityInCart = qty,
-                                    isHotelActive = isHotelOpen,
-                                    vendorSlots = effectiveSlots,
-                                    onIncrease = { addProduct(product) },
-                                    onDecrease = { removeProduct(product) },
-                                    onView = { viewProduct(product) }
-                                )
                             }
                         }
                     }
+
+                    // 3. the menu groups stay on top while the dishes scroll
+                    stickyHeader(key = "hotel_menu_tabs") {
+                        Column(Modifier.fillMaxWidth().background(BackgroundLight)) {
+                            if (tabsPinned) Spacer(Modifier.height(58.dp))
+                            if (categories.isNotEmpty() && trimmedQuery.isBlank()) HotelCategoryTabsRow(
+                                tabs = orderedTabs, selectedCategoryId = selectedCategoryId, listState = tabListState,
+                                onCategorySelected = { selectedCategoryId = it; hasUserSelectedCategory = true },
+                            )
+                        }
+                    }
+
+                    if (displayedProducts.isEmpty()) item(key = "menu_empty") {
+                        BrandEmpty(
+                            com.example.R.drawable.art_search,
+                            when {
+                                categories.isEmpty() && allProducts.isEmpty() -> "No menu items currently listed for this hotel."
+                                trimmedQuery.isNotBlank() -> "No dishes match \"$trimmedQuery\"."
+                                menuFiltersOn -> "No dishes in this category match these filters."
+                                else -> "No items found in this category."
+                            },
+                            null,
+                        )
+                    } else {
+                        item(key = "menu_list_heading") {
+                            val heading = if (trimmedQuery.isNotBlank()) "Results for \"$trimmedQuery\""
+                            else orderedTabs.firstOrNull { it.category.id == selectedCategoryId }?.category?.name ?: "Menu"
+                            Text(
+                                "$heading (${displayedProducts.size})", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextMuted,
+                                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
+                            )
+                        }
+                        // two photos in a row
+                        items(displayedProducts.chunked(2), key = { row -> "dish_${row.first().id}" }) { row ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                row.forEach { product ->
+                                    DishPhotoCard(
+                                        product = product, quantityInCart = hotelCart.find { it.productId == product.id }?.quantity ?: 0,
+                                        isHotelActive = isHotelOpen, vendorSlots = effectiveSlots, modifier = Modifier.weight(1f),
+                                        onIncrease = { addProduct(product) }, onDecrease = { removeProduct(product) }, onView = { viewProduct(product); openDish = product },
+                                    )
+                                }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+
+                // the name with the back button and the cart, once the photo is gone
+                AnimatedVisibility(showBar, enter = fadeIn(), exit = fadeOut()) {
+                    Row(
+                        Modifier.fillMaxWidth().height(58.dp).background(BandGreen).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, size = 40.dp)
+                        Text(vendorName, color = Color.White, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                        RoundIconButton(Icons.Default.ShoppingCart, "View Cart", onNavigateToCart, size = 40.dp, badge = cartCountAll)
+                    }
+                }
+
+                openDish?.let { dish ->
+                    DishSheet(
+                        product = dish, quantityInCart = hotelCart.find { it.productId == dish.id }?.quantity ?: 0,
+                        isAvailable = isHotelOpen && dish.isHotelItemAvailable(effectiveSlots), isHotelOpen = isHotelOpen,
+                        onIncrease = { addProduct(dish) }, onDecrease = { removeProduct(dish) }, onDismiss = { openDish = null },
+                    )
                 }
             }
 
@@ -907,11 +722,7 @@ fun HotelMenuScreen(
     }
 }
 
-/**
- * Swiggy-style horizontal scrollable row of circular category tabs.
- * Only the hotel's real categories (e.g. "Biriyani", "fast food") are displayed (no "All" tab).
- * Selected category tab is visually highlighted with an active orange ring.
- */
+/** The menu groups as words in one row; the open one is green with a line under it. Groups that cannot be ordered now are faded. */
 @Composable
 fun HotelCategoryTabsRow(
     tabs: List<CategoryTabState>,
@@ -920,288 +731,16 @@ fun HotelCategoryTabsRow(
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth().testTag("hotel_category_tabs_row"),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        LazyRow(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("hotel_category_tabs_row"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            items(tabs, key = { it.category.id }) { tab ->
-                HotelCategoryCircleTab(
-                    title = tab.category.name,
-                    imageUrl = tab.category.imageUrl,
-                    isSelected = selectedCategoryId == tab.category.id,
-                    isAvailable = tab.isAvailableNow,
-                    isRecommended = tab.category.id == RECOMMENDED_TAB_ID,
-                    hint = tab.availableFromHint,
-                    onClick = { onCategorySelected(tab.category.id) },
-                    testTag = "hotel_category_tab_${tab.category.id}"
-                )
-            }
-        }
-    }
-}
-
-/**
- * Circular Category Tab Item (Swiggy-style):
- * - 64dp circular avatar with active colored ring when selected.
- * - Center-aligned label below with clear bold contrast on selection.
- */
-@Composable
-fun HotelCategoryCircleTab(
-    title: String,
-    imageUrl: String?,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isAllOption: Boolean = false,
-    isAvailable: Boolean = true,
-    isRecommended: Boolean = false,
-    hint: String? = null,
-    testTag: String = ""
-) {
-    val activeColor = if (isRecommended) Color(0xFFC2410C) else NaturalPrimary
-    val ringColor = if (isSelected) activeColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-    val ringWidth = if (isSelected) 2.5.dp else 1.dp
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .testTag(testTag)
-            .clickable(onClick = onClick)
-            .padding(vertical = 2.dp)
-            .widthIn(min = 64.dp, max = 76.dp)
-            .alpha(if (isAvailable) 1f else 0.5f)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(62.dp)
-                .border(
-                    BorderStroke(ringWidth, ringColor),
-                    shape = CircleShape
-                )
-                .padding(if (isSelected) 2.5.dp else 0.dp)
-                .clip(CircleShape)
-                .background(
-                    if (isRecommended) Brush.linearGradient(listOf(Color(0xFFFFEDD5), Color(0xFFFED7AA)))
-                    else if (isAllOption && isSelected) SolidColor(activeColor.copy(alpha = 0.14f))
-                    else if (isAllOption) SolidColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    else SolidColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (isRecommended) {
-                Icon(
-                    imageVector = Icons.Default.Whatshot,
-                    contentDescription = "Recommended",
-                    tint = activeColor,
-                    modifier = Modifier.size(26.dp)
-                )
-            } else if (isAllOption) {
-                Icon(
-                    imageVector = Icons.Outlined.RestaurantMenu,
-                    contentDescription = "All items",
-                    tint = if (isSelected) activeColor else TextSecondary,
-                    modifier = Modifier.size(26.dp)
-                )
-            } else if (!imageUrl.isNullOrBlank()) {
-                ProductImage(
-                    url = imageUrl,
-                    contentDescription = title,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Outlined.Fastfood,
-                    contentDescription = title,
-                    tint = if (isSelected) activeColor else TextSecondary,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) activeColor else TextSecondary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            lineHeight = 14.sp
-        )
-
-        if (!isAvailable && !hint.isNullOrBlank()) {
-            Text(
-                text = hint,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.sp,
-                color = TextMuted,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-// Swiggy-style dish grid card: photo on top, name, price, Add below — same visual shape as
-// HomeScreen.kt's GroceryProductCard, used in the hotel menu's 2-column dish grid.
-@Composable
-fun MenuGridCard(
-    product: ResolvedProduct,
-    quantityInCart: Int,
-    isHotelActive: Boolean = true,
-    vendorSlots: List<OperatingSlot> = emptyList(),
-    modifier: Modifier = Modifier,
-    /** Distinguishes test tags when the same dish is shown twice (Featured row + grid). */
-    tagPrefix: String = "",
-    onIncrease: () -> Unit,
-    onDecrease: () -> Unit,
-    onView: () -> Unit = {}
-) {
-    val isAvailable = isHotelActive && product.isHotelItemAvailable(vendorSlots)
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .alpha(if (isAvailable) 1f else 0.65f)
-            .clickable(onClick = onView)
-            .testTag("${tagPrefix}menu_item_${product.id}"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isAvailable) MaterialTheme.colorScheme.surface
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        border = BorderStroke(1.dp, OutlineSoft),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(126.dp)
-                    .clip(RoundedCornerShape(12.dp))
-            ) {
-                ProductImage(
-                    url = product.imageUrl,
-                    contentDescription = product.name,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(if (isAvailable) 1f else 0.7f)
-                )
-                if (isAvailable && product.isFeatured) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(6.dp),
-                        shape = RoundedCornerShape(6.dp),
-                        color = PastelPeach,
-                        contentColor = DarkGreenText
-                    ) {
-                        Text(
-                            "POPULAR",
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-                if (!isAvailable) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = Color.Black.copy(alpha = 0.45f)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = NaturalBadgeRed,
-                                contentColor = Color.White
-                            ) {
-                                Text(
-                                    text = if (!isHotelActive) "CLOSED" else "UNAVAILABLE",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = product.name,
-                fontSize = 13.5.sp,
-                lineHeight = 17.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isAvailable) TextPrimary else TextMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            if (!product.baseProduct.availableFrom.isNullOrBlank() && !product.baseProduct.availableUntil.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Available ${product.baseProduct.availableFrom} - ${product.baseProduct.availableUntil}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isAvailable) NaturalPrimary else NaturalBadgeRed,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            PriceDisplay(
-                price = product.effectivePrice,
-                mrp = product.effectiveMrp,
-                unit = product.unit,
-                kind = PromoKind.FOOD,
-                modifier = Modifier
-                    .padding(vertical = 4.dp)
-                    .alpha(if (isAvailable) 1f else 0.7f)
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            if (isAvailable) {
-                QuantityStepper(
-                    quantity = quantityInCart,
-                    onIncrease = onIncrease,
-                    onDecrease = onDecrease,
-                    modifier = Modifier.fillMaxWidth(),
-                    testTagPrefix = "${tagPrefix}hotel_item_${product.id}"
-                )
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, OutlineSoft),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(34.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = if (!isHotelActive) "Closed" else "Unavailable",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextMuted
-                        )
-                    }
-                }
+        items(tabs, key = { it.category.id }) { tab ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                UnderlineTab(tab.category.name, tab.category.id == selectedCategoryId, { onCategorySelected(tab.category.id) }, Modifier.testTag("hotel_category_tab_${tab.category.id}"), dimmed = !tab.isAvailableNow)
+                if (!tab.isAvailableNow && !tab.availableFromHint.isNullOrBlank()) Text(tab.availableFromHint, fontSize = 11.sp, lineHeight = 13.sp, color = TextMuted, maxLines = 1)
             }
         }
     }

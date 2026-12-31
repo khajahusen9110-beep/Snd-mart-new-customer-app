@@ -14,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.ui.components.Art
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -112,21 +114,22 @@ fun WalletScreen(
 
     LaunchedEffect(userId) { load() }
 
+    // read once for the whole page, so the balance on the band and the list under it always change together
+    val shownWallet = wallet
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Sndmart Wallet", fontWeight = FontWeight.Bold) },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle("Myzaar Wallet") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
                 actions = {
                     IconButton(onClick = { load() }, modifier = Modifier.testTag("refresh_wallet_button")) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                // the balance is the first thing on the page: large, on the green band
+                below = { shownWallet?.let { w -> WalletBalanceBand(w) } }
             )
         }
     ) { paddingValues ->
@@ -136,7 +139,7 @@ fun WalletScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            val w = wallet
+            val w = shownWallet
             if (isLoading && w == null) {
                 OrderListSkeleton(count = 3)
             } else if (w == null) {
@@ -155,7 +158,7 @@ fun WalletScreen(
                         item {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
@@ -168,49 +171,11 @@ fun WalletScreen(
                         }
                     }
 
-                    // Balance card
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("wallet_balance_card"),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = Color.White),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(NaturalPrimary, NaturalPrimaryDark)))
-                                    .padding(22.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = PastelMint, modifier = Modifier.size(22.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        "WALLET BALANCE",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White.copy(alpha = 0.85f),
-                                        letterSpacing = 1.sp
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(rupees(w.balance), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    "Cashback earned ${rupees(w.totalCashbackEarned)} · Used ${rupees(w.totalUsed)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.85f)
-                                )
-                            }
-                        }
-                    }
-
                     if (w.expiringSoonAmount > 0.0) {
                         item {
                             Surface(
-                                color = Color(0xFFFFF3E0),
-                                shape = RoundedCornerShape(12.dp),
+                                color = PastelPeach,
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -299,7 +264,7 @@ fun WalletScreen(
                     }
 
                     item {
-                        Text("History", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        com.example.ui.components.BlockTitle("History", Modifier.padding(top = 6.dp))
                     }
 
                     if (history.isEmpty()) {
@@ -330,18 +295,18 @@ fun WalletScreen(
                                         .padding(14.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(st.icon, contentDescription = null, tint = st.color, modifier = Modifier.size(22.dp))
+                                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(st.color.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) { Icon(st.icon, contentDescription = null, tint = st.color, modifier = Modifier.size(24.dp)) }
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(st.label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                        Text(st.label, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, lineHeight = 21.sp)
                                         val sub = shortDate(e.createdAt) +
                                             if (!e.orderNumber.isNullOrBlank() && e.entryType != "wallet_used") " · Order #${e.orderNumber}" else ""
                                         Text(sub, style = MaterialTheme.typography.labelSmall, color = TextMuted)
                                     }
                                     Text(
                                         "${st.sign}${rupees(kotlin.math.abs(e.amount))}",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 18.sp,
                                         color = st.color,
                                         maxLines = 1
                                     )
@@ -356,7 +321,7 @@ fun WalletScreen(
                                     } else {
                                         OutlinedButton(
                                             onClick = { loadMore() },
-                                            shape = RoundedCornerShape(20.dp),
+                                            shape = RoundedCornerShape(50),
                                             modifier = Modifier.testTag("load_more_wallet_button")
                                         ) {
                                             Text("Load more")
@@ -394,6 +359,24 @@ fun WalletScreen(
     }
 }
 
+/** Balance in large figures with what was earned and used under it. */
+@Composable
+internal fun WalletBalanceBand(w: MyWallet) {
+    Column(Modifier.fillMaxWidth().testTag("wallet_balance_card"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(86.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Art(com.example.R.drawable.art_wallet, 60.dp) }
+        Text("Wallet balance", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD3EBDC), modifier = Modifier.padding(top = 8.dp))
+        Text(rupees(w.balance), fontSize = 46.sp, lineHeight = 56.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf("Cashback earned" to w.totalCashbackEarned, "Used" to w.totalUsed).forEach { (label, amount) ->
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.14f)).padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(rupees(amount), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    Text(label, fontSize = 13.sp, lineHeight = 17.sp, color = Color(0xFFD3EBDC))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun WalletSectionCard(
     title: String?,
@@ -417,7 +400,7 @@ private fun WalletSectionCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold)
                     trailing?.invoke()
                 }
             }

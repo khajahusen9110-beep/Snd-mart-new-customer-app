@@ -63,10 +63,12 @@ open class CustomerFcmService : FirebaseMessagingService() {
         if (com.example.BuildConfig.DEBUG) {
             Log.d(TAG, "Customer FCM raw message data keys: ${message.data.keys}, map=${message.data}")
         }
+        // The section behind these alerts is gone from the app, so an old one still on its way shows nothing
+        if (message.data["type"].orEmpty().lowercase().startsWith("market_job")) return
         val orderId = extractOrderId(message)
         val title = message.data["title"]
             ?: message.notification?.title
-            ?: "Sndmart"
+            ?: "Myzaar"
         val body = message.data["message"]
             ?: message.data["body"]
             ?: message.notification?.body
@@ -88,8 +90,6 @@ open class CustomerFcmService : FirebaseMessagingService() {
         val openScreen = when {
             pushType.startsWith("helper_") -> "helper"
             pushType.startsWith("store_quote") -> "quotes"
-            pushType.startsWith("market_job_status") -> "market_applications"
-            pushType.startsWith("market_job_applied") -> "market_sell"
             pushType.startsWith("market_offer") -> "market_offers"
             pushType.startsWith("market_alert") -> "market_saved"
             pushType.startsWith("market_rating") -> "market_dashboard"
@@ -182,7 +182,7 @@ open class CustomerFcmService : FirebaseMessagingService() {
     /** Sndmart logo, scaled down from the 1024 px app icon. */
     private fun loadLogo(): Bitmap? = try {
         val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-        BitmapFactory.decodeResource(resources, R.drawable.sndmart_icon, options)
+        BitmapFactory.decodeResource(resources, R.drawable.myzaar_icon, options)
     } catch (e: Throwable) {
         Log.w(TAG, "Could not load notification logo: ${e.message}")
         null
@@ -214,7 +214,7 @@ open class CustomerFcmService : FirebaseMessagingService() {
 
     companion object {
         private const val TAG = "CustomerFcmService"
-        private const val BRAND_COLOR = 0xFF0B7A62.toInt()
+        private const val BRAND_COLOR = 0xFF177A48.toInt()
         private val _inAppEvents = MutableSharedFlow<InAppNotification>(extraBufferCapacity = 5)
         val inAppEvents: SharedFlow<InAppNotification> = _inAppEvents.asSharedFlow()
 

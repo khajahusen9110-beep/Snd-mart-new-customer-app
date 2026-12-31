@@ -35,7 +35,7 @@ class StoreHeaderScreenshotTest {
     composeTestRule.setContent {
       SndmartTheme {
         Column(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
-          StoreHero(m)
+          StoreHero(m, {})
           StoreInfoCard(m, rating)
           StoreInfoStrip(m)
           StoreCategoryTiles(m, null) {}

@@ -2,53 +2,60 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Natural Tones Design Theme Palette
-val NaturalPrimary = Color(0xFF6236D9)
-val NaturalPrimaryLight = Color(0xFFD0BCFF)
-val NaturalPrimaryDark = Color(0xFF2A1470)
-val NaturalPrimaryContainer = Color(0xFFEFE9FF)
-val NaturalOnPrimaryContainer = Color(0xFF2A1470)
+// Myzaar "Hara Bazaar" palette: market green, a warm orange, a cream page and soft pastel tiles.
+// The names below are kept from before so every screen keeps working; only the values changed.
+val NaturalPrimary = Color(0xFF177A48)
+val NaturalPrimaryLight = Color(0xFF9BD4B3)
+val NaturalPrimaryDark = Color(0xFF0E4F30)
+val NaturalPrimaryContainer = Color(0xFFE3F1E6)
+val NaturalOnPrimaryContainer = Color(0xFF0E4F30)
 
-val NaturalOceanBlue = Color(0xFF00639B)
-val NaturalOceanBlueContainer = Color(0xFFC2E7FF)
+/** The second brand colour: offers, the cart bar, small highlights. Use [InkOnOrange] for text on it. */
+val BrandOrange = Color(0xFFF57C20)
+val InkOnOrange = Color(0xFF2A1400)
+/** Almost black green: the floating bottom bar and dark buttons. */
+val InkGreen = Color(0xFF17241C)
+
+val NaturalOceanBlue = Color(0xFFB4530C)          // orange that is dark enough for text on white
+val NaturalOceanBlueContainer = Color(0xFFFFE3CC)
 
 val NaturalBadgeRed = Color(0xFFB3261E)
-val AmberAccent = Color(0xFFE8A020)
+val AmberAccent = Color(0xFFF0931B)
 
-val BackgroundLight = Color(0xFFF5F5F8)
+val BackgroundLight = Color(0xFFF7F3E8)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFF1F0F6)
-val OutlineBorder = Color(0xFFD9D8E1)
-// Hairline border for cards (the website's --outline-soft)
-val OutlineSoft = Color(0xFFEBEAF0)
+val SurfaceVariantLight = Color(0xFFF0EADB)
+val OutlineBorder = Color(0xFFDBD3C1)
+// Hairline border for cards
+val OutlineSoft = Color(0xFFECE5D5)
 
-val BackgroundDark = Color(0xFF141218)
-val SurfaceDark = Color(0xFF1D1B20)
-val SurfaceVariantDark = Color(0xFF49454F)
+val BackgroundDark = Color(0xFF111713)
+val SurfaceDark = Color(0xFF1A221D)
+val SurfaceVariantDark = Color(0xFF3E4A42)
 
-val TextPrimary = Color(0xFF17161C)
-val TextSecondary = Color(0xFF4A4853)
-val TextMuted = Color(0xFF86848F)
+val TextPrimary = Color(0xFF17241C)
+val TextSecondary = Color(0xFF45554B)
+val TextMuted = Color(0xFF6B776F)
 
 val ErrorRed = Color(0xFFB3261E)
-val SuccessGreen = Color(0xFF1A8A3F)
-val PriceGreen = Color(0xFF6236D9)
-// Promotional offer accent — discounted prices and "% OFF" badges use this red so deals pop.
-val OfferRed = Color(0xFFE11D48)
+val SuccessGreen = Color(0xFF177A48)
+val PriceGreen = Color(0xFF0E4F30)
+// Discounted prices and "% OFF" badges
+val OfferRed = Color(0xFFC2410C)
 
-// Category pastel backgrounds from Natural Tones design
-val PastelSage = Color(0xFFD3E3FD)
-val PastelPeach = Color(0xFFFFDAD6)
-val PastelSlate = Color(0xFFE0E2EC)
-val PastelMist = Color(0xFFFAD8FD)
-val PastelMint = Color(0xFFC8E6C9)
-val PastelSky = Color(0xFFD0E4FF)
-val PastelCoral = Color(0xFFFFE0DB)
+// Pastel tiles
+val PastelSage = Color(0xFFDDEFE0)
+val PastelPeach = Color(0xFFFFE3CC)
+val PastelSlate = Color(0xFFECE5D5)
+val PastelMist = Color(0xFFFBE9B7)
+val PastelMint = Color(0xFFD6EBCF)
+val PastelSky = Color(0xFFE1EFF0)
+val PastelCoral = Color(0xFFFFE1D6)
 val PastelSand = Color(0xFFF5EBE0)
-val DarkGreenText = Color(0xFF1E4620)
+val DarkGreenText = Color(0xFF0E4F30)
 
-// Compatibility aliases mapped directly to Natural Tones
+// Older names for the same colours
 val EmeraldGreenPrimary = NaturalPrimary
 val EmeraldGreenLight = NaturalPrimaryLight
 val EmeraldGreenDark = NaturalPrimaryDark
-val TangerineOrange = NaturalOceanBlue
+val TangerineOrange = BrandOrange

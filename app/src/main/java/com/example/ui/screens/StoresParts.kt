@@ -60,7 +60,7 @@ internal fun StoreBadge(text: String, bg: Color, fg: Color) {
 @Composable
 internal fun StorePhoto(url: String?, size: Int, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(size.dp).clip(RoundedCornerShape(14.dp)).background(NaturalPrimaryContainer),
+        modifier.size(size.dp).clip(RoundedCornerShape(18.dp)).background(NaturalPrimaryContainer),
         contentAlignment = Alignment.Center
     ) {
         if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -70,39 +70,30 @@ internal fun StorePhoto(url: String?, size: Int, modifier: Modifier = Modifier) 
 
 /**
  * A shop as a big banner card: wide photo with the open / closed state, rating (or "New") and distance on it, then the name,
- * category, free-delivery note and a full-width "View Store" button. An open shop glows purple, the nearest one amber and a
- * closed one is grey. Every badge comes from real data; nothing is invented.
+ * category, free-delivery note and a full-width "View shop" button. A closed shop is grey. Every badge comes from real data; nothing is invented.
  */
 @Composable
 fun StoreCard(s: StoreListItem, info: StoreCardInfo? = null, onClick: () -> Unit) {
-    val green = Color(0xFF1A9A49)
-    val purple = Color(0xFF6D3AD9)
-    val amber = Color(0xFFF5A623)
+    val green = NaturalPrimary
     val hasRating = info?.avgRating != null && info.reviewCount >= MIN_REVIEWS_FOR_STARS
     val isNew = info != null && !hasRating
     val free = info?.freeDelivery == true
     val fresh = s.categoryName.contains("vegetable", true) || s.categoryName.contains("fruit", true) || s.categoryName.contains("dairy", true)
-    val glow = when { !s.isOpen -> Color(0xFF9CA3AF); s.isNearest -> amber; else -> purple }
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(28.dp)
     Surface(
         shape = shape, color = Color.White,
-        border = BorderStroke(if (s.isOpen) 1.5.dp else 1.dp, if (s.isOpen) glow.copy(alpha = 0.55f) else OutlineSoft),
-        modifier = Modifier.fillMaxWidth()
-            .shadow(if (s.isOpen) 14.dp else 2.dp, shape, ambientColor = glow, spotColor = glow)
-            .clip(shape).clickable(onClick = onClick).testTag("store_card")
+        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onClick).testTag("store_card")
     ) {
         Column {
             Box(Modifier.fillMaxWidth().height(176.dp).background(NaturalPrimaryContainer)) {
                 if (s.bannerUrl != null) AsyncImage(
                     model = s.bannerUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                     colorFilter = if (s.isOpen) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-                ) else Icon(Icons.Filled.Storefront, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.align(Alignment.Center).size(56.dp))
-                // soft shade at the bottom so the chips stay readable on any photo
-                Box(Modifier.fillMaxWidth().height(70.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+                ) else com.example.ui.components.Art(com.example.R.drawable.art_veg, 128.dp, Modifier.align(Alignment.Center))
                 Row(Modifier.align(Alignment.TopStart).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (s.isOpen) StoreBadge("● Open", Color(0xFFDCFCE7), Color(0xFF166534)) else StoreBadge("Closed", Color(0xFFFEE2E2), Color(0xFF991B1B))
-                    if (info?.popular == true) StoreBadge("★ Popular", Color(0xFFE11D2E), Color.White)
-                    else if (fresh) StoreBadge("🌿 Fresh", Color(0xFF16A34A), Color.White)
+                    if (s.isOpen) StoreBadge("Open", NaturalPrimary, Color.White) else StoreBadge("Closed", Color(0xFFFEE2E2), Color(0xFF991B1B))
+                    if (info?.popular == true) StoreBadge("Popular", BrandOrange, InkOnOrange)
+                    else if (fresh) StoreBadge("Fresh", PastelMint, DarkGreenText)
                 }
                 Row(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
                     if (hasRating) Row(
@@ -112,24 +103,24 @@ fun StoreCard(s: StoreListItem, info: StoreCardInfo? = null, onClick: () -> Unit
                         Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFF7BC043), modifier = Modifier.size(14.dp))
                         Text(" %.1f".format(info!!.avgRating!!), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = TextPrimary)
                         Text(" (${info.reviewCount})", fontSize = 11.sp, color = TextSecondary)
-                    } else if (isNew) StoreBadge("✨ New", Color(0xFFEDE9FE), Color(0xFF5B21B6))
+                    } else if (isNew) StoreBadge("New", Color(0xFFE3F1E6), Color(0xFF0E4F30))
                 }
                 Row(Modifier.align(Alignment.BottomStart).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (s.isNearest) StoreBadge("📍 Nearest", Color(0xFFFFF3D6), Color(0xFF9A5B00))
-                    else if (s.distanceKm != null && s.distanceKm <= 2.0) StoreBadge("📍 Nearby", Color(0xFFE0ECFF), Color(0xFF1D4ED8))
-                    if (s.distanceKm != null) StoreBadge(kmLabel(s.distanceKm), Color(0xCCFFFFFF), TextPrimary)
+                    if (s.isNearest) StoreBadge("Nearest", Color(0xFFFFF3D6), Color(0xFF9A5B00))
+                    else if (s.distanceKm != null && s.distanceKm <= 2.0) StoreBadge("Nearby", Color(0xFFE1EFF0), Color(0xFF1B6670))
+                    if (s.distanceKm != null) StoreBadge(kmLabel(s.distanceKm), Color.White, TextPrimary)
                 }
             }
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!info?.logoUrl.isNullOrBlank()) {
-                        AsyncImage(model = info!!.logoUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(NaturalPrimaryContainer))
+                        AsyncImage(model = info!!.logoUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(16.dp)).background(NaturalPrimaryContainer))
                         Spacer(Modifier.width(10.dp))
                     }
                     Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (info?.verified == true) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Filled.Verified, contentDescription = "Verified by SND Mart", tint = NaturalPrimary, modifier = Modifier.size(21.dp))
+                        Icon(Icons.Filled.Verified, contentDescription = "Verified by Myzaar", tint = NaturalPrimary, modifier = Modifier.size(21.dp))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -140,11 +131,11 @@ fun StoreCard(s: StoreListItem, info: StoreCardInfo? = null, onClick: () -> Unit
                     }
                 }
                 Surface(
-                    shape = RoundedCornerShape(14.dp), color = if (s.isOpen) green else Color(0xFF9CA3AF),
+                    shape = RoundedCornerShape(50), color = if (s.isOpen) green else Color(0xFF6F7C73),
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                 ) {
                     Row(Modifier.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (s.isOpen) "View Store" else "View Store (closed)", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color.White)
+                        Text(if (s.isOpen) "View shop" else "View shop (closed)", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color.White)
                         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                 }
@@ -156,7 +147,7 @@ fun StoreCard(s: StoreListItem, info: StoreCardInfo? = null, onClick: () -> Unit
 /** The grey pill under the shop list: "Open shops first · nearest first · within 5 km". */
 @Composable
 fun StoresFootnote(text: String) {
-    Surface(shape = RoundedCornerShape(16.dp), color = SurfaceVariantLight, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(22.dp), color = SurfaceVariantLight, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AccessTime, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
@@ -169,13 +160,13 @@ fun StoresFootnote(text: String) {
 @Composable
 fun StoreProductRow(hit: StoreProductHit, onAdd: (() -> Unit)? = null, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(14.dp), color = SurfaceLight, border = BorderStroke(1.dp, OutlineSoft),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("store_product_hit")
+        shape = RoundedCornerShape(22.dp), color = SurfaceLight, border = null,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick).testTag("store_product_hit")
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StorePhoto(hit.imageUrl, 56)
+        Row(Modifier.padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StorePhoto(hit.imageUrl, 88)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(hit.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(hit.name, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, lineHeight = 21.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val unitLine = listOfNotNull(hit.unit, hit.unitPrice?.let { "${rupee(it)}/${hit.unitLabel}" }).joinToString(" · ")
                 if (unitLine.isNotBlank()) Text(unitLine, fontSize = 12.sp, color = TextMuted)
                 Text(hit.storeName + if (hit.distanceKm != null) " · ${kmLabel(hit.distanceKm)}" else "", fontSize = 12.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -194,9 +185,9 @@ fun StoreProductRow(hit: StoreProductHit, onAdd: (() -> Unit)? = null, onClick: 
 @Composable
 fun StoreChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(999.dp), color = if (selected) NaturalPrimary else SurfaceVariantLight,
+        shape = RoundedCornerShape(999.dp), color = if (selected) NaturalPrimary else SurfaceLight,
         modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onClick)
     ) {
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (selected) Color.White else TextSecondary, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (selected) Color.White else TextPrimary, modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp))
     }
 }

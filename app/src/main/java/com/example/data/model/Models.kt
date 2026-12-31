@@ -955,6 +955,6 @@ data class CityThemeRow(
     @Json(name = "ocean_color") val oceanColor: String? = null,
     @Json(name = "offer_banner_grocery_image_url") val offerBannerGroceryImageUrl: String? = null,
     @Json(name = "offer_banner_food_image_url") val offerBannerFoodImageUrl: String? = null,
-    @Json(name = "deals_banner_image_url") val dealsBannerImageUrl: String? = null,
+    @Json(name = "deals_banner_image_url") val groceryBannerImageUrl: String? = null,
     @Json(name = "food_promo_banner_image_url") val foodPromoBannerImageUrl: String? = null
 )

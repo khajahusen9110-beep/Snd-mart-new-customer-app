@@ -100,7 +100,7 @@ fun SndmartMap(
                 .padding(top = 8.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.inverseSurface,
                 shadowElevation = 4.dp
             ) {

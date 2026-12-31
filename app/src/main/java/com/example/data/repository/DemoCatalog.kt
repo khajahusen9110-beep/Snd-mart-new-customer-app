@@ -474,7 +474,7 @@ object DemoCatalog {
             customerId = "guest",
             amount = 150.0,
             type = "credit",
-            reason = "Sndmart Welcome & Referral Bonus",
+            reason = "Myzaar Welcome & Referral Bonus",
             createdAt = "Today, 10:30 AM"
         )
     )

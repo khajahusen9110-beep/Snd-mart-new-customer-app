@@ -61,7 +61,7 @@ fun PromoBannerCarousel(
             pageSpacing = 10.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(26.dp))
         ) { page ->
             val b = banners[page]
             val hasText = b.showText && (!b.title.isNullOrBlank() || !b.subtitle.isNullOrBlank() || (b.isClickable && !b.ctaText.isNullOrBlank()))
@@ -69,7 +69,7 @@ fun PromoBannerCarousel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(26.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .then(if (b.isClickable) Modifier.clickable { onOpen(b) } else Modifier)
             ) {
@@ -94,7 +94,7 @@ fun PromoBannerCarousel(
                     ) {
                         if (!b.title.isNullOrBlank()) {
                             Text(
-                                b.title.uppercase(),
+                                b.title,
                                 color = Color.White,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 20.sp,
@@ -118,7 +118,7 @@ fun PromoBannerCarousel(
                         }
                         if (b.isClickable && !b.ctaText.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            Surface(color = Color(0xFFD32F2F), shape = RoundedCornerShape(6.dp)) {
+                            Surface(color = Color(0xFFD32F2F), shape = RoundedCornerShape(8.dp)) {
                                 Text(
                                     b.ctaText,
                                     color = Color.White,

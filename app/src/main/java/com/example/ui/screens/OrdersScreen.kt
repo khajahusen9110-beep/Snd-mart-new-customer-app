@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -53,6 +54,7 @@ fun OrdersScreen(
 
     var orders by remember { mutableStateOf<List<Order>>(emptyList()) }
     var vendorNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var vendorPhotos by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var isLoading by remember { mutableStateOf(true) }
     var isLoadingMore by remember { mutableStateOf(false) }
     var hasMore by remember { mutableStateOf(true) }
@@ -87,6 +89,7 @@ fun OrdersScreen(
                 if (hotelVendorIds.isNotEmpty()) {
                     val resolved = repository.getVendorNames(hotelVendorIds)
                     vendorNames = vendorNames + resolved
+                    vendorPhotos = vendorPhotos + repository.getVendorPhotos(hotelVendorIds)
                 }
             } else {
                 if (reset) {
@@ -124,8 +127,8 @@ fun OrdersScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("My Orders", fontWeight = FontWeight.Bold) },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle("My orders") },
                 actions = {
                     if (isLoggedIn) {
                         IconButton(onClick = { loadOrders(reset = true) }, modifier = Modifier.testTag("refresh_orders_button")) {
@@ -133,7 +136,6 @@ fun OrdersScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { paddingValues ->
@@ -169,35 +171,12 @@ fun OrdersScreen(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.ReceiptLong,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            "Sign in to view your orders",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "Track active deliveries and view past invoices",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = onRequireLogin,
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.testTag("orders_signin_button")
-                        ) {
-                            Text("Sign In Now")
-                        }
-                    }
+                    com.example.ui.components.BrandEmpty(com.example.R.drawable.art_orders, "Sign in to view your orders", "Track active deliveries and view past invoices")
+                    Button(
+                        onClick = onRequireLogin,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = 52.dp).testTag("orders_signin_button")
+                    ) { Text("Sign in now", fontWeight = FontWeight.Bold) }
                 }
             } else if (isLoading && orders.isEmpty()) {
                 // Rule 7: Skeleton loader instead of a single spinner
@@ -215,26 +194,7 @@ fun OrdersScreen(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.ShoppingBag,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            "No orders yet",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "Your placed orders will appear here with live tracking.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                    }
+                    com.example.ui.components.BrandEmpty(com.example.R.drawable.art_orders, "No orders yet", "Your placed orders will appear here with live tracking.")
                 }
             } else {
                 LazyColumn(
@@ -242,12 +202,31 @@ fun OrdersScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(orders, key = { it.id ?: it.orderNumber }) { order ->
+                    // orders on the way first, each as one big card; then the past ones, two in a row
+                    val (running, past) = orders.partition { isRunningOrder(it.status) }
+                    if (running.isNotEmpty()) item(key = "running_title") { com.example.ui.components.BlockTitle("On now") }
+                    items(running, key = { it.id ?: it.orderNumber }) { order ->
                         OrderCardItem(
                             order = order,
                             hotelName = order.vendorId?.let { vendorNames[it] },
+                            photoUrl = order.vendorId?.let { vendorPhotos[it] },
                             onClick = { order.id?.let { onNavigateToDetail(it) } }
                         )
+                    }
+                    if (past.isNotEmpty()) item(key = "past_title") { com.example.ui.components.BlockTitle("Past orders", Modifier.padding(top = if (running.isEmpty()) 0.dp else 8.dp)) }
+                    items(past.chunked(2), key = { row -> "past_" + (row.first().id ?: row.first().orderNumber) }) { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { order ->
+                                PastOrderCard(
+                                    order = order,
+                                    hotelName = order.vendorId?.let { vendorNames[it] },
+                                    photoUrl = order.vendorId?.let { vendorPhotos[it] },
+                                    onClick = { order.id?.let { onNavigateToDetail(it) } },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
 
                     if (hasMore) {
@@ -267,10 +246,10 @@ fun OrdersScreen(
                                 } else {
                                     OutlinedButton(
                                         onClick = { loadOrders(reset = false) },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(50),
                                         modifier = Modifier.testTag("load_more_orders_button")
                                     ) {
-                                        Text("Load More Orders (20)")
+                                        Text("Load more orders")
                                     }
                                 }
                             }
@@ -290,9 +269,8 @@ fun EnableNotificationsBanner(onOpenSettings: () -> Unit, modifier: Modifier = M
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("enable_notifications_banner"),
-        shape = RoundedCornerShape(12.dp),
-        color = PastelSky,
-        border = BorderStroke(1.dp, NaturalOceanBlue.copy(alpha = 0.3f))
+        shape = RoundedCornerShape(16.dp),
+        color = PastelPeach
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -301,7 +279,7 @@ fun EnableNotificationsBanner(onOpenSettings: () -> Unit, modifier: Modifier = M
             Icon(
                 Icons.Outlined.NotificationsNone,
                 contentDescription = null,
-                tint = NaturalOceanBlue,
+                tint = NaturalPrimary,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -323,138 +301,85 @@ fun EnableNotificationsBanner(onOpenSettings: () -> Unit, modifier: Modifier = M
                 onClick = onOpenSettings,
                 modifier = Modifier.testTag("enable_notifications_button")
             ) {
-                Text("Enable", fontWeight = FontWeight.Bold, color = NaturalOceanBlue)
+                Text("Enable", fontWeight = FontWeight.Bold, color = NaturalPrimary)
             }
         }
     }
 }
 
+/** True while an order still moves: placed, cooking or on the way. */
+internal fun isRunningOrder(status: String): Boolean = status.lowercase() !in setOf("delivered", "cancelled", "rejected")
+
+private fun orderTimeText(order: Order): String? = (order.placedAt ?: order.createdAt)?.takeIf { it.isNotBlank() }?.take(16)?.replace("T", " ")
+
+/** An order that is on now: photo, state in big words, the four steps and the total on one dark green card. */
 @Composable
 fun OrderCardItem(
     order: Order,
     hotelName: String?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    photoUrl: String? = null
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .testTag("order_card_${order.orderNumber}"),
-        shape = AppCardShape,
-        colors = appCardColors(),
-        border = AppCardBorder,
-        elevation = appCardElevation()
+    val isUpiPaymentPending = order.paymentMethod.lowercase() == "upi" &&
+        (order.paymentStatus.lowercase() == "pending" || order.paymentStatus.lowercase() == "failed") &&
+        order.status.lowercase() == "pending"
+    Surface(
+        onClick = onClick, shape = RoundedCornerShape(26.dp), color = NaturalPrimaryDark, contentColor = Color.White,
+        modifier = Modifier.fillMaxWidth().testTag("order_card_${order.orderNumber}")
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
+        Column {
+            Box(Modifier.fillMaxWidth().height(148.dp)) {
+                com.example.ui.components.FillPhoto(
+                    photoUrl, if (hotelName != null) com.example.ui.components.artForFood(hotelName) else com.example.R.drawable.art_veg,
+                    hotelName ?: order.orderNumber, Modifier.matchParentSize(), artSize = 104.dp
+                )
+                Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.15f to Color.Transparent, 1f to NaturalPrimaryDark)))
+                if (isUpiPaymentPending) com.example.ui.components.PhotoChip(
+                    "Payment pending", Modifier.align(Alignment.TopStart).padding(12.dp).testTag("order_item_payment_pending_badge"),
+                    icon = null, container = BrandOrange, content = InkOnOrange
+                )
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp)) {
+                    Text(orderHeadline(order.status), fontSize = 25.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
-                        text = order.orderNumber,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        listOfNotNull(hotelName?.takeIf { it.isNotBlank() }, order.orderNumber).joinToString("  ·  "),
+                        fontSize = 14.sp, lineHeight = 19.sp, color = Color(0xFFD3EBDC), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
-                    if (!hotelName.isNullOrBlank()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Store,
-                                contentDescription = null,
-                                tint = NaturalPrimary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = hotelName,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = NaturalPrimary
-                            )
-                        }
-                    }
-                    val orderTime = order.placedAt ?: order.createdAt
-                    if (!orderTime.isNullOrBlank()) {
-                        Text(
-                            text = orderTime.take(16).replace("T", " "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextMuted
-                        )
-                    }
-                }
-                val isUpiPaymentPending = order.paymentMethod.lowercase() == "upi" &&
-                    (order.paymentStatus.lowercase() == "pending" || order.paymentStatus.lowercase() == "failed") &&
-                    order.status.lowercase() == "pending"
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (isUpiPaymentPending) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFFFE0B2),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF9800).copy(alpha = 0.6f))
-                        ) {
-                            Text(
-                                text = "Payment pending",
-                                color = Color(0xFFE65100),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .testTag("order_item_payment_pending_badge")
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    OrderStatusBadge(order.status)
                 }
             }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Total Amount",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
-                    )
-                    Text(
-                        text = "₹${"%.2f".format(order.totalAmount)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = NaturalPrimary
-                    )
-                    if ((order.walletUsedAmount ?: 0.0) > 0.0) {
-                        Text(
-                            text = "Wallet used −${com.example.util.rupees(order.walletUsedAmount ?: 0.0)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary
-                        )
-                    }
-                    com.example.ui.components.CashbackNote(order)
+            OrderStepBar(orderStepIndex(order.status, emptyList()), Modifier.padding(top = 14.dp))
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("₹${"%.2f".format(order.totalAmount)}", fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
+                    if ((order.walletUsedAmount ?: 0.0) > 0.0) Text("Wallet used −${com.example.util.rupees(order.walletUsedAmount ?: 0.0)}", fontSize = 13.sp, color = Color(0xFFD3EBDC))
+                    orderTimeText(order)?.let { Text(it, fontSize = 13.sp, color = Color(0xFFD3EBDC)) }
                 }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "View Details",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NaturalPrimary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = NaturalPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
+                Row(Modifier.clip(RoundedCornerShape(16.dp)).background(BrandOrange).padding(start = 16.dp, end = 10.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("View details", fontSize = 15.sp, color = InkOnOrange, fontWeight = FontWeight.ExtraBold)
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = InkOnOrange, modifier = Modifier.size(19.dp))
                 }
+            }
+        }
+    }
+}
+
+/** A finished order: the hotel's photo with its state, then name, total and day. */
+@Composable
+fun PastOrderCard(order: Order, hotelName: String?, photoUrl: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(24.dp), color = Color.White, modifier = modifier.testTag("order_card_${order.orderNumber}")) {
+        Column {
+            Box(Modifier.fillMaxWidth().height(112.dp)) {
+                com.example.ui.components.FillPhoto(
+                    photoUrl, if (hotelName != null) com.example.ui.components.artForFood(hotelName) else com.example.R.drawable.art_veg,
+                    hotelName ?: order.orderNumber, Modifier.matchParentSize(), artSize = 80.dp
+                )
+                Box(Modifier.padding(9.dp)) { OrderStatusBadge(order.status) }
+            }
+            Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                Text(hotelName?.takeIf { it.isNotBlank() } ?: order.orderNumber, fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (!hotelName.isNullOrBlank()) Text(order.orderNumber, fontSize = 12.5.sp, lineHeight = 17.sp, color = TextSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                orderTimeText(order)?.let { Text(it, fontSize = 12.5.sp, lineHeight = 17.sp, color = TextMuted, maxLines = 1) }
+                Text("₹${"%.2f".format(order.totalAmount)}", fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                com.example.ui.components.CashbackNote(order)
             }
         }
     }
@@ -467,7 +392,7 @@ fun OrderStatusBadge(status: String) {
         "confirmed" -> Triple(PastelSage, DarkGreenText, "Confirmed")
         "preparing" -> Triple(PastelPeach, TextPrimary, "Preparing")
         "ready" -> Triple(PastelMint, DarkGreenText, "Ready")
-        "out_for_delivery" -> Triple(PastelSky, NaturalPrimary, "Out for Delivery")
+        "out_for_delivery" -> Triple(BrandOrange, InkOnOrange, "On the way")
         "delivered" -> Triple(PastelSage, DarkGreenText, "Delivered")
         "cancelled" -> Triple(PastelCoral, NaturalBadgeRed, "Cancelled")
         "rejected" -> Triple(PastelCoral, NaturalBadgeRed, "Rejected")
@@ -475,7 +400,7 @@ fun OrderStatusBadge(status: String) {
     }
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(50),
         color = bgColor
     ) {
         Text(

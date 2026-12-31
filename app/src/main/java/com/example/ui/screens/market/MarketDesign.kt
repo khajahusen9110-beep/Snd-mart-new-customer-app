@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.Favorite
@@ -49,77 +49,83 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.ui.components.RoundIconButton
+import com.example.ui.theme.MyzaarFont
 import coil.request.ImageRequest
 
 // =====================================================================================================================
 // Sndmart Marketplace design system
 //
-// One calm palette: paddy green (Sindhanur is the rice bowl of Karnataka), a warm paper background and ink text.
-// One type scale, three corner sizes, one hairline. No glow, no glass, no gradients on surfaces.
+// The app's "Hara Bazaar" look: market green, orange highlights, a cream page, white cards with big round corners.
+// One type scale, three corner sizes. No glow, no glass, no gradients on surfaces.
 // Every Marketplace screen uses only what is in this file, so the screens look like one product.
 // =====================================================================================================================
 
 internal object Mk {
-    // Same colours as the rest of the Sndmart app (ui/theme/Color.kt) and the purple logo.
+    // Same colours as the rest of the app (ui/theme/Color.kt).
 
     // text
-    val Ink = Color(0xFF17161C)  // TextPrimary
-    val Ink2 = Color(0xFF4A4853) // TextSecondary
-    val Ink3 = Color(0xFF6B6976) // a little darker than TextMuted so small text stays readable (5:1 on white)
+    val Ink = Color(0xFF17241C)  // TextPrimary
+    val Ink2 = Color(0xFF45554B) // TextSecondary
+    val Ink3 = Color(0xFF66736A) // small text (5:1 on white)
 
     // surfaces
-    val Canvas = Color(0xFFF5F5F8)     // BackgroundLight
+    val Canvas = Color(0xFFF7F3E8)     // BackgroundLight
     val Surface = Color(0xFFFFFFFF)    // SurfaceLight
-    val Sunken = Color(0xFFF1F0F6)     // SurfaceVariantLight
-    val Line = Color(0xFFEBEAF0)       // OutlineSoft
-    val LineStrong = Color(0xFFD9D8E1) // OutlineBorder
+    val Sunken = Color(0xFFF0EADB)     // SurfaceVariantLight
+    val Line = Color(0xFFF0EADB)       // OutlineSoft
+    val LineStrong = Color(0xFFDBD3C1) // OutlineBorder
 
-    // brand: Sndmart purple
-    val Brand = Color(0xFF6236D9)     // NaturalPrimary
-    val BrandDeep = Color(0xFF4520B0) // text and icons on the light purple
-    val BrandSoft = Color(0xFFEFE9FF) // NaturalPrimaryContainer
+    // brand: market green, orange for highlights
+    val Brand = Color(0xFF177A48)     // NaturalPrimary
+    val BrandDeep = Color(0xFF0E4F30) // text and icons on the light green
+    val BrandSoft = Color(0xFFE3F1E6) // NaturalPrimaryContainer
+    val Orange = Color(0xFFF57C20)    // BrandOrange
+    val OrangeSoft = Color(0xFFFFE3CC)
+    val OnOrange = Color(0xFF2A1400)  // InkOnOrange
 
     // meaning
-    val Success = Color(0xFF16793A)   // SuccessGreen, a shade darker for small text
-    val SuccessSoft = Color(0xFFE6F4EA)
-    val Gold = Color(0xFF8F5A00)      // text in the AmberAccent family
-    val GoldSoft = Color(0xFFFFF3DC)
-    val Amber = Color(0xFFE8A020)     // AmberAccent (icons, stars)
-    val Warn = Color(0xFF8A5300)
-    val WarnSoft = Color(0xFFFFF4DB)
+    val Success = Color(0xFF16723F)
+    val SuccessSoft = Color(0xFFDDEFE0)
+    val Gold = Color(0xFF8A5200)
+    val GoldSoft = Color(0xFFFBE9B7)
+    val Amber = Color(0xFFF0931B)     // AmberAccent (icons, stars)
+    val Warn = Color(0xFF8A4B00)
+    val WarnSoft = Color(0xFFFFE9CF)
     val Danger = Color(0xFFB3261E)    // ErrorRed
-    val DangerSoft = Color(0xFFFDECEA)
-    val Info = Color(0xFF00639B)      // NaturalOceanBlue
-    val InfoSoft = Color(0xFFE3F2FC)
-    val Heart = Color(0xFFE11D48)     // OfferRed
-    val Star = Color(0xFFE8A020)
-    val Scrim = Color(0x8C000000)
+    val DangerSoft = Color(0xFFFCE6E1)
+    val Info = Color(0xFF1B6670)
+    val InfoSoft = Color(0xFFE1EFF0)
+    val Heart = Color(0xFFD9480F)     // saved, NEW
+    val Star = Color(0xFFF0931B)
+    val Scrim = Color(0x8C0A1A11)
 }
 
 internal object MkType {
-    val Display = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
-    val H1 = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
-    val H2 = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp)
-    val Title = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    val Body = TextStyle(fontSize = 15.sp, lineHeight = 22.sp)
-    val BodySm = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
-    val Label = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
-    val Caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
-    val Micro = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
-    val Price = TextStyle(fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.2).sp)
-    val PriceLg = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.4).sp)
+    val Display = TextStyle(fontFamily = MyzaarFont, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
+    val H1 = TextStyle(fontFamily = MyzaarFont, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp)
+    val H2 = TextStyle(fontFamily = MyzaarFont, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.1).sp)
+    val Title = TextStyle(fontFamily = MyzaarFont, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
+    val Body = TextStyle(fontFamily = MyzaarFont, fontSize = 15.sp, lineHeight = 22.sp)
+    val BodySm = TextStyle(fontFamily = MyzaarFont, fontSize = 13.sp, lineHeight = 18.sp)
+    val Label = TextStyle(fontFamily = MyzaarFont, fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
+    val Caption = TextStyle(fontFamily = MyzaarFont, fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium)
+    val Micro = TextStyle(fontFamily = MyzaarFont, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
+    val Price = TextStyle(fontFamily = MyzaarFont, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum", letterSpacing = (-0.2).sp)
+    val PriceLg = TextStyle(fontFamily = MyzaarFont, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum", letterSpacing = (-0.4).sp)
 }
 
 internal object MkShape {
-    val Sm = RoundedCornerShape(8.dp)
-    val Md = RoundedCornerShape(12.dp)
-    val Lg = RoundedCornerShape(16.dp)
-    val Sheet = RoundedCornerShape(20.dp)
+    val Sm = RoundedCornerShape(12.dp)
+    val Md = RoundedCornerShape(18.dp)
+    val Lg = RoundedCornerShape(24.dp)
+    val Sheet = RoundedCornerShape(28.dp)
     val Pill = RoundedCornerShape(50)
 }
 
 internal val MkGutter = 16.dp
-internal val MkHairline = BorderStroke(1.dp, Mk.Line)
+/** Cards have no line around them: white on the cream page is enough. */
+internal val MkHairline = BorderStroke(0.dp, Color.Transparent)
 
 /** Material parts (checkbox, radio, switch, progress, text cursor, dialogs) follow the Marketplace colours. */
 @Composable
@@ -191,14 +197,14 @@ internal fun MkPrimaryButton(
     val src = remember { MutableInteractionSource() }
     Button(
         onClick = onClick, enabled = enabled && !loading, interactionSource = src, shape = MkShape.Md,
-        colors = ButtonDefaults.buttonColors(containerColor = Mk.Brand, contentColor = Color.White, disabledContainerColor = Mk.Sunken, disabledContentColor = Mk.Ink3),
+        colors = ButtonDefaults.buttonColors(containerColor = Mk.Orange, contentColor = Mk.OnOrange, disabledContainerColor = Mk.Sunken, disabledContentColor = Mk.Ink3),
         contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = modifier.heightIn(min = 52.dp).pressScale(src),
+        modifier = modifier.heightIn(min = 56.dp).pressScale(src),
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Mk.Ink3, strokeWidth = 2.dp)
         else {
             if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-            Text(text, style = MkType.Label.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = MkType.Label.copy(fontSize = 17.sp, lineHeight = 23.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -272,9 +278,8 @@ internal fun MkDivider(modifier: Modifier = Modifier) = HorizontalDivider(modifi
 /** Sticky bar at the bottom of a screen for the main action. */
 @Composable
 internal fun MkBottomBar(content: @Composable ColumnScope.() -> Unit) {
-    Surface(color = Mk.Surface, shadowElevation = 12.dp) {
+    Surface(color = Mk.Surface, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
         Column(Modifier.fillMaxWidth()) {
-            MkDivider()
             Column(Modifier.navigationBarsPadding().padding(horizontal = MkGutter, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
         }
     }
@@ -286,23 +291,12 @@ internal fun MkTopBar(
     title: String, onBack: (() -> Unit)?, subtitle: String? = null,
     scroll: TopAppBarScrollBehavior? = null, actions: @Composable RowScope.() -> Unit = {},
 ) {
-    TopAppBar(
-        title = {
-            Column {
-                Text(title, style = MkType.H2, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        },
-        navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Mk.Ink) } },
-        actions = actions,
-        scrollBehavior = scroll,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Mk.Canvas, scrolledContainerColor = Mk.Surface),
-    )
+    com.example.ui.components.SheetTopBar(title, onBack, subtitle, actions = actions)
 }
 
 // ------------------------------------------------------------------------------------------------ chips + tags
 
-/** A choice the person can tap. Selected = Sndmart purple, the same as the category chips on the app home. */
+/** A choice the person can tap. Selected = the brand green, the same as the category chips on the app home. */
 @Composable
 internal fun MkPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     val motion = rememberMotionOn()
@@ -311,13 +305,14 @@ internal fun MkPill(text: String, selected: Boolean, onClick: () -> Unit, modifi
     val src = remember { MutableInteractionSource() }
     Row(
         modifier.heightIn(min = 40.dp).pressScale(src, 0.95f).clip(MkShape.Pill).background(bg)
-            .border(1.dp, if (selected) Mk.Brand else Mk.LineStrong, MkShape.Pill)
+            // a thin line keeps an unpicked choice visible on a white card too
+            .then(if (selected) Modifier else Modifier.border(1.dp, Mk.LineStrong, MkShape.Pill))
             .clickable(interactionSource = src, indication = LocalIndication.current, role = Role.Checkbox, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, style = MkType.Label.copy(fontWeight = FontWeight.Medium), color = fg, maxLines = 1)
+        Text(text, style = MkType.Label.copy(fontWeight = FontWeight.SemiBold), color = fg, maxLines = 1)
     }
 }
 
@@ -365,11 +360,11 @@ internal fun Notice(text: String, error: Boolean = true) = MkNotice(text, if (er
 @Composable
 internal fun MkEmptyState(icon: ImageVector, title: String, body: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(64.dp).clip(CircleShape).background(Mk.Sunken), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Mk.Ink2, modifier = Modifier.size(28.dp))
+        Box(Modifier.size(96.dp).clip(CircleShape).background(Color(0xFFD6EBCF)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Mk.BrandDeep, modifier = Modifier.size(42.dp))
         }
         Spacer(Modifier.height(16.dp))
-        Text(title, style = MkType.Title, color = Mk.Ink, textAlign = TextAlign.Center)
+        Text(title, style = MkType.H2, color = Mk.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(body, style = MkType.BodySm, color = Mk.Ink2, textAlign = TextAlign.Center)
         if (action != null) { Spacer(Modifier.height(16.dp)); MkSecondaryButton(action, onAction) }
@@ -386,7 +381,7 @@ internal fun Modifier.skeleton(shape: androidx.compose.ui.graphics.Shape = MkSha
     } else 0.5f
     return this.clip(shape).background(
         Brush.linearGradient(
-            listOf(Mk.Sunken, Color(0xFFF7F6F2), Mk.Sunken),
+            listOf(Mk.Sunken, Color(0xFFFAF7EE), Mk.Sunken),
             start = Offset(x * 1600f - 600f, 0f), end = Offset(x * 1600f, 0f),
         ),
     )
@@ -450,20 +445,20 @@ internal fun MkField(
 
 /** "₹6,500 /month" with the number big and the period small. */
 @Composable
-internal fun PriceText(price: Double, period: String, modifier: Modifier = Modifier, style: TextStyle = MkType.Price, color: Color = Mk.Ink) {
+internal fun PriceText(price: Double, period: String, modifier: Modifier = Modifier, style: TextStyle = MkType.Price, color: Color = Mk.Ink, periodColor: Color = Mk.Ink2) {
     Row(modifier, verticalAlignment = Alignment.Bottom) {
         Text(rupees(price), style = style, color = color, maxLines = 1)
         val p = when (period) { "month" -> " /month"; "day" -> " /day"; else -> null }
-        if (p != null) Text(p, style = MkType.BodySm, color = Mk.Ink2, modifier = Modifier.padding(bottom = 2.dp))
+        if (p != null) Text(p, style = MkType.BodySm, color = periodColor, modifier = Modifier.padding(bottom = 2.dp))
     }
 }
 
 /** Photo from the internet with a calm placeholder (category icon) while it loads or if it is missing. */
 @Composable
-internal fun ListingImage(url: String?, contentDescription: String?, placeholder: ImageVector, modifier: Modifier = Modifier) {
+internal fun ListingImage(url: String?, contentDescription: String?, placeholder: ImageVector, modifier: Modifier = Modifier, iconBias: Float = 0f) {
     val ctx = LocalContext.current
     Box(modifier, contentAlignment = Alignment.Center) {
-        CategoryArt(placeholder, Modifier.matchParentSize(), iconSize = 26.dp)
+        CategoryArt(placeholder, Modifier.matchParentSize(), iconSize = 26.dp, iconBias = iconBias)
         if (url != null) AsyncImage(
             model = remember(url) { ImageRequest.Builder(ctx).data(url).crossfade(true).build() },
             contentDescription = contentDescription, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize(),
@@ -527,7 +522,6 @@ internal fun HeartButton(on: Boolean, onClick: () -> Unit, modifier: Modifier = 
 internal fun categoryIcon(name: String?, kind: String? = null): ImageVector {
     val n = name.orEmpty().lowercase()
     return when {
-        "job" in n || kind == "job" || "staff" in n || "helper" in n || "driver" in n -> Icons.Outlined.WorkOutline
         "tractor" in n || "farm" in n || "harvest" in n -> Icons.Outlined.Agriculture
         "cycle" in n && "motor" !in n -> Icons.Outlined.PedalBike
         "book" in n || "study" in n -> Icons.AutoMirrored.Outlined.MenuBook

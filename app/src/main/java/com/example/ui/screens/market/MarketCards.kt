@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.repository.MarketCategory
 import com.example.data.repository.MarketListing
+import com.example.ui.components.photoShade
 
 // Cards used on the Marketplace home, the detail page ("More like this") and the map.
 
@@ -48,28 +49,27 @@ internal fun ListingCard(
         modifier = modifier.fillMaxWidth().pressScale(src, 0.985f),
     ) {
         Column {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
-                ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName), Modifier.matchParentSize())
-                Row(Modifier.align(Alignment.TopStart).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // the photo carries the words: price, what it is, where and how far
+            Box(Modifier.fillMaxWidth().height(224.dp)) {
+                ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName), Modifier.matchParentSize(), iconBias = -0.35f)
+                Box(Modifier.matchParentSize().photoShade(0.2f))
+                Row(Modifier.align(Alignment.TopStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
                     if (l.hasVideo) MkTag("Video", Tone.Dark, icon = Icons.Rounded.PlayArrow)
+                    // how far from the buyer's phone (to the post's approximate point)
+                    l.distanceKm?.let { DistanceTag(it) }
                 }
-                if (onFav != null) HeartButton(fav, onFav, Modifier.align(Alignment.TopEnd).padding(2.dp), light = true)
-                // how far from the buyer's phone (to the post's approximate point)
-                l.distanceKm?.let { DistanceTag(it, Modifier.align(Alignment.BottomStart).padding(10.dp)) }
-            }
-            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PriceText(l.price, l.period, Modifier.weight(1f))
-                    TrustTempChip(temp)
+                if (onFav != null) HeartButton(fav, onFav, Modifier.align(Alignment.TopEnd).padding(4.dp), light = true)
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 14.dp, bottom = 12.dp)) {
+                    PriceText(l.price, l.period, style = MkType.PriceLg, color = Color.White, periodColor = Color(0xFFE9F3EC))
+                    Text(l.title, style = MkType.Title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(metaLine(l, withDistance = false), style = MkType.BodySm, color = Color(0xFFE9F3EC), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(l.title, style = MkType.Title, color = Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(metaLine(l, withDistance = false), style = MkType.BodySm, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (l.needsConfirmation) Text("Seller has not confirmed lately. Ask before you go.", style = MkType.Caption, color = Mk.Warn)
             }
-            MkDivider(Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-            Row(Modifier.padding(start = 14.dp, end = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (l.needsConfirmation) Text("Seller has not confirmed lately. Ask before you go.", style = MkType.Caption, color = Mk.Warn, modifier = Modifier.padding(start = 16.dp, end = 14.dp, top = 8.dp))
+            Row(Modifier.padding(start = 16.dp, end = if (onCompare != null) 4.dp else 14.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 SellerLine(l.sellerName, l.sellerVerified, l.rating, l.ratingCount, Modifier.weight(1f).padding(vertical = 10.dp))
+                TrustTempChip(temp)
                 if (onCompare != null && compared != null) CompareToggle(compared, onCompare)
             }
         }
@@ -94,23 +94,18 @@ private fun CompareToggle(on: Boolean, onClick: () -> Unit) {
 @Composable
 internal fun CompactListingCard(l: MarketListing, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    Surface(
-        onClick = onClick, interactionSource = src, shape = MkShape.Lg, color = Mk.Surface, border = MkHairline,
-        modifier = modifier.width(232.dp).pressScale(src),
-    ) {
-        Column {
-            Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
-                ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName), Modifier.matchParentSize())
-                Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
-                    if (l.sellerVerified) MkTag("Verified", Tone.Success, icon = Icons.Rounded.CheckCircle)
-                }
-                l.distanceKm?.let { DistanceTag(it, Modifier.align(Alignment.BottomStart).padding(8.dp)) }
+    Surface(onClick = onClick, interactionSource = src, shape = MkShape.Lg, color = Mk.Surface, border = MkHairline, modifier = modifier.width(212.dp).pressScale(src)) {
+        Box(Modifier.fillMaxWidth().height(232.dp)) {
+            ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName), Modifier.matchParentSize(), iconBias = -0.35f)
+            Box(Modifier.matchParentSize().photoShade(0.25f))
+            Column(Modifier.align(Alignment.TopStart).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
+                if (l.sellerVerified) MkTag("Verified", Tone.Success, icon = Icons.Rounded.CheckCircle)
             }
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                PriceText(l.price, l.period, style = MkType.Price.copy(fontSize = MkType.Title.fontSize))
-                Text(l.title, style = MkType.Label, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(metaLine(l, withDistance = false), style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                PriceText(l.price, l.period, color = Color.White, periodColor = Color(0xFFE9F3EC))
+                Text(l.title, style = MkType.Label, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(metaLine(l, withDistance = true), style = MkType.Caption, color = Color(0xFFE9F3EC), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -186,7 +181,7 @@ internal fun QuickAction(icon: ImageVector, label: String, modifier: Modifier = 
 /** Dark bar at the bottom while posts are picked for comparing. */
 @Composable
 internal fun CompareBar(count: Int, onClear: () -> Unit, onCompare: () -> Unit) {
-    Surface(color = Mk.Ink, shape = MkShape.Lg, shadowElevation = 10.dp, modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth()) {
+    Surface(color = Mk.BrandDeep, shape = MkShape.Lg, shadowElevation = 10.dp, modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth()) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("$count selected", style = MkType.Label, color = Color.White)
@@ -195,7 +190,7 @@ internal fun CompareBar(count: Int, onClear: () -> Unit, onCompare: () -> Unit) 
             TextButton(onClick = onClear) { Text("Clear", style = MkType.Label, color = Color.White.copy(alpha = 0.85f)) }
             Button(
                 onClick = onCompare, enabled = count >= 2, shape = MkShape.Md,
-                colors = ButtonDefaults.buttonColors(containerColor = Mk.Brand, contentColor = Color.White, disabledContainerColor = Color.White.copy(alpha = 0.15f), disabledContentColor = Color.White.copy(alpha = 0.5f)),
+                colors = ButtonDefaults.buttonColors(containerColor = Mk.Orange, contentColor = Mk.OnOrange, disabledContainerColor = Color.White.copy(alpha = 0.15f), disabledContentColor = Color.White.copy(alpha = 0.5f)),
             ) {
                 Icon(Icons.Outlined.CompareArrows, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                 Text("Compare ($count)", style = MkType.Label)

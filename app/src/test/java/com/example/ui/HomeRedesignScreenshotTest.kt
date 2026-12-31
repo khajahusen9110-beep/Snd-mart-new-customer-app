@@ -27,7 +27,7 @@ import com.example.ui.components.*
 import com.example.ui.screens.FoodPromoBanner
 import com.example.ui.screens.FreeDeliveryBanner
 import com.example.ui.screens.GroceryProductCard
-import com.example.ui.screens.NaturalFeaturedDealsBanner
+import com.example.ui.screens.GroceryBanner
 import com.example.ui.theme.*
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -67,7 +67,7 @@ class HomeRedesignScreenshotTest {
               walletBalance = 248.0, onWalletClick = {}
             )
             FreeDeliveryBanner(threshold = 99.0)
-            NaturalFeaturedDealsBanner()
+            GroceryBanner()
             GroceryCategoryList(categories = cats, selectedCategoryId = "1", onCategorySelected = {})
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
               Box(Modifier.weight(1f)) { GroceryProductCard(product("a", "Beetroot", 23.0, 25.0, variants = true, featured = true), 0, {}, {}, {}) }

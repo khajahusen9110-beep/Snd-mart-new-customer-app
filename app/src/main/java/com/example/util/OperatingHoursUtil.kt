@@ -61,13 +61,13 @@ fun cityClosure(city: com.example.data.model.City?, now: LocalTime = LocalTime.n
     if (city.emergencyClosed) {
         val why = city.emergencyReason?.trim().orEmpty()
         return CityClosure(
-            "emergency", "Sndmart is closed for now",
+            "emergency", "Myzaar is closed for now",
             if (why.isNotEmpty()) why else "We are temporarily closed. Please check back shortly."
         )
     }
     val open = clock12(city.openTime)
     return CityClosure(
-        "hours", "Sndmart is closed right now",
+        "hours", "Myzaar is closed right now",
         "We are closed outside our timings. We take orders from $open to ${clock12(city.closeTime)}. See you at $open!"
     )
 }

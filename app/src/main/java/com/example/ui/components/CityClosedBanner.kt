@@ -35,7 +35,7 @@ fun CityClosedBanner(city: City?, modifier: Modifier = Modifier) {
     val emergency = closure.kind == "emergency"
     val tint = if (emergency) Color(0xFF8A1111) else Color(0xFF7A4A00)
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = if (emergency) Color(0xFFFFF0F0) else Color(0xFFFFF7E6),
         border = BorderStroke(1.dp, if (emergency) Color(0xFFF6B8B8) else Color(0xFFFDE0A6)),
         modifier = modifier.fillMaxWidth().testTag("city_closed_banner")

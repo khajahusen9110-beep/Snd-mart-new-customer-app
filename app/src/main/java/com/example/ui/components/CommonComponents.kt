@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -36,33 +35,30 @@ import com.example.service.InAppNotification
 import com.example.ui.theme.*
 
 
-private val OffBadgeBg = Color(0xFFE6F6EC)
-private val OffBadgeText = Color(0xFF15803D)
+private val OffBadgeBg = PastelPeach
+private val OffBadgeText = Color(0xFFA63A06)
 
-/** White card surface used app-wide (website: .card): hairline border, 16dp radius, soft shadow. */
+/** White card on the cream page, used app-wide: big round corners, no border. */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(16.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(22.dp),
     containerColor: Color = Color.White,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val border = androidx.compose.foundation.BorderStroke(1.dp, OutlineSoft)
     if (onClick != null) {
         Surface(
-            onClick = onClick, modifier = modifier, shape = shape, color = containerColor,
-            border = border, shadowElevation = 1.5.dp
+            onClick = onClick, modifier = modifier, shape = shape, color = containerColor
         ) { Column(content = content) }
     } else {
         Surface(
-            modifier = modifier, shape = shape, color = containerColor,
-            border = border, shadowElevation = 1.5.dp
+            modifier = modifier, shape = shape, color = containerColor
         ) { Column(content = content) }
     }
 }
 
-/** Count badge: white ring around the red pill, pops in when it appears or changes. */
+/** Count badge: white ring around the orange pill, pops in when it appears or changes. */
 @Composable
 fun AppBadgeCount(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
@@ -72,8 +68,8 @@ fun AppBadgeCount(count: Int, modifier: Modifier = Modifier) {
         scale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f))
     }
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = NaturalBadgeRed,
+        shape = RoundedCornerShape(14.dp),
+        color = BrandOrange,
         border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White),
         modifier = modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }
     ) {
@@ -83,7 +79,7 @@ fun AppBadgeCount(count: Int, modifier: Modifier = Modifier) {
         ) {
             Text(
                 text = if (count > 99) "99+" else "$count",
-                color = Color.White,
+                color = InkOnOrange,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
@@ -92,15 +88,13 @@ fun AppBadgeCount(count: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** Round header action button: white with a hairline border (website: .icon-circle-btn). */
+/** Round header action button: white on the cream page. */
 @Composable
 private fun HeaderCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String) {
     Surface(
         shape = CircleShape,
         color = Color.White,
-        border = androidx.compose.foundation.BorderStroke(1.dp, OutlineSoft),
-        shadowElevation = 1.dp,
-        modifier = Modifier.size(38.dp)
+        modifier = Modifier.size(42.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = description, tint = TextPrimary, modifier = Modifier.size(20.dp))
@@ -143,7 +137,7 @@ fun SndmartTopBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable { onCityClick() }
                     .padding(horizontal = 4.dp, vertical = 4.dp)
                     .testTag("city_selector_topbar")
@@ -152,7 +146,7 @@ fun SndmartTopBar(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f, fill = false)) {
                     Text(
-                        text = "DELIVER TO",
+                        text = "Deliver to",
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         softWrap = false,
@@ -184,11 +178,11 @@ fun SndmartTopBar(
         actions = {
             if (walletBalance != null && walletBalance > 0.0 && onWalletClick != null) {
                 Surface(
-                    shape = RoundedCornerShape(17.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = PastelSage,
                     modifier = Modifier
                         .padding(end = 2.dp)
-                        .clip(RoundedCornerShape(17.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .clickable { onWalletClick() }
                         .testTag("topbar_wallet_chip")
                 ) {
@@ -198,7 +192,7 @@ fun SndmartTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AccountBalanceWallet,
-                            contentDescription = "Sndmart Wallet",
+                            contentDescription = "Myzaar Wallet",
                             tint = DarkGreenText,
                             modifier = Modifier.size(15.dp)
                         )
@@ -256,16 +250,15 @@ fun SndmartTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.White
+            containerColor = BackgroundLight
         )
     )
-    HorizontalDivider(color = OutlineSoft, thickness = 1.dp)
     }
 }
 
 /**
- * ADD / quantity stepper (website: .stepper-add -> .stepper). Outlined white "ADD +" that turns into
- * a filled primary stepper; the quantity pops on change. Plays the add/remove sound + vibration
+ * Add button and quantity stepper: a soft green pill with a round green +. Once something is added it shows − and +
+ * with the number between them; the number pops on change. Plays the add/remove sound + vibration
  * itself, so the global tap tick is switched off for it (noTapFeedback).
  */
 @Composable
@@ -288,77 +281,72 @@ fun QuantityStepper(
         Surface(
             onClick = inc,
             modifier = modifier
-                .height(34.dp)
+                .height(36.dp)
                 .noTapFeedback()
                 .testTag("${testTagPrefix}_add"),
-            shape = RoundedCornerShape(10.dp),
-            color = Color.White,
-            contentColor = NaturalPrimary,
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, NaturalPrimary.copy(alpha = 0.4f)),
-            shadowElevation = 1.dp
+            shape = RoundedCornerShape(50),
+            color = NaturalPrimaryContainer,
+            contentColor = NaturalPrimaryDark
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(horizontal = 14.dp)
+                modifier = Modifier.padding(start = 14.dp, end = 4.dp)
             ) {
-                Text("ADD", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 0.4.sp)
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(Icons.Default.Add, contentDescription = "Add", modifier = Modifier.size(15.dp))
+                Text("Add", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, softWrap = false)
+                Spacer(modifier = Modifier.width(8.dp))
+                StepCircle(Icons.Default.Add, "Add", filled = true)
             }
         }
     } else {
         val popped = remember { androidx.compose.animation.core.Animatable(1f) }
         LaunchedEffect(quantity) {
-            popped.snapTo(1.5f)
+            popped.snapTo(1.4f)
             popped.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f))
         }
         Surface(
             modifier = modifier
-                .height(34.dp)
+                .height(36.dp)
                 .noTapFeedback(),
-            shape = RoundedCornerShape(10.dp),
-            color = NaturalPrimary,
-            contentColor = Color.White,
-            shadowElevation = 3.dp
+            shape = RoundedCornerShape(50),
+            color = NaturalPrimaryContainer,
+            contentColor = TextPrimary
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier.padding(horizontal = 1.dp)
             ) {
-                IconButton(
-                    onClick = dec,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .testTag("${testTagPrefix}_minus")
-                ) {
-                    Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = Color.White, modifier = Modifier.size(16.dp))
+                Box(Modifier.size(34.dp).clip(CircleShape).clickable(onClick = dec).testTag("${testTagPrefix}_minus"), contentAlignment = Alignment.Center) {
+                    StepCircle(Icons.Default.Remove, "Decrease", filled = false)
                 }
                 Text(
                     text = "$quantity",
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     modifier = Modifier
-                        .padding(horizontal = 8.dp)
+                        .padding(horizontal = 5.dp)
                         .graphicsLayer { scaleX = popped.value; scaleY = popped.value }
                         .testTag("${testTagPrefix}_count")
                 )
-                IconButton(
-                    onClick = inc,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .testTag("${testTagPrefix}_plus")
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Increase", tint = Color.White, modifier = Modifier.size(16.dp))
+                Box(Modifier.size(34.dp).clip(CircleShape).clickable(onClick = inc).testTag("${testTagPrefix}_plus"), contentAlignment = Alignment.Center) {
+                    StepCircle(Icons.Default.Add, "Increase", filled = true)
                 }
             }
         }
     }
 }
 
+/** The round − and + inside the soft green pill: + is filled green, − is white. */
+@Composable
+private fun StepCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, filled: Boolean) {
+    Box(Modifier.size(28.dp).clip(CircleShape).background(if (filled) NaturalPrimary else Color.White), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = description, tint = if (filled) Color.White else NaturalPrimary, modifier = Modifier.size(17.dp))
+    }
+}
+
 /**
- * ADD button for products with sizes/variants: outlined "ADD ⌄", or "N in cart" (tinted) once
+ * ADD button for products with sizes/variants: soft green "Add ⌄", or a filled "N in cart" once
  * something is in the cart. Opens the size picker; the picker itself handles add/remove feedback.
  */
 @Composable
@@ -370,26 +358,22 @@ fun VariantAddButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(34.dp).testTag(testTag),
-        shape = RoundedCornerShape(10.dp),
-        color = if (quantityInCart > 0) NaturalPrimaryContainer else Color.White,
-        contentColor = NaturalPrimary,
-        border = androidx.compose.foundation.BorderStroke(
-            1.5.dp, if (quantityInCart > 0) NaturalPrimary else NaturalPrimary.copy(alpha = 0.4f)
-        ),
-        shadowElevation = 1.dp
+        modifier = modifier.height(36.dp).testTag(testTag),
+        shape = RoundedCornerShape(50),
+        color = if (quantityInCart > 0) NaturalPrimary else NaturalPrimaryContainer,
+        contentColor = if (quantityInCart > 0) Color.White else NaturalPrimaryDark
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp)
         ) {
             Text(
-                if (quantityInCart > 0) "$quantityInCart in cart" else "ADD",
-                fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 0.3.sp
+                if (quantityInCart > 0) "$quantityInCart in cart" else "Add",
+                fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, softWrap = false
             )
             Spacer(modifier = Modifier.width(3.dp))
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -430,7 +414,7 @@ fun PriceDisplay(
                 color = OffBadgeText,
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(OffBadgeBg)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
@@ -468,7 +452,7 @@ fun PriceDisplay(
             if (discountPercent > 0) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = OffBadgeBg
                 ) {
                     Text(
@@ -499,33 +483,25 @@ fun ProductImage(
     modifier: Modifier = Modifier,
     colorFilter: ColorFilter? = null
 ) {
-    if (!url.isNullOrBlank()) {
-        val fallbackPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Outlined.Fastfood)
-        AsyncImage(
+    // the drawing sits underneath, so a dish without a photo, or with one that does not load, still has a picture
+    var loaded by remember(url) { mutableStateOf(false) }
+    Box(modifier = modifier.background(pastelFor(contentDescription)), contentAlignment = Alignment.Center) {
+        if (!loaded) androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(artForFood(contentDescription)), contentDescription = if (url.isNullOrBlank()) contentDescription else null,
+            colorFilter = colorFilter, modifier = Modifier.fillMaxSize(0.78f)
+        )
+        if (!url.isNullOrBlank()) AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(url)
                 .crossfade(300)
                 .scale(Scale.FILL)
                 .build(),
             contentDescription = contentDescription,
-            modifier = modifier,
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             colorFilter = colorFilter,
-            placeholder = fallbackPainter,
-            error = fallbackPainter
+            onSuccess = { loaded = true }
         )
-    } else {
-        Box(
-            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Fastfood,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(36.dp)
-            )
-        }
     }
 }
 
@@ -555,7 +531,7 @@ fun InAppNotificationBanner(
                         onDismiss()
                     }
                     .testTag("in_app_notification_banner"),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = EmeraldGreenDark,
                     contentColor = Color.White
@@ -612,28 +588,23 @@ fun ErrorCard(
             .fillMaxWidth()
             .padding(16.dp)
             .testTag("error_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = PastelCoral.copy(alpha = 0.6f),
+            containerColor = SurfaceLight,
             contentColor = TextPrimary
-        ),
-        border = CardDefaults.outlinedCardBorder()
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
-                contentDescription = "Error",
-                tint = NaturalBadgeRed,
-                modifier = Modifier.size(32.dp)
-            )
+            Art(com.example.R.drawable.art_offline, 64.dp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Live Supabase Error",
-                fontWeight = FontWeight.Bold,
-                color = NaturalBadgeRed
+                text = "Something went wrong",
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 17.sp,
+                color = TextPrimary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -649,18 +620,18 @@ fun ErrorCard(
             ) {
                 Button(
                     onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                    shape = RoundedCornerShape(26.dp),
                     modifier = Modifier.testTag("error_retry_button")
                 ) {
-                    Text("Retry Live Query")
+                    Text("Try again", fontWeight = FontWeight.Bold)
                 }
                 if (onConfigureKey != null) {
                     OutlinedButton(
                         onClick = onConfigureKey,
-                        shape = RoundedCornerShape(20.dp)
+                        shape = RoundedCornerShape(26.dp)
                     ) {
-                        Text("⚙️ Supabase Key")
+                        Text("Supabase Key")
                     }
                 }
             }
@@ -698,7 +669,7 @@ fun BillRow(
 }
 
 /**
- * Pinned floating cart bar displayed near the bottom of browsing screens
+ * Dark green floating cart bar displayed near the bottom of browsing screens
  * (Home screen grocery grid, hotel menu) when items exist in the active cart.
  * Shows item count and total price on the left, and a direct "Checkout →" action on the right.
  */
@@ -734,161 +705,48 @@ fun FloatingCartButton(
         modifier
             .fillMaxWidth()
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, pageBg.copy(alpha = 0.94f))))
-            .padding(top = 18.dp)
+            .padding(top = 18.dp, bottom = 8.dp, start = 14.dp, end = 14.dp)
     ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = if (goal != null) Color.White else Color.Transparent,
-        shadowElevation = if (goal != null) 16.dp else 0.dp,
-        border = if (goal != null) androidx.compose.foundation.BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.25f)) else null,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Column {
-            if (goal != null) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (left <= 0.0) Color(0xFFECFDF3) else Color(0xFFFFF8E6))
-                        .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 11.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (left <= 0.0) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(22.dp),
+            color = NaturalPrimaryDark,
+            contentColor = Color.White,
+            shadowElevation = 10.dp,
+            modifier = Modifier.fillMaxWidth().testTag(testTag)
+        ) {
+            Column {
+                if (goal != null) {
+                    Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "🎉 FREE delivery amount reached",
-                            color = Color(0xFF15803D),
-                            fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.labelLarge
+                            if (left <= 0.0) "Free delivery amount reached" else "Add ₹${"%.0f".format(left)} more for free delivery",
+                            color = Color(0xFFD9EFE1), fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp
                         )
-                    } else {
-                        Text(
-                            androidx.compose.ui.text.buildAnnotatedString {
-                                append("Add ")
-                                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.ExtraBold, color = TextPrimary))
-                                append("₹${"%.0f".format(left)}")
-                                pop()
-                                append(" more for FREE delivery")
-                            },
-                            color = Color(0xFF7A4A00),
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(Color.Black.copy(alpha = 0.10f))
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(pct)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(
-                                    if (left <= 0.0) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF22C55E), Color(0xFF22C55E)))
-                                    else androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFFF59E0B), Color(0xFF22C55E)))
-                                )
-                        )
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.22f))) {
+                            Box(Modifier.fillMaxWidth(pct).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(BrandOrange))
+                        }
                     }
                 }
-            }
-            // With the strip above, the button is the bottom half of one card: flush, square, no shadow of its own.
-            Surface(
-                onClick = onClick,
-                shape = if (goal != null) RoundedCornerShape(0.dp) else RoundedCornerShape(16.dp),
-                color = Color.Transparent,
-                contentColor = Color.White,
-                shadowElevation = if (goal != null) 0.dp else 10.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (goal != null) 52.dp else 56.dp)
-                    .testTag(testTag)
-            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(androidx.compose.ui.graphics.lerp(NaturalPrimary, Color.White, 0.12f), NaturalPrimary)
-                            )
-                        )
-                        .padding(horizontal = 22.dp),
+                    modifier = Modifier.fillMaxWidth().height(62.dp).padding(start = 20.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "$itemCount item${if (itemCount > 1) "s" else ""} • ₹${"%.0f".format(totalPrice)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
-                        modifier = Modifier.graphicsLayer { scaleX = bump.value; scaleY = bump.value }
+                        text = "$itemCount item${if (itemCount > 1) "s" else ""} · ₹${"%.0f".format(totalPrice)}",
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).graphicsLayer { scaleX = bump.value; scaleY = bump.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Checkout",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Proceed to Checkout",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    Row(
+                        Modifier.height(46.dp).clip(RoundedCornerShape(17.dp)).background(BrandOrange).padding(start = 18.dp, end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Checkout", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = InkOnOrange, maxLines = 1, softWrap = false)
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Proceed to Checkout", tint = InkOnOrange, modifier = Modifier.size(18.dp))
                     }
                 }
             }
         }
     }
-    }
-}
-
-
-
-/**
- * Bottom-nav active tab marker, like the website's .bottom-link.active::before: a 3dp primary bar
- * hugging the top edge, rounded at the bottom, that grows out from the centre when selected.
- */
-@Composable
-fun Modifier.navTopIndicator(selected: Boolean): Modifier {
-    val width by androidx.compose.animation.core.animateDpAsState(
-        targetValue = if (selected) 28.dp else 0.dp,
-        animationSpec = androidx.compose.animation.core.tween(250),
-        label = "navIndicatorWidth"
-    )
-    return this.drawBehind {
-        val w = width.toPx()
-        if (w > 0f) {
-            val r = 3.dp.toPx()
-            val left = (size.width - w) / 2f
-            val path = androidx.compose.ui.graphics.Path().apply {
-                addRoundRect(
-                    androidx.compose.ui.geometry.RoundRect(
-                        left = left, top = 0f, right = left + w, bottom = 3.dp.toPx(),
-                        topLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
-                        topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
-                        bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(r),
-                        bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(r)
-                    )
-                )
-            }
-            drawPath(path, NaturalPrimary)
-        }
-    }
-}
-
-/** Selected bottom-nav icon scales up a little with a spring (website: translateY(-1px) scale(1.06)). */
-@Composable
-fun Modifier.navIconScale(selected: Boolean): Modifier {
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (selected) 1.12f else 1f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 400f),
-        label = "navIconScale"
-    )
-    return this.graphicsLayer { scaleX = scale; scaleY = scale }
 }
