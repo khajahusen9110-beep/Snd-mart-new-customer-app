@@ -114,6 +114,8 @@ fun WalletScreen(
 
     LaunchedEffect(userId) { load() }
 
+    // read once for the whole page, so the balance on the band and the list under it always change together
+    val shownWallet = wallet
     Scaffold(
         topBar = {
             com.example.ui.components.SheetTopBar(
@@ -127,7 +129,7 @@ fun WalletScreen(
                     }
                 },
                 // the balance is the first thing on the page: large, on the green band
-                below = { wallet?.let { w -> WalletBalanceBand(w) } }
+                below = { shownWallet?.let { w -> WalletBalanceBand(w) } }
             )
         }
     ) { paddingValues ->
@@ -137,7 +139,7 @@ fun WalletScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            val w = wallet
+            val w = shownWallet
             if (isLoading && w == null) {
                 OrderListSkeleton(count = 3)
             } else if (w == null) {
