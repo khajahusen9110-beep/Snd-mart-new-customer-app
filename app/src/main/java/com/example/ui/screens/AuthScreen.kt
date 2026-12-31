@@ -375,7 +375,7 @@ fun AuthScreen(
                 title = {
                     Text(
                         text = when (authStep) {
-                            AuthStep.PHONE_INPUT -> "Welcome to Sndmart"
+                            AuthStep.PHONE_INPUT -> "Welcome to Myzaar"
                             AuthStep.OTP_VERIFY -> "Verify Mobile"
                             AuthStep.ENTER_NAME -> "Your Profile"
                         },
@@ -591,7 +591,7 @@ fun AuthScreen(
                     // Terms disclaimer, with the two documents one tap away (they open on sndmart.in)
                     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                     Text(
-                        text = "By continuing, you agree to Sndmart's Terms of Service and Privacy Policy.",
+                        text = "By continuing, you agree to our Terms of Service and Privacy Policy.",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary,
                         textAlign = TextAlign.Center,

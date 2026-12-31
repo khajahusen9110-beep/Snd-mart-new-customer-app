@@ -144,13 +144,13 @@ private fun statusNoteFor(l: MarketListing): String? {
     val reason = l.reviewReason?.trim()?.trimEnd('.')?.takeIf { it.isNotEmpty() }
     return when (l.status) {
         "live" -> if (l.needsConfirmation) "Is it still available? Tap 'Still available', or it will be hidden soon." else null
-        "pending_review" -> if (reason == "edited_by_seller") "Hidden for a short time while Sndmart checks your change." else "Sndmart is checking this post. It shows to buyers after that."
+        "pending_review" -> if (reason == "edited_by_seller") "Hidden for a short time while Myzaar checks your change." else "Myzaar is checking this post. It shows to buyers after that."
         "hidden" -> when (reason) {
             "no_confirmation" -> "Hidden because you did not confirm it. Tap 'Still available' to show it again."
-            "auto_hidden_reports" -> "Hidden while Sndmart checks reports from buyers. We will tell you."
+            "auto_hidden_reports" -> "Hidden while Myzaar checks reports from buyers. We will tell you."
             "seller_blocked" -> "Hidden because your seller account is blocked."
-            null -> "Hidden by Sndmart. Contact support if you have a question."
-            else -> "Hidden by Sndmart: $reason. Contact support if you have a question."
+            null -> "Hidden by Myzaar. Contact support if you have a question."
+            else -> "Hidden by Myzaar: $reason. Contact support if you have a question."
         }
         "rejected" -> (if (reason != null) "Not approved: $reason. " else "Not approved. ") + "Fix it and post again."
         "expired" -> "This post expired. Post it again to get offers."
@@ -160,7 +160,7 @@ private fun statusNoteFor(l: MarketListing): String? {
 
 private fun statusTagFor(s: String): Pair<String, Tone> = when (s) {
     "draft" -> "Not posted yet" to Tone.Neutral
-    "pending_review" -> "Being checked by Sndmart" to Tone.Warn
+    "pending_review" -> "Being checked by Myzaar" to Tone.Warn
     "live" -> "Live" to Tone.Success
     "sold" -> "Sold" to Tone.Neutral
     "expired" -> "Expired" to Tone.Neutral
@@ -214,7 +214,7 @@ fun MarketSellScreen(
     }
 
     Scaffold(
-        topBar = { MkTopBar(postButtonText(section).let { if (section == null) "Sell on Sndmart" else it }, onBack) },
+        topBar = { MkTopBar(postButtonText(section).let { if (section == null) "Sell on Myzaar" else it }, onBack) },
         bottomBar = { if (onTab != null) MarketBottomBar(MarketTab.Sell, onTab) },
         containerColor = Mk.Canvas,
     ) { pad ->
@@ -224,7 +224,7 @@ fun MarketSellScreen(
                 !loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Mk.Brand)
                 s == null || s.status == "rejected" -> BecomeSeller(userId.orEmpty(), city?.id.orEmpty(), phone, s?.rejectionReason, settings?.sellerVideoRequired ?: true, settings?.reviewHours) { reload++ }
                 s.status == "pending" -> SellerPending(settings?.reviewHours) { reload++ }
-                s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Sndmart support if you think this is a mistake.", Modifier.align(Alignment.Center))
+                s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Myzaar support if you think this is a mistake.", Modifier.align(Alignment.Center))
                 else -> LazyColumn(contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item("post") {
                         MkPrimaryButton(if (section == null) "Post a new listing" else postButtonText(section), onPost, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
@@ -291,14 +291,14 @@ private fun SellerPending(reviewHours: Int? = null, onCheck: () -> Unit) {
         Text("We are checking you", style = MkType.H1, color = Mk.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Your details were sent. The Sndmart team checks them, " + (reviewHours?.let { "usually within ${reviewTimeText(it)}. " } ?: "usually the same day. ") + "We will send you a notification when you can post.",
+            "Your details were sent. The Myzaar team checks them, " + (reviewHours?.let { "usually within ${reviewTimeText(it)}. " } ?: "usually the same day. ") + "We will send you a notification when you can post.",
             style = MkType.Body, color = Mk.Ink2, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
         MkCard {
             listOf(
                 Triple("Details sent", true, false),
-                Triple("Sndmart team checks it", false, true),
+                Triple("Myzaar team checks it", false, true),
                 Triple("You can start posting", false, false),
             ).forEachIndexed { i, (t, done, now) ->
                 Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -361,7 +361,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
                 else "Tell us your name and phone. That is all you need to start. A short selfie video is optional, and it gets you the Verified tag faster.",
                 style = MkType.Body, color = Mk.Ink2,
             )
-            reviewHours?.let { Text("Sndmart usually checks new sellers within ${reviewTimeText(it)}.", style = MkType.Caption, color = Mk.Ink3) }
+            reviewHours?.let { Text("Myzaar usually checks new sellers within ${reviewTimeText(it)}.", style = MkType.Caption, color = Mk.Ink3) }
         }
         rejection?.let { MkNotice("Last time it was not approved: $it. You can try again.", Tone.Danger) }
 
@@ -394,7 +394,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lock, null, tint = Mk.Ink3, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Your video and ID are private. Only the Sndmart team sees them.", style = MkType.Caption, color = Mk.Ink3)
+            Text("Your video and ID are private. Only the Myzaar team sees them.", style = MkType.Caption, color = Mk.Ink3)
         }
         error?.let { MkNotice(it, Tone.Danger) }
         if (missing.isNotEmpty()) Text("Add ${joinAnd(missing)} to continue.", style = MkType.Caption, color = Mk.Ink3)
@@ -575,7 +575,7 @@ fun MarketPostScreen(
         scope.launch {
             suspend fun fail(m: String?) { error = m ?: "Something went wrong"; busy = false }
             tick("Checking your location...")
-            val fix = currentFix(context) ?: return@launch fail("Turn on location and allow it for Sndmart, then try again.")
+            val fix = currentFix(context) ?: return@launch fail("Turn on location and allow it for Myzaar, then try again.")
             val attrs = values.filterValues { it.isNotBlank() }.toMap()
             val id = MarketRepository.createDraft(
                 catId!!, title.trim(), desc.trim(), price.toDouble(), if (isSale) "once" else period, if (isSale) null else deposit.toDoubleOrNull(), condition,
@@ -870,7 +870,7 @@ fun MarketPostScreen(
                         MediaTile(
                             Icons.Outlined.PhotoCamera,
                             (if (isRent) "Selfie at the place" else if (isJob) "Selfie at the work place" else "Selfie with the item") + if (needSelfie) "" else " (optional)",
-                            "Only Sndmart sees it. It shows you are really there.",
+                            "Only Myzaar sees it. It shows you are really there.",
                             done = selfie != null, doneText = "Selfie taken", action = if (selfie != null) "Retake" else "Take",
                             onClick = { val (f, u) = newCacheFile(context, "jpg"); pendingSelfie = f to u; selfieLauncher.launch(u) }, thumb = selfie,
                         )
@@ -911,7 +911,7 @@ fun MarketPostScreen(
                             MkDivider(Modifier.padding(horizontal = 12.dp))
                             ReviewRow("Location", !pinTooFar && pinAt != null, if (pinAt == null) "Waiting for your phone location" else if (pinTooFar) "Move the pin closer" else "Pin set on the map") { step = 1 }
                         }
-                        MkNotice("Sndmart may check your post before buyers see it. You will get a notification.", Tone.Info)
+                        MkNotice("Myzaar may check your post before buyers see it. You will get a notification.", Tone.Info)
                         error?.let { MkNotice(it, Tone.Danger) }
                     }
                 }
@@ -956,7 +956,7 @@ private fun PostedView(status: String, modifier: Modifier, onDone: () -> Unit) {
         Text(if (live) "Your listing is live!" else "Sent for checking", style = MkType.H1, color = Mk.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            if (live) "Buyers near you can see it now. Offers will show in My offers." else "The Sndmart team will check it soon. We will show it to buyers once it is approved.",
+            if (live) "Buyers near you can see it now. Offers will show in My offers." else "The Myzaar team will check it soon. We will show it to buyers once it is approved.",
             style = MkType.Body, color = Mk.Ink2, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(28.dp))

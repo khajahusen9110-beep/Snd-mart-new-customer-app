@@ -135,7 +135,7 @@ fun LocationRequirementDialog(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Sndmart needs your device location to automatically detect your delivery city and show available local fresh groceries and food.",
+                            text = "Myzaar needs your device location to automatically detect your delivery city and show available local fresh groceries and food.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                             textAlign = TextAlign.Center
@@ -182,7 +182,7 @@ fun LocationRequirementDialog(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Sndmart hasn't launched in your current location yet. We're expanding fast — stay tuned!",
+                            text = "Myzaar hasn't launched in your current location yet. We're expanding fast — stay tuned!",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                             textAlign = TextAlign.Center

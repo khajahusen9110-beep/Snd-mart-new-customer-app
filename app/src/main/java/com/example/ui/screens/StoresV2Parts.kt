@@ -167,7 +167,7 @@ fun ShopCardV2(
                         Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         if (info?.verified == true) {
                             Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Filled.Verified, contentDescription = "Verified by SND Mart", tint = StoreAccent, modifier = Modifier.size(17.dp).testTag("store_verified"))
+                            Icon(Icons.Filled.Verified, contentDescription = "Verified by Myzaar", tint = StoreAccent, modifier = Modifier.size(17.dp).testTag("store_verified"))
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

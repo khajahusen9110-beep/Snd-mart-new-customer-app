@@ -1120,7 +1120,7 @@ fun OrderDetailScreen(
                                 Text("Need Help with this Order?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    "Chat with the Sndmart assistant on WhatsApp. It will show this order and help you.",
+                                    "Chat with the Myzaar assistant on WhatsApp. It will show this order and help you.",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))

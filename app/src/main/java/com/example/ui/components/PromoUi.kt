@@ -141,7 +141,7 @@ fun OfferBanner(kind: PromoKind, modifier: Modifier = Modifier) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isGrocery) "SND MART · GROCERIES FEST" else "SND MART · FOOD FEST",
+                    text = if (isGrocery) "MYZAAR · GROCERIES FEST" else "MYZAAR · FOOD FEST",
                     color = Color.White.copy(alpha = 0.9f),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.ExtraBold,

@@ -129,7 +129,7 @@ fun StoreCard(s: StoreListItem, info: StoreCardInfo? = null, onClick: () -> Unit
                     Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (info?.verified == true) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Filled.Verified, contentDescription = "Verified by SND Mart", tint = NaturalPrimary, modifier = Modifier.size(21.dp))
+                        Icon(Icons.Filled.Verified, contentDescription = "Verified by Myzaar", tint = NaturalPrimary, modifier = Modifier.size(21.dp))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

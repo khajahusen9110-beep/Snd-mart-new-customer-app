@@ -58,9 +58,9 @@ fun AgentCodeScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Outlined.Work, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(32.dp))
-                    Text("Were you referred by a Sndmart Agent?", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, textAlign = TextAlign.Center)
+                    Text("Were you referred by a Myzaar Agent?", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, textAlign = TextAlign.Center)
                     Text(
-                        "If a Sndmart Agent gave you a code (not a friend's referral code), enter it here. This is a one-time, permanent link.",
+                        "If a Myzaar Agent gave you a code (not a friend's referral code), enter it here. This is a one-time, permanent link.",
                         color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center
                     )
                 }

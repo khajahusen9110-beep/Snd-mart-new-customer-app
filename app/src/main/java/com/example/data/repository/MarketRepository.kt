@@ -184,7 +184,7 @@ object MarketRepository {
         "PHOTO_REQUIRED" to "Add at least one photo of the item.",
         "SELFIE_REQUIRED" to "Take a selfie with the item.",
         "LISTING_LIMIT" to "You have reached the limit of live listings.",
-        "BANNED_ITEM" to "This item is not allowed on Sndmart.",
+        "BANNED_ITEM" to "This item is not allowed on Myzaar.",
         "PRICE_TOO_LOW" to "Price is below the minimum for this category.",
         "ALREADY_PUBLISHED" to "This listing is already posted.",
         "SELFIE_VIDEO_REQUIRED" to "Record your selfie video first.",
@@ -211,7 +211,7 @@ object MarketRepository {
         "BAD_STARS" to "Pick 1 to 5 stars.",
         "BAD_PATH" to "Upload did not finish. Please record it again.",
         "CITY_NOT_FOUND" to "Pick your city first.",
-        "ORDER_MISMATCH" to "Payment did not match. If money was taken, contact Sndmart support.",
+        "ORDER_MISMATCH" to "Payment did not match. If money was taken, contact Myzaar support.",
         "NOT_A_JOB" to "This post is not a job.",
         "USE_APPLY" to "This is a job. Tap Apply instead of making an offer.",
         "ALREADY_APPLIED" to "You already applied for this job.",
@@ -375,7 +375,7 @@ object MarketRepository {
             kindOnServer = false
             res = rpc("mp_nearby_listings", *args)
         }
-        if (res.isFailure && args.size > base.size && res.exceptionOrNull()?.message?.contains("internet") != true) return Result.failure(Exception("Filters will work after the next Sndmart update. Clear them to see all posts."))
+        if (res.isFailure && args.size > base.size && res.exceptionOrNull()?.message?.contains("internet") != true) return Result.failure(Exception("Filters will work after the next Myzaar update. Clear them to see all posts."))
         return res.map { raw ->
             val a = JSONArray(raw)
             var total = 0L
@@ -779,7 +779,7 @@ object MarketRepository {
             val phone = o.str("phone") ?: throw Exception("The number is not available.")
             Triple(o.str("name"), phone, o.str("whatsapp") ?: phone)
         }.recoverCatching { e ->
-            if (e.message?.let { m -> m.contains("HTTP 404") || m.contains("find the function") || m.contains("PGRST202") } == true) throw Exception("Calling from here comes with the next Sndmart update.") else throw e
+            if (e.message?.let { m -> m.contains("HTTP 404") || m.contains("find the function") || m.contains("PGRST202") } == true) throw Exception("Calling from here comes with the next Myzaar update.") else throw e
         }
 
     /** Live government jobs for the city (the Sndmart team posts them, each with its official link). */

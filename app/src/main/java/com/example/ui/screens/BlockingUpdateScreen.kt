@@ -94,7 +94,7 @@ fun BlockingUpdateScreen(
             // Message Body
             Text(
                 text = updateMessage?.takeIf { it.isNotBlank() }
-                    ?: "A newer version of Sndmart is required to continue enjoying seamless ordering, live tracking, and security enhancements.",
+                    ?: "A newer version of Myzaar is required to continue enjoying seamless ordering, live tracking, and security enhancements.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,

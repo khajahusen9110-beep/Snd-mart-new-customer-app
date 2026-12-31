@@ -456,7 +456,7 @@ fun HotelMenuScreen(
                             val url = "https://sndmart.in/hotel/$vendorId?name=${java.net.URLEncoder.encode(vendorName, "UTF-8")}"
                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "Order from $vendorName on Sndmart!\n$url")
+                                putExtra(Intent.EXTRA_TEXT, "Order from $vendorName on Myzaar!\n$url")
                             }
                             context.startActivity(Intent.createChooser(sendIntent, "Share $vendorName"))
                         }

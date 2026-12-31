@@ -132,7 +132,7 @@ fun ProfileScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             if (isLoggedIn) {
                                 Text(
-                                    text = userName?.takeIf { it.isNotBlank() } ?: "Sndmart Customer",
+                                    text = userName?.takeIf { it.isNotBlank() } ?: "Myzaar Customer",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 17.sp
                                 )
@@ -152,7 +152,7 @@ fun ProfileScreen(
                                 }
                             } else {
                                 Text(
-                                    text = "Welcome to Sndmart",
+                                    text = "Welcome to Myzaar",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp
                                 )
@@ -231,7 +231,7 @@ fun ProfileScreen(
                         HorizontalDivider()
                         ProfileMenuItem(
                             icon = Icons.Outlined.AccountBalanceWallet,
-                            title = "Sndmart Wallet",
+                            title = "Myzaar Wallet",
                             subtitle = walletBalance?.let { "Balance ${com.example.util.rupees(it)} · cashback & history" }
                                 ?: "Cashback balance & history",
                             onClick = {
@@ -265,7 +265,7 @@ fun ProfileScreen(
                         ProfileMenuItem(
                             icon = Icons.Outlined.Work,
                             title = "Agent Code",
-                            subtitle = "Referred by a Sndmart Agent? Enter their code",
+                            subtitle = "Referred by a Myzaar Agent? Enter their code",
                             onClick = {
                                 if (isLoggedIn) onNavigateToAgentCode()
                                 else onRequireLogin()
@@ -295,7 +295,7 @@ fun ProfileScreen(
                         ProfileMenuItem(
                             icon = Icons.Outlined.AutoAwesome,
                             title = "App tour",
-                            subtitle = "See what is new in Sndmart",
+                            subtitle = "See what is new in Myzaar",
                             onClick = { com.example.ui.components.AppTourState.replay() },
                             testTag = "menu_item_app_tour"
                         )
@@ -367,7 +367,7 @@ fun ProfileScreen(
             modifier = com.example.ui.components.globalTapFeedbackModifier,
             onDismissRequest = { showLogoutDialog = false },
             title = { Text("Log Out", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to log out of your Sndmart account?") },
+            text = { Text("Are you sure you want to log out of your Myzaar account?") },
             confirmButton = {
                 Button(
                     onClick = {

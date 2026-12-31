@@ -89,7 +89,7 @@ class SndmartApp : Application(), ImageLoaderFactory {
                 "Order Status Updates",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for active Sndmart order progress, dispatch, and delivery"
+                description = "Notifications for active Myzaar order progress, dispatch, and delivery"
                 enableVibration(true)
             }
             val manager = getSystemService(NotificationManager::class.java)

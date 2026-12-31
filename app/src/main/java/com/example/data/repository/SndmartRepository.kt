@@ -5141,7 +5141,7 @@ class SndmartRepository(
                     val isForceUpdate = versionInfo.forceUpdate
                     if (isBelowMinimum) {
                         val msg = versionInfo.updateMessage
-                            ?: "A new version of Sndmart is available. Please update the app to continue."
+                            ?: "A new version of Myzaar is available. Please update the app to continue."
                         return StartupCheckResult.BlockingUpdate(
                             updateMessage = msg
                         )

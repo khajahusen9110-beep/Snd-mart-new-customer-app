@@ -240,7 +240,7 @@ private fun HelperBookForm(repository: SndmartRepository, cfg: HelperConfig, c: 
                 photos.forEachIndexed { i, _ -> AssistChip(onClick = { photos = photos.filterIndexed { j, _ -> j != i } }, label = { Text("Photo ${i + 1}  ✕") }) }
                 if (photos.size < maxPhotos) OutlinedButton(onClick = { picker.launch("image/*") }, enabled = !busy) { Text(if (busy) "Uploading…" else "Add photo") }
             }
-            Text((if (c.photoRequired) "A photo is required. " else "Optional. ") + "Only you, your helper and Sndmart can see these.", fontSize = 12.sp, color = TextSecondary)
+            Text((if (c.photoRequired) "A photo is required. " else "Optional. ") + "Only you, your helper and Myzaar can see these.", fontSize = 12.sp, color = TextSecondary)
         }
 
         Text("Where?", fontWeight = FontWeight.Bold)

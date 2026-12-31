@@ -127,7 +127,7 @@ fun DealsHomeScreen(
         error = null
         DealsRepository.home().onSuccess { home = it }.onFailure { error = it.message }
     }
-    Scaffold(containerColor = Dl.Page, topBar = { DealsTopBar("Online Deals", "Best offers from top stores, checked by Sndmart", onBack) }) { pad ->
+    Scaffold(containerColor = Dl.Page, topBar = { DealsTopBar("Online Deals", "Best offers from top stores, checked by Myzaar", onBack) }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             val h = home
             when {

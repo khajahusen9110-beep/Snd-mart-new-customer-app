@@ -82,7 +82,7 @@ object RazorpayPaymentManager {
                 put("amount", amountInPaise)
                 put("currency", currency.ifBlank { "INR" })
                 put("order_id", razorpayOrderId)
-                put("name", "Sndmart")
+                put("name", "Myzaar")
                 put("description", "Order $orderNumber")
 
                 // Restrict exclusively to UPI as requested
@@ -133,7 +133,7 @@ object RazorpayPaymentManager {
             val options = JSONObject().apply {
                 put("key", keyId)
                 put("subscription_id", subscriptionId)
-                put("name", "Sndmart")
+                put("name", "Myzaar")
                 put("description", description)
                 put("modal", JSONObject().apply { put("ondismiss", true) })
                 customerPrefill(userPhone, userEmail)?.let {

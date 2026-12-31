@@ -59,7 +59,7 @@ enum class DealSort(val key: String, val label: String) {
 }
 
 object DealsJson {
-    const val DEFAULT_DISCLOSURE = "Sndmart earns a small commission when you buy through these links. Your price stays the same."
+    const val DEFAULT_DISCLOSURE = "Myzaar earns a small commission when you buy through these links. Your price stays the same."
 
     private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else optString(k).takeIf { it.isNotBlank() }
     private fun JSONObject.dbl(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k).takeIf { !it.isNaN() }

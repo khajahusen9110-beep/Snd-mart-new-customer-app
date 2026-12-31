@@ -570,6 +570,6 @@ private fun SellInvite(emoji: String, title: String, body: String, button: Strin
         Spacer(Modifier.height(14.dp))
         MkPrimaryButton(button, onSell, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
         Spacer(Modifier.height(6.dp))
-        Text("Every post is checked by Sndmart. Your phone number stays hidden until you accept an offer.", style = MkType.Caption, color = Mk.Ink3)
+        Text("Every post is checked by Myzaar. Your phone number stays hidden until you accept an offer.", style = MkType.Caption, color = Mk.Ink3)
     }
 }

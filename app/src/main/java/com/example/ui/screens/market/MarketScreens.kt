@@ -81,7 +81,7 @@ internal val BADGE_TEXT = mapOf(
     "selfie_verified" to "Selfie verified",
     "ownership_proof" to "Ownership proof",
     "documents_checked" to "Documents checked",
-    "sndmart_checked" to "Sndmart checked",
+    "sndmart_checked" to "Myzaar checked",
 )
 
 /** Where the phone is now, for "near me" and the 5 km rule. null if location is off. */
@@ -387,7 +387,7 @@ internal fun MarketColdStart(cityName: String?, onSell: () -> Unit, modifier: Mo
         Spacer(Modifier.height(14.dp))
         MkPrimaryButton("Post free", onSell, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
         Spacer(Modifier.height(6.dp))
-        Text("Every post is checked by Sndmart. Your phone number stays hidden until you accept an offer.", style = MkType.Caption, color = Mk.Ink3)
+        Text("Every post is checked by Myzaar. Your phone number stays hidden until you accept an offer.", style = MkType.Caption, color = Mk.Ink3)
     }
 }
 
@@ -843,7 +843,7 @@ private fun SellerCard(d: MarketDetail, temp: TrustTemp, card: MarketSellerCard?
             Column(Modifier.weight(1f)) {
                 Text(card?.name ?: l.sellerName ?: "Seller", style = MkType.Title, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(card?.let { sellerTypeLabel(it.sellerType) }, if (l.sellerVerified) "Verified by Sndmart" else "Not verified yet").joinToString("  ·  "),
+                    listOfNotNull(card?.let { sellerTypeLabel(it.sellerType) }, if (l.sellerVerified) "Verified by Myzaar" else "Not verified yet").joinToString("  ·  "),
                     style = MkType.Caption, color = if (l.sellerVerified) Mk.Success else Mk.Ink3,
                 )
                 Text(
@@ -909,7 +909,7 @@ private fun ContactSteps(unlockFee: Double) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        MkNotice("Never pay any advance before you see the place and meet the seller. Sndmart never asks for OTP or UPI PIN.", Tone.Warn)
+        MkNotice("Never pay any advance before you see the place and meet the seller. Myzaar never asks for OTP or UPI PIN.", Tone.Warn)
     }
 }
 
@@ -1074,7 +1074,7 @@ fun MarketOffersScreen(
                 numbers = numbers + (o.id to number)
                 error = null
                 val full = if (number.length == 10) "91$number" else number
-                val text = "Hi, I saw your listing \"${o.listingTitle}\" on Sndmart."
+                val text = "Hi, I saw your listing \"${o.listingTitle}\" on Myzaar."
                 val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$full?text=${Uri.encode(text)}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { context.startActivity(i) }
             }.onFailure { error = it.message }
@@ -1117,7 +1117,7 @@ fun MarketOffersScreen(
                 val res = if (activity == null) Result.failure(Exception("Cannot open the payment screen"))
                 else RazorpayPaymentManager.startUpiCheckout(
                     activity = activity, keyId = po.keyId, amountInPaise = po.amountPaise, currency = po.currency,
-                    razorpayOrderId = po.razorpayOrderId, orderNumber = "Sndmart Marketplace",
+                    razorpayOrderId = po.razorpayOrderId, orderNumber = "Myzaar Marketplace",
                     userPhone = sessionManager.userPhone.value, userEmail = sessionManager.userEmail.value,
                 )
                 if (res.isFailure) { paying = null; error = res.exceptionOrNull()?.message ?: "Could not open the payment screen" }

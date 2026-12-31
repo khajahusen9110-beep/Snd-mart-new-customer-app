@@ -66,7 +66,7 @@ open class CustomerFcmService : FirebaseMessagingService() {
         val orderId = extractOrderId(message)
         val title = message.data["title"]
             ?: message.notification?.title
-            ?: "Sndmart"
+            ?: "Myzaar"
         val body = message.data["message"]
             ?: message.data["body"]
             ?: message.notification?.body

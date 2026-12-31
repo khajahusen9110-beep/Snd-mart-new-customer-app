@@ -154,7 +154,7 @@ internal fun MyApplicationsList(onOpenListing: (String) -> Unit, modifier: Modif
                     val phone = a.employerPhone
                     if (phone != null) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MkPrimaryButton("Call", { callNumber(ctx, phone) }, Modifier.weight(1f), icon = Icons.Outlined.Call)
-                        MkSecondaryButton("WhatsApp", { whatsAppNumber(ctx, phone, "Hi, I applied on Sndmart for \"${a.title}\".") }, Modifier.weight(1f), icon = Icons.Outlined.Chat)
+                        MkSecondaryButton("WhatsApp", { whatsAppNumber(ctx, phone, "Hi, I applied on Myzaar for \"${a.title}\".") }, Modifier.weight(1f), icon = Icons.Outlined.Chat)
                     } else if (a.status == "applied" || a.status == "shortlisted") {
                         MkTextButton("Withdraw application", {
                             scope.launch { MarketRepository.withdrawApplication(a.id).onSuccess { reload++ }.onFailure { error = it.message } }
@@ -198,7 +198,7 @@ internal fun ApplicantsSheet(listingId: String, jobTitle: String, onDismiss: () 
                         MkEmptyState(Icons.Outlined.PeopleOutline, "No one has applied yet", "We will send you a notification when someone applies.")
                     }
                     else -> items(list, key = { it.id }) { a -> ApplicantCard(a, onCall = { callNumber(ctx, a.phone) },
-                        onWhatsApp = { whatsAppNumber(ctx, a.phone, "Hi ${a.name}, about your application on Sndmart for \"$jobTitle\".") },
+                        onWhatsApp = { whatsAppNumber(ctx, a.phone, "Hi ${a.name}, about your application on Myzaar for \"$jobTitle\".") },
                         onStatus = { set(a, it) }) }
                 }
                 item("tip") { Text("Call the people you like soon: good people get other jobs fast. Never ask anyone for money.", style = MkType.Caption, color = Mk.Ink3) }

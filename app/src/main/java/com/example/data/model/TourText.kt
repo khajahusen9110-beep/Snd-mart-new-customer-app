@@ -4,7 +4,7 @@ package com.example.data.model
 object TourText {
     private val en = mapOf(
         "tourSkip" to "Skip", "tourNext" to "Next", "tourStart" to "Start shopping",
-        "tourWelcomeT" to "Welcome to Sndmart",
+        "tourWelcomeT" to "Welcome to Myzaar",
         "tourWelcomeB" to "Fresh groceries and hot food from local hotels, delivered to your door in Sindhanur.",
         "tourHelperT" to "New: Quick Helper",
         "tourHelperB" to "Need a hand for a short while? Book a nearby helper for 30, 60 or 90 minutes and pay only for the time you use.",
@@ -16,7 +16,7 @@ object TourText {
     )
     private val kn = mapOf(
         "tourSkip" to "ಬಿಟ್ಟುಬಿಡಿ", "tourNext" to "ಮುಂದೆ", "tourStart" to "ಶಾಪಿಂಗ್ ಶುರು ಮಾಡಿ",
-        "tourWelcomeT" to "Sndmart ಗೆ ಸ್ವಾಗತ",
+        "tourWelcomeT" to "Myzaar ಗೆ ಸ್ವಾಗತ",
         "tourWelcomeB" to "ಸಿಂಧನೂರಿನಲ್ಲಿ ತಾಜಾ ದಿನಸಿ ಮತ್ತು ಸ್ಥಳೀಯ ಹೋಟೆಲ್‌ಗಳ ಬಿಸಿ ಊಟ ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ತಲುಪುತ್ತದೆ.",
         "tourHelperT" to "ಹೊಸದು: ಕ್ವಿಕ್ ಹೆಲ್ಪರ್",
         "tourHelperB" to "ಸ್ವಲ್ಪ ಹೊತ್ತು ಸಹಾಯ ಬೇಕೇ? 30, 60 ಅಥವಾ 90 ನಿಮಿಷಗಳಿಗೆ ಹತ್ತಿರದ ಸಹಾಯಕರನ್ನು ಬುಕ್ ಮಾಡಿ, ಬಳಸಿದ ಸಮಯಕ್ಕೆ ಮಾತ್ರ ಪಾವತಿಸಿ.",

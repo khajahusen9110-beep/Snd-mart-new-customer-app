@@ -70,7 +70,7 @@ internal fun ratingText(avg: Double?, count: Int): String? =
     if (avg == null || count <= 0) null else "★ ${"%.1f".format(avg)} ($count)"
 
 internal fun shareListing(context: Context, id: String, title: String, price: Double, period: String) {
-    val text = "$title · ${rupees(price, period)}\nSee it on Sndmart: https://sndmart.in/market/$id"
+    val text = "$title · ${rupees(price, period)}\nSee it on Myzaar: https://sndmart.in/market/$id"
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     runCatching { context.startActivity(Intent.createChooser(send, "Share this post").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
@@ -388,7 +388,7 @@ fun MarketDashboardScreen(sessionManager: UserSessionManager, onBack: () -> Unit
                 val res = if (activity == null) Result.failure(Exception("Cannot open the payment screen"))
                 else RazorpayPaymentManager.startUpiCheckout(
                     activity = activity, keyId = po.keyId, amountInPaise = po.amountPaise, currency = po.currency,
-                    razorpayOrderId = po.razorpayOrderId, orderNumber = "Sndmart Boost",
+                    razorpayOrderId = po.razorpayOrderId, orderNumber = "Myzaar Boost",
                     userPhone = sessionManager.userPhone.value, userEmail = sessionManager.userEmail.value,
                 )
                 if (res.isFailure) { paying = null; error = res.exceptionOrNull()?.message ?: "Could not open the payment screen" }

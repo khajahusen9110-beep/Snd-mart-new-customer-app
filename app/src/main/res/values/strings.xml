@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Sndmart</string>
+    <!-- The name customers see. Package id, links, saved-data keys and server names stay "sndmart" on purpose. -->
+    <string name="app_name">Myzaar</string>
 </resources>

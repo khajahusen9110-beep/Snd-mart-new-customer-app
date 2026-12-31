@@ -269,7 +269,7 @@ class MarketScreenshotTest {
     waitText("Post a new listing"); rule.waitForIdle(); shot("7_sell_my_listings")
     // the reported and the rejected post say why, and have no "Still available" button (checked on the screenshot)
     rule.onNode(hasScrollToKeyAction()).performScrollToKey("m5"); rule.waitForIdle()
-    rule.onNodeWithText("Hidden while Sndmart checks reports from buyers. We will tell you.").assertExists()
+    rule.onNodeWithText("Hidden while Myzaar checks reports from buyers. We will tell you.").assertExists()
     rule.onNodeWithText("Not approved: Photo is not clear. Fix it and post again.").assertExists()
     shot("7b_sell_hidden_rejected")
   }

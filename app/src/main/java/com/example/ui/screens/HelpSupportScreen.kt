@@ -75,7 +75,7 @@ fun HelpSupportScreen(
                 iconTint = SuccessGreen,
                 iconBg = PastelSage,
                 title = "WhatsApp Support",
-                subtitle = "Chat with the Sndmart assistant",
+                subtitle = "Chat with the Myzaar assistant",
                 onClick = {
                     val text = if (orderNumber != null)
                         "Hi, I need help with my order $orderNumber"
@@ -95,7 +95,7 @@ fun HelpSupportScreen(
                 title = "Email Support",
                 subtitle = SUPPORT_EMAIL,
                 onClick = {
-                    val subject = if (orderNumber != null) "Help with Order $orderNumber" else "Sndmart Support"
+                    val subject = if (orderNumber != null) "Help with Order $orderNumber" else "Myzaar Support"
                     context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL?subject=${Uri.encode(subject)}")))
                 },
                 testTag = "help_email_button"
@@ -107,7 +107,7 @@ fun HelpSupportScreen(
                 iconTint = TextSecondary,
                 iconBg = PastelSand,
                 title = "Privacy Policy & Terms",
-                subtitle = "How we use your data, and the rules for using Sndmart",
+                subtitle = "How we use your data, and the rules for using Myzaar",
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportConstants.PRIVACY_URL)))
                 },

@@ -34,7 +34,7 @@ fun DeleteAccountDialog(
         title = { Text("Delete your account?", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("This removes your name, phone number, saved addresses, cart and notifications from Sndmart, and logs you out on every device.")
+                Text("This removes your name, phone number, saved addresses, cart and notifications from Myzaar, and logs you out on every device.")
                 Text("Past orders stay in our records without your name, because we need them for payments and taxes.", color = TextSecondary, fontSize = 13.sp)
                 Text("Any wallet cashback is lost. Your marketplace posts are hidden.", color = TextSecondary, fontSize = 13.sp)
                 Text("You can't delete your account while an order is on its way.", color = TextSecondary, fontSize = 13.sp)

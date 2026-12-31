@@ -1600,7 +1600,7 @@ Box(Modifier.navIconScale(currentDestination == Screen.Profile.route)) {
                                 },
                                 onNotifyMe = {
                                     showLocationDialog = false
-                                    snackbarMessage = "We'll notify you when Sndmart launches in your area!"
+                                    snackbarMessage = "We'll notify you when Myzaar launches in your area!"
                                     showCityPicker = true
                                 }
                             )

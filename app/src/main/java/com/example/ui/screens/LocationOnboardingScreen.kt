@@ -586,7 +586,7 @@ fun LocationOnboardingScreen(
                                         color = TextPrimary
                                     )
                                     Text(
-                                        text = "Locating nearest Sndmart delivery hub",
+                                        text = "Locating nearest Myzaar delivery hub",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextSecondary
                                     )
@@ -675,7 +675,7 @@ fun LocationOnboardingScreen(
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Sndmart is actively serving select hubs. You can pick an active city manually to explore and order.",
+                                    text = "Myzaar is actively serving select hubs. You can pick an active city manually to explore and order.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -1399,7 +1399,7 @@ private fun LocationPermissionRequiredContent(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Sndmart needs your location to show nearby hotels and groceries, and for accurate delivery. This is required to continue.",
+                text = "Myzaar needs your location to show nearby hotels and groceries, and for accurate delivery. This is required to continue.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
@@ -1546,7 +1546,7 @@ private fun LocationPermissionDeniedContent(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Sndmart needs your location to show nearby hotels and groceries, and for accurate delivery. This is required to continue.",
+                text = "Myzaar needs your location to show nearby hotels and groceries, and for accurate delivery. This is required to continue.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
@@ -1574,7 +1574,7 @@ private fun LocationPermissionDeniedContent(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = if (isPermanentlyDenied) {
-                            "Permission was denied. Please open Settings and enable Location permission for Sndmart to continue."
+                            "Permission was denied. Please open Settings and enable Location permission for Myzaar to continue."
                         } else {
                             "Location permission is mandatory to service your doorstep and browse active merchants."
                         },

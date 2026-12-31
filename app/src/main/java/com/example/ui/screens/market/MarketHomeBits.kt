@@ -52,7 +52,7 @@ internal val SAFETY_LINES = listOf(
     Icons.Outlined.VerifiedUser to "Every seller is checked: phone number and a selfie video.",
     Icons.Outlined.Lock to "The seller's number opens only after they accept your offer.",
     Icons.Outlined.MoneyOff to "Never pay any advance before you see the house or meet the employer.",
-    Icons.Outlined.Password to "Sndmart never asks for your OTP, UPI PIN or a QR scan.",
+    Icons.Outlined.Password to "Myzaar never asks for your OTP, UPI PIN or a QR scan.",
     Icons.Outlined.Flag to "See something wrong? Tap Report. We check every report.",
 )
 
@@ -119,13 +119,13 @@ private val KN_POINTS = listOf(
     "ಜಾಗ ಅಥವಾ ವಸ್ತುವನ್ನು ನೇರವಾಗಿ ನೋಡುವ ಮೊದಲು ಯಾರಿಗೂ ಮುಂಗಡ ಹಣ (ಅಡ್ವಾನ್ಸ್ / ಟೋಕನ್) ಕೊಡಬೇಡಿ.",
     "ಮಾರಾಟಗಾರರನ್ನು ಹಗಲಿನಲ್ಲಿ, ಜನರಿರುವ ಸ್ಥಳದಲ್ಲಿ ಭೇಟಿಯಾಗಿ. ಸಾಧ್ಯವಾದರೆ ಯಾರನ್ನಾದರೂ ಜೊತೆಗೆ ಕರೆದುಕೊಂಡು ಹೋಗಿ.",
     "OTP, UPI PIN, ಬ್ಯಾಂಕ್ ವಿವರ ಅಥವಾ ಆಧಾರ್ ಫೋಟೋವನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.",
-    "Sndmart ಕೇವಲ ಖರೀದಿದಾರರು ಮತ್ತು ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ. ನಿಮ್ಮ ಮತ್ತು ಮಾರಾಟಗಾರರ ನಡುವೆ ನಡೆಯುವ ಯಾವುದೇ ವಂಚನೆ, ನಷ್ಟ ಅಥವಾ ವಿವಾದಕ್ಕೆ Sndmart ಮತ್ತು ಅದರ ಮಾಲೀಕರು ಜವಾಬ್ದಾರರಲ್ಲ. ಎಲ್ಲಾ ವ್ಯವಹಾರ ನಿಮ್ಮದೇ ಜವಾಬ್ದಾರಿ.",
+    "Myzaar ಕೇವಲ ಖರೀದಿದಾರರು ಮತ್ತು ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ. ನಿಮ್ಮ ಮತ್ತು ಮಾರಾಟಗಾರರ ನಡುವೆ ನಡೆಯುವ ಯಾವುದೇ ವಂಚನೆ, ನಷ್ಟ ಅಥವಾ ವಿವಾದಕ್ಕೆ Myzaar ಮತ್ತು ಅದರ ಮಾಲೀಕರು ಜವಾಬ್ದಾರರಲ್ಲ. ಎಲ್ಲಾ ವ್ಯವಹಾರ ನಿಮ್ಮದೇ ಜವಾಬ್ದಾರಿ.",
 )
 private val EN_POINTS = listOf(
     "Never give advance money (advance / token / booking) to anyone before you see the place or the item in person.",
     "Meet the seller in daylight, in a place with people. Take someone with you if you can.",
     "Never share your OTP, UPI PIN, bank details or Aadhaar photo with anyone.",
-    "Sndmart only connects buyers and sellers. Sndmart and its owners are not responsible for any fraud, loss or dispute between you and the seller. Every deal is at your own risk.",
+    "Myzaar only connects buyers and sellers. Myzaar and its owners are not responsible for any fraud, loss or dispute between you and the seller. Every deal is at your own risk.",
 )
 
 /**

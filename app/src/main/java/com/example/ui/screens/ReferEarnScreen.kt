@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 private const val SHARE_URL = "https://sndmart.in"
 
 private fun shareMessage(code: String, friendReward: Double) =
-    "Sndmart se order karo aur ₹${friendReward.toInt()} paao! Mera referral code use karo: $code\n$SHARE_URL"
+    "Myzaar se order karo aur ₹${friendReward.toInt()} paao! Mera referral code use karo: $code\n$SHARE_URL"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,7 +109,7 @@ fun ReferEarnScreen(
                         Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(36.dp))
                         Text("Refer friends, earn wallet cash", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, textAlign = TextAlign.Center)
                         Text(
-                            "Share your code — your friend gets ₹${friendReward.toInt()} on their first order, and you get ₹${referrerReward.toInt()} in your Sndmart wallet.",
+                            "Share your code — your friend gets ₹${friendReward.toInt()} on their first order, and you get ₹${referrerReward.toInt()} in your Myzaar wallet.",
                             color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center
                         )
                     }
@@ -245,7 +245,7 @@ fun ReferEarnScreen(
                 Card(shape = AppCardShape, colors = appCardColors(), border = AppCardBorder, elevation = appCardElevation()) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("How it works", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                        Text("1. Share your code with a friend who hasn't ordered on Sndmart yet.", color = TextSecondary, fontSize = 13.sp)
+                        Text("1. Share your code with a friend who hasn't ordered on Myzaar yet.", color = TextSecondary, fontSize = 13.sp)
                         Text("2. They enter it on this page before placing their first order.", color = TextSecondary, fontSize = 13.sp)
                         Text("3. When their first order (₹${minOrderAmount.toInt()}+) is delivered, you both get wallet cash.", color = TextSecondary, fontSize = 13.sp)
                     }

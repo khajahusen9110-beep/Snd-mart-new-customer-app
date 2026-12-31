@@ -3203,7 +3203,7 @@ fun RateUsPopup(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Enjoying Sndmart?",
+                    text = "Enjoying Myzaar?",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )

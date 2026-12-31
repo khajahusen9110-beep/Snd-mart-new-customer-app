@@ -69,17 +69,17 @@ fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
                 Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (m.isVerified) {
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Filled.Verified, "Verified by SND Mart", tint = Brand, modifier = Modifier.size(22.dp).testTag("store_verified"))
+                    Icon(Icons.Filled.Verified, "Verified by Myzaar", tint = Brand, modifier = Modifier.size(22.dp).testTag("store_verified"))
                 }
             }
-            if (m.isVerified) Text("Checked by SND Mart", fontSize = 12.sp, color = Brand, fontWeight = FontWeight.SemiBold)
+            if (m.isVerified) Text("Checked by Myzaar", fontSize = 12.sp, color = Brand, fontWeight = FontWeight.SemiBold)
             if (m.categoryName != null) Text(m.categoryName, fontSize = 14.sp, color = TextSecondary)
             val stars = rating?.takeIf { it.count >= MIN_REVIEWS_FOR_STARS && it.avg != null }
             if (stars != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Star, null, tint = Color(0xFF7BC043), modifier = Modifier.size(17.dp))
                 Text(" %.1f".format(stars.avg), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                 Text(" (${stars.count} ratings)", fontSize = 13.sp, color = TextSecondary)
-            } else if (rating != null) Text("✨ New on SND Mart", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5B21B6))
+            } else if (rating != null) Text("✨ New on Myzaar", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5B21B6))
             if (m.address != null) Row(verticalAlignment = Alignment.Top) {
                 Icon(Icons.Filled.LocationOn, null, tint = Brand, modifier = Modifier.size(16.dp).padding(top = 2.dp))
                 Text(" ${m.address}", fontSize = 13.sp, color = TextSecondary)

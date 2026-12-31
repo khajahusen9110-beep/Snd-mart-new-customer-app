@@ -275,8 +275,8 @@ fun StoresScreen(
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             StorePhoto(null, 56)
                             Column(Modifier.weight(1f)) {
-                                Text("SND Mart Store", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text("Fresh groceries & fruits from SND Mart", fontSize = 12.sp, color = TextMuted)
+                                Text("Myzaar Store", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("Fresh groceries & fruits from Myzaar", fontSize = 12.sp, color = TextMuted)
                             }
                             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextMuted)
                         }

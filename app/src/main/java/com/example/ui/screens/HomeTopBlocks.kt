@@ -32,9 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -96,16 +99,19 @@ fun HomeBrandHeader(
     }
 }
 
-/** App icon + "SND" (white) "Mart" (orange), heavy italic. */
+/** App icon + "My" (white) "zaar" (orange) as one word, heavy italic. */
 @Composable
 private fun BrandLogo() {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("brand_logo")) {
         Image(painter = painterResource(R.drawable.sndmart_icon), contentDescription = null, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)))
         Spacer(Modifier.width(6.dp))
-        Column {
-            Text("SND", fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 18.sp, lineHeight = 17.sp, color = Color.White)
-            Text("Mart", fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 18.sp, lineHeight = 17.sp, color = BrandOrange)
-        }
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = Color.White)) { append("My") }
+                withStyle(SpanStyle(color = BrandOrange)) { append("zaar") }
+            },
+            fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 18.sp, maxLines = 1, softWrap = false
+        )
     }
 }
 

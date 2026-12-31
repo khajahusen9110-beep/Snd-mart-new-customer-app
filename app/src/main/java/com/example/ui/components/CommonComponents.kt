@@ -198,7 +198,7 @@ fun SndmartTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AccountBalanceWallet,
-                            contentDescription = "Sndmart Wallet",
+                            contentDescription = "Myzaar Wallet",
                             tint = DarkGreenText,
                             modifier = Modifier.size(15.dp)
                         )

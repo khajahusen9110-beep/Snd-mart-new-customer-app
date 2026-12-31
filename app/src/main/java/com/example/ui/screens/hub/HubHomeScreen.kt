@@ -110,7 +110,7 @@ fun HubHomeScreen(
                 item("second") { MarketPreview("item", cityId, preview?.secondHand, actions) }
             }
             item("foot") {
-                Text("Sndmart · made for ${city?.name ?: "your city"}", style = MkType.Caption, color = Mk.Ink3, modifier = Modifier.fillMaxWidth().padding(top = 28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Myzaar · made for ${city?.name ?: "your city"}", style = MkType.Caption, color = Mk.Ink3, modifier = Modifier.fillMaxWidth().padding(top = 28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }

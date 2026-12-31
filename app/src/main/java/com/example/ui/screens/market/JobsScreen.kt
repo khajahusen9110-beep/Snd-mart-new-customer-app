@@ -166,7 +166,7 @@ fun JobsScreen(
                     haptics.confirm()
                     val digits = (if (whatsapp) wa else phone).filter { it.isDigit() }.takeLast(10)
                     val intent = if (whatsapp) {
-                        val text = Uri.encode("Namaskara, I saw your Sndmart post: ${l.title}. Is the work still there?")
+                        val text = Uri.encode("Namaskara, I saw your Myzaar post: ${l.title}. Is the work still there?")
                         Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/91$digits?text=$text"))
                     } else Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits"))
                     try { context.startActivity(intent) } catch (e: ActivityNotFoundException) {
@@ -218,7 +218,7 @@ fun JobsScreen(
                     error?.let { e -> item("err") { MkNotice(e, Tone.Info, Modifier.padding(MkGutter)) } }
                     if (loading) items(3, key = { "gs$it" }) { ListingSkeleton(Modifier.padding(horizontal = MkGutter, vertical = 6.dp)) }
                     else if (govt.isEmpty() && error == null) item("gempty") {
-                        MkEmptyState(Icons.Outlined.AccountBalance, "No government jobs right now", "The Sndmart team adds new ones from official notifications. Check again soon.", Modifier.padding(MkGutter))
+                        MkEmptyState(Icons.Outlined.AccountBalance, "No government jobs right now", "The Myzaar team adds new ones from official notifications. Check again soon.", Modifier.padding(MkGutter))
                     }
                     else items(govt, key = { it.id }) { g -> GovtJobCard(g, Modifier.padding(horizontal = MkGutter, vertical = 6.dp)) { openGovt = g } }
                 }
@@ -273,7 +273,7 @@ fun JobsScreen(
 }
 
 private fun govtError(m: String?): String =
-    if (m != null && (m.contains("find the function") || m.contains("PGRST202") || m.contains("HTTP 404"))) "Government jobs come with the next Sndmart update."
+    if (m != null && (m.contains("find the function") || m.contains("PGRST202") || m.contains("HTTP 404"))) "Government jobs come with the next Myzaar update."
     else m ?: "Could not load"
 
 /** "Construction & Mason Helper" -> "Construction", "Billing, Tally & Accountant" -> "Billing". Short chips scroll better. */
@@ -374,9 +374,9 @@ private fun GovtWarning(modifier: Modifier = Modifier) {
         Icon(Icons.Outlined.Shield, null, tint = Mk.Danger, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
         Column {
-            Text("Only the Sndmart team posts here", style = MkType.Label, color = Color(0xFF7A1023))
+            Text("Only the Myzaar team posts here", style = MkType.Label, color = Color(0xFF7A1023))
             Text(
-                "Every job has its official notification link. Sndmart never asks money for a job. If anyone asks, tap Report.",
+                "Every job has its official notification link. Myzaar never asks money for a job. If anyone asks, tap Report.",
                 style = MkType.BodySm, color = Color(0xFF7A1023),
             )
         }
@@ -390,7 +390,7 @@ private fun daysLeft(s: String): Long? = runCatching { ChronoUnit.DAYS.between(L
 @Composable
 private fun GovtJobCard(g: GovtJob, modifier: Modifier, onOpen: () -> Unit) {
     MkCard(modifier, padding = 14.dp, onClick = onOpen) {
-        MkTag("Checked by Sndmart", Tone.Success, icon = Icons.Outlined.Verified)
+        MkTag("Checked by Myzaar", Tone.Success, icon = Icons.Outlined.Verified)
         Text(g.title, style = MkType.Title.copy(fontSize = 17.sp), color = Mk.Ink, modifier = Modifier.padding(top = 8.dp))
         Text(g.department, style = MkType.BodySm, color = Mk.Ink2)
         Row(Modifier.padding(top = 10.dp)) {
@@ -425,7 +425,7 @@ internal fun GovtJobSheet(g: GovtJob, onDismiss: () -> Unit, onReport: () -> Uni
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Mk.Canvas) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = MkGutter).padding(bottom = 32.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MkTag("Checked by Sndmart" + (day(g.checkedAt)?.let { " · ${it.substringBeforeLast(' ')}" } ?: ""), Tone.Success)
+                MkTag("Checked by Myzaar" + (day(g.checkedAt)?.let { " · ${it.substringBeforeLast(' ')}" } ?: ""), Tone.Success)
             }
             Text(g.title, style = MkType.H1, color = Mk.Ink, modifier = Modifier.padding(top = 10.dp))
             Text(listOfNotNull(g.department, g.posts?.let { "%,d posts".format(Locale("en", "IN"), it) }).joinToString(" · "), style = MkType.BodySm, color = Mk.Ink2)
