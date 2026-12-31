@@ -383,34 +383,7 @@ private fun EmptyNotificationsView() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            shape = CircleShape,
-            color = NaturalPrimaryContainer,
-            modifier = Modifier.size(80.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.NotificationsNone,
-                    contentDescription = null,
-                    tint = NaturalPrimary,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = "No notifications yet",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Order status updates, live delivery tracking, and city announcements will appear right here.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
+        com.example.ui.components.BrandEmpty(com.example.R.drawable.art_bell, "No notifications yet", "News about your orders and your city will show here.")
     }
 }
 

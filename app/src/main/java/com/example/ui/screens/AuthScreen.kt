@@ -448,7 +448,7 @@ fun AuthScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Login or Sign Up",
+                        text = "Log in or sign up",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -584,7 +584,7 @@ fun AuthScreen(
                     )
                     Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                         TextButton(onClick = { uriHandler.openUri(com.example.util.SupportConstants.TERMS_URL) }, modifier = Modifier.testTag("auth_terms_link")) {
-                            Text("Terms of Service", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                            Text("Terms", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                         }
                         TextButton(onClick = { uriHandler.openUri(com.example.util.SupportConstants.PRIVACY_URL) }, modifier = Modifier.testTag("auth_privacy_link")) {
                             Text("Privacy policy", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)

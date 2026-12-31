@@ -246,7 +246,7 @@ private fun SmallTile(t: Tile, photo: String?, modifier: Modifier, onClick: () -
                 if (photo != null) AsyncImage(photo, t.title, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().clip(RoundedCornerShape(14.dp)))
             }
             Spacer(Modifier.height(6.dp))
-            Text(t.title, style = MkType.Label.copy(fontSize = 14.sp), color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.title, style = MkType.Label.copy(fontSize = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350) 12.5.sp else 14.sp), color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (t.tag != null) Text(
             t.tag, color = InkOnOrange, style = MkType.Micro.copy(fontSize = 10.sp),

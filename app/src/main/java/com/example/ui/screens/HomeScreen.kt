@@ -226,7 +226,7 @@ fun HomeScreen(
     }
     // Featured grocery row + the city's promo coupon, loaded outside this (already very large) function.
     val homeExtras = rememberHomeExtras(repository, homeCityId)
-    // "Most Ordered" food row (hotel dishes by units sold in this city).
+    // "Most ordered" food row (hotel dishes by units sold in this city).
     var topFood by remember(homeCityId) { mutableStateOf<List<ResolvedProduct>>(emptyList()) }
     LaunchedEffect(homeCityId, browsingMode == BrowsingMode.HOTELS) {
         val cid = homeCityId ?: return@LaunchedEffect
@@ -292,7 +292,7 @@ fun HomeScreen(
     var hotelCategoriesPool by remember { mutableStateOf<List<Category>>(emptyList()) }
     var displayedFoodCategories by remember { mutableStateOf<List<Category>>(emptyList()) }
     var selectedFoodCategoryName by remember { mutableStateOf<String?>(null) }
-    // Price tier chosen from the "Restaurants for every budget" cards (null = all hotels).
+    // Price tier chosen from the "Hotels for every budget" cards (null = all hotels).
     var selectedTierKey by rememberSaveable(homeCityId) { mutableStateOf<String?>(null) }
     val tierUi = rememberFoodTierUi(repository, homeCityId, selectedTierKey, searchQuery.isBlank())
     // Food listing chips (Veg mode, Sort, Rating 4.0+, Open now, Nearby, Favourites), ratings and distances.
@@ -1922,12 +1922,12 @@ fun MostSellingRow(
     }
 }
 
-/** Horizontal "Most Ordered" food row — dish + hotel + offer price; tapping opens the hotel. */
+/** Horizontal "Most ordered" food row — dish + hotel + offer price; tapping opens the hotel. */
 @Composable
 fun MostOrderedFoodRow(
     products: List<ResolvedProduct>,
     onOpenHotel: (ResolvedProduct) -> Unit,
-    title: String = "Most Ordered",
+    title: String = "Most ordered",
     tint: Color = Color.Transparent
 ) {
     Column(
@@ -2238,7 +2238,7 @@ private fun SearchPill(text: String, trending: Boolean, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (trending) {
-                Text("🔥", fontSize = 11.sp)
+                com.example.ui.components.Art(com.example.R.drawable.art_star, 15.dp)
                 Spacer(modifier = Modifier.width(5.dp))
             }
             Text(

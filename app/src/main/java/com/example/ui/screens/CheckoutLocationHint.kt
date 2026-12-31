@@ -39,7 +39,7 @@ fun CheckoutLocationGate(
 ) {
     if (ready) return
     Surface(
-        shape = RoundedCornerShape(18.dp), color = NaturalPrimaryContainer, border = BorderStroke(1.dp, NaturalPrimary.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(22.dp), color = NaturalPrimaryContainer, 
         modifier = modifier.fillMaxWidth().testTag("checkout_location_hint")
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -68,13 +68,13 @@ fun CheckoutLocationGate(
             }
             if (!allowed) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = onAllow, modifier = Modifier.weight(1f)) { Text("Allow location", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
-                    OutlinedButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text("Open settings", fontSize = 13.sp) }
+                    Button(onClick = onAllow, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.weight(1f)) { Text("Allow location", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+                    OutlinedButton(onClick = onSettings, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.weight(1f)) { Text("Open settings", fontSize = 13.sp) }
                 }
             } else if (!searching) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = onRetry, modifier = Modifier.weight(1f)) { Text("Try again", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
-                    OutlinedButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text("Turn on GPS", fontSize = 13.sp) }
+                    Button(onClick = onRetry, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.weight(1f)) { Text("Try again", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+                    OutlinedButton(onClick = onSettings, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.weight(1f)) { Text("Turn on GPS", fontSize = 13.sp) }
                 }
             }
         }

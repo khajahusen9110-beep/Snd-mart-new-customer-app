@@ -72,7 +72,7 @@ fun HelpSupportScreen(
                 icon = Icons.Default.Chat,
                 iconTint = SuccessGreen,
                 iconBg = PastelSage,
-                title = "WhatsApp Support",
+                title = "WhatsApp",
                 subtitle = "Chat with the Myzaar assistant",
                 onClick = {
                     val text = if (orderNumber != null)
@@ -90,7 +90,7 @@ fun HelpSupportScreen(
                 icon = Icons.Default.Email,
                 iconTint = NaturalPrimary,
                 iconBg = PastelSand,
-                title = "Email Support",
+                title = "Email",
                 subtitle = SUPPORT_EMAIL,
                 onClick = {
                     val subject = if (orderNumber != null) "Help with Order $orderNumber" else "Myzaar Support"
@@ -104,7 +104,7 @@ fun HelpSupportScreen(
                 icon = Icons.Default.Policy,
                 iconTint = TextSecondary,
                 iconBg = PastelSand,
-                title = "Privacy Policy & Terms",
+                title = "Privacy and terms",
                 subtitle = "How we use your data, and the rules for using Myzaar",
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportConstants.PRIVACY_URL)))

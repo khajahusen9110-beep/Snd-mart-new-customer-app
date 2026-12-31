@@ -140,7 +140,7 @@ class FoodTierUi(
     val hotels: List<Vendor>,
     val loading: Boolean,
     val extras: FoodHomeExtras,
-    /** Hotels of each tier for the "Restaurants for every budget" shelves on the food home. */
+    /** Hotels of each tier for the "Hotels for every budget" shelves on the food home. */
     val shelves: Map<PriceTier, List<Vendor>> = emptyMap()
 ) {
     val open: Boolean get() = tier != null
@@ -223,7 +223,7 @@ fun rememberTierHotels(repository: SndmartRepository, cityId: String?, tier: Pri
 fun PriceTierCards(meta: FoodHomeMeta?, photos: Map<String, String> = emptyMap(), onSelect: (PriceTier) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp)) {
         Text(
-            text = "Restaurants for every budget",
+            text = "Hotels for every budget",
             fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold,
             color = TextPrimary,
@@ -497,7 +497,7 @@ fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow)
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("\uD83D\uDD25 Today's Discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            Text("Today's discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
             Row(
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onViewAll).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -534,7 +534,7 @@ fun AllDiscountsScreen(repository: SndmartRepository, cityId: String?, onBack: (
                 ) {
                     com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                     Column(Modifier.padding(start = 4.dp)) {
-                        Text("\uD83D\uDD25 Today's Discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                        Text("Today's discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
                         Text(items?.let { "${it.size} dishes on offer" } ?: "Loading...", fontSize = 12.sp, color = TextSecondary)
                     }
                 }

@@ -69,7 +69,7 @@ fun MyReviewsScreen(
 
                 val rows = mutableListOf<ReviewRow>()
                 vRes.getOrNull()?.forEach {
-                    rows.add(ReviewRow("Hotel / Vendor", it.rating, it.comment, it.orderId, it.createdAt))
+                    rows.add(ReviewRow("Hotel or shop", it.rating, it.comment, it.orderId, it.createdAt))
                 }
                 dRes.getOrNull()?.forEach {
                     rows.add(ReviewRow("Your rider", it.rating, it.comment, it.orderId, it.createdAt))
@@ -156,7 +156,7 @@ private fun ReviewCard(review: ReviewRow) {
                     label = { Text(review.typeLabel, fontSize = 11.sp) },
                     leadingIcon = {
                         Icon(
-                            if (review.typeLabel == "Hotel / Vendor") Icons.Default.Store else Icons.Default.DeliveryDining,
+                            if (review.typeLabel == "Hotel or shop") Icons.Default.Store else Icons.Default.DeliveryDining,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp)
                         )

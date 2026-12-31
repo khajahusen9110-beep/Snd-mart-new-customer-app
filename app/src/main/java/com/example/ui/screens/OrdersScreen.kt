@@ -126,7 +126,7 @@ fun OrdersScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { com.example.ui.components.ScreenTitle("My Orders") },
+                title = { com.example.ui.components.ScreenTitle("My orders") },
                 actions = {
                     if (isLoggedIn) {
                         IconButton(onClick = { loadOrders(reset = true) }, modifier = Modifier.testTag("refresh_orders_button")) {

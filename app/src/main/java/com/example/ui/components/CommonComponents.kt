@@ -483,31 +483,25 @@ fun ProductImage(
     modifier: Modifier = Modifier,
     colorFilter: ColorFilter? = null
 ) {
-    if (!url.isNullOrBlank()) {
-        val fallbackPainter = androidx.compose.ui.res.painterResource(artForFood(contentDescription))
-        AsyncImage(
+    // the drawing sits underneath, so a dish without a photo, or with one that does not load, still has a picture
+    var loaded by remember(url) { mutableStateOf(false) }
+    Box(modifier = if (loaded) modifier else modifier.background(pastelFor(contentDescription)), contentAlignment = Alignment.Center) {
+        if (!loaded) androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(artForFood(contentDescription)), contentDescription = if (url.isNullOrBlank()) contentDescription else null,
+            colorFilter = colorFilter, modifier = Modifier.fillMaxSize(0.78f)
+        )
+        if (!url.isNullOrBlank()) AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(url)
                 .crossfade(300)
                 .scale(Scale.FILL)
                 .build(),
             contentDescription = contentDescription,
-            modifier = modifier,
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             colorFilter = colorFilter,
-            placeholder = fallbackPainter,
-            error = fallbackPainter
+            onSuccess = { loaded = true }
         )
-    } else {
-        Box(
-            modifier = modifier.background(pastelFor(contentDescription)),
-            contentAlignment = Alignment.Center
-        ) {
-            androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(artForFood(contentDescription)), contentDescription = contentDescription,
-                colorFilter = colorFilter, modifier = Modifier.fillMaxSize(0.78f)
-            )
-        }
     }
 }
 

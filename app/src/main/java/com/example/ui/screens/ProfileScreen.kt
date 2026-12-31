@@ -87,7 +87,7 @@ fun ProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { com.example.ui.components.ScreenTitle("My Account") },
+                title = { com.example.ui.components.ScreenTitle("My account") },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
@@ -201,7 +201,7 @@ fun ProfileScreen(
                         HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.LocationCity,
-                            title = "Delivery City",
+                            title = "Delivery city",
                             subtitle = currentCity?.let { "${it.name}, ${it.state ?: ""}" } ?: "Not selected",
                             onClick = onNavigateToCityPicker,
                             testTag = "menu_item_city"
@@ -209,7 +209,7 @@ fun ProfileScreen(
                         HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
                         ProfileMenuItem(
                             icon = Icons.Outlined.Notifications,
-                            title = "Notifications & Alerts",
+                            title = "Notifications",
                             subtitle = if (unreadNotifications > 0) "$unreadNotifications unread updates" else "Order status & city updates",
                             onClick = {
                                 if (isLoggedIn) onNavigateToNotifications?.invoke()

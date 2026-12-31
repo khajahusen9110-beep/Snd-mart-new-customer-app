@@ -609,7 +609,7 @@ fun CartScreen(
                                         Text(t, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857), modifier = Modifier.padding(10.dp))
                                     }
                                 }
-                                BillRow("Item Subtotal", "₹${"%.2f".format(subtotal)}")
+                                BillRow("Items", "₹${"%.2f".format(subtotal)}")
                                 if (promoDiscount > 0) {
                                     BillRow(
                                         "Offer ${Math.round(cartPromo?.percent ?: 0.0).toInt()}% OFF",

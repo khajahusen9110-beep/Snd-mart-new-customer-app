@@ -50,7 +50,7 @@ import com.example.util.distanceLabel
 import com.example.util.haversineKm
 
 /*
- * "Restaurants for every budget": one themed shelf per price tier (Luxury, Medium, Low budget) with
+ * "Hotels for every budget": one themed shelf per price tier (Luxury, Medium, Low budget) with
  * a gradient banner, tagline, price band and count, then a sideways row of restaurant cards styled
  * for that tier. Tiers come from each hotel's effective_price_tier (its typical dish price against
  * the city's thresholds, or the City Admin's choice).
@@ -131,7 +131,7 @@ fun BudgetShelves(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).testTag("budget_shelves"),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        ListingSectionHeader("Restaurants for every budget")
+        ListingSectionHeader("Hotels for every budget")
         PriceTier.values().forEach { tier ->
             val hotels = shelves[tier].orEmpty()
             if (hotels.isNotEmpty()) {

@@ -1033,16 +1033,16 @@ fun CheckoutScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(
                                     onClick = { showAddAddressDialog = true },
                                     modifier = Modifier.testTag("detect_address_button"),
-                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
                                     colors = ButtonDefaults.textButtonColors(containerColor = NaturalPrimaryContainer, contentColor = NaturalPrimaryDark)
                                 ) {
                                     Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Use my location", fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text("Use my location", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                                 }
                                 TextButton(
                                     onClick = { showAddAddressDialog = true },
@@ -1052,7 +1052,7 @@ fun CheckoutScreen(
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Add new", fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text("Add new", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                                 }
                             }
                         }
@@ -1159,7 +1159,7 @@ fun CheckoutScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Delivery Option",
+                                "Delivery",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1477,7 +1477,7 @@ fun CheckoutScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            "Instructions (optional)",
+                            "Any instructions?",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -1517,7 +1517,7 @@ fun CheckoutScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            "Payment Method",
+                            "How you pay",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -1797,7 +1797,7 @@ fun CheckoutScreen(
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
-                        // Handling + platform fee sit under one "Fees & Other Charges" row; tap to see each (the To Pay total includes them)
+                        // Handling + platform fee sit under one "Other charges" row; tap to see each (the To Pay total includes them)
                         TaxesChargesRow(handlingFee = handlingFee, platformFee = platformFee)
 
                         if (walletApplied > 0.0) {

@@ -662,10 +662,10 @@ fun HotelMenuScreen(
                                     }
                                 }
                             },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(50),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.White,
-                                unfocusedContainerColor = SurfaceVariantLight,
+                                unfocusedContainerColor = Color.White,
                                 focusedBorderColor = NaturalPrimary,
                                 unfocusedBorderColor = Color.Transparent
                             ),
@@ -696,7 +696,6 @@ fun HotelMenuScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        HorizontalDivider(color = OutlineSoft, thickness = 1.dp)
                     }
 
                     // 3 & 4: Single scrollable grid/list of items below reacting to the selected tab
@@ -708,12 +707,7 @@ fun HotelMenuScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Outlined.RestaurantMenu,
-                                    contentDescription = null,
-                                    tint = TextMuted,
-                                    modifier = Modifier.size(48.dp)
-                                )
+                                com.example.ui.components.Art(com.example.R.drawable.art_search, 84.dp)
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = when {
@@ -917,7 +911,7 @@ fun HotelCategoryTabsRow(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
+        color = Color.Transparent,
         shadowElevation = 0.dp
     ) {
         LazyRow(
@@ -987,8 +981,8 @@ fun HotelCategoryCircleTab(
                 .background(
                     if (isRecommended) Brush.linearGradient(listOf(Color(0xFFFFEDD5), Color(0xFFFED7AA)))
                     else if (isAllOption && isSelected) SolidColor(activeColor.copy(alpha = 0.14f))
-                    else if (isAllOption) SolidColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    else SolidColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                    else if (isAllOption) SolidColor(Color.White)
+                    else SolidColor(com.example.ui.components.pastelFor(title))
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -1015,12 +1009,7 @@ fun HotelCategoryCircleTab(
                         .clip(CircleShape)
                 )
             } else {
-                Icon(
-                    imageVector = Icons.Outlined.Fastfood,
-                    contentDescription = title,
-                    tint = if (isSelected) activeColor else TextSecondary,
-                    modifier = Modifier.size(24.dp)
-                )
+                com.example.ui.components.Art(com.example.ui.components.artForFood(title), 38.dp)
             }
         }
 

@@ -1,13 +1,12 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -58,7 +57,6 @@ fun GroceryCategoryList(
                     name = category.name,
                     imageUrl = category.imageUrl,
                     isSelected = selectedCategoryId == category.id,
-                    fallbackIcon = Icons.Outlined.Storefront,
                     onClick = { onCategorySelected(category.id) },
                     testTag = "category_item_${category.id}"
                 )
@@ -72,7 +70,6 @@ private fun GroceryCategoryPill(
     name: String,
     imageUrl: String?,
     isSelected: Boolean,
-    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
@@ -81,8 +78,8 @@ private fun GroceryCategoryPill(
         onClick = onClick,
         shape = RoundedCornerShape(999.dp),
         color = if (isSelected) NaturalPrimary else Color.White,
-        border = BorderStroke(1.dp, if (isSelected) NaturalPrimary else OutlineSoft),
-        shadowElevation = if (isSelected) 6.dp else 1.5.dp,
+        border = null,
+        shadowElevation = 0.dp,
         modifier = modifier.widthIn(min = 132.dp).testTag(testTag)
     ) {
         Row(
@@ -95,20 +92,14 @@ private fun GroceryCategoryPill(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 border = BorderStroke(2.dp, Color.White)
             ) {
-                val fallbackPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(fallbackIcon)
+                Box(Modifier.fillMaxSize().background(pastelFor(name)), contentAlignment = Alignment.Center) { Art(artForFood(name), 32.dp) }
                 if (!imageUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current).data(imageUrl).crossfade(300).scale(Scale.FILL).build(),
                         contentDescription = name,
                         contentScale = ContentScale.Crop,
-                        placeholder = fallbackPainter,
-                        error = fallbackPainter,
                         modifier = Modifier.fillMaxSize().clip(CircleShape)
                     )
-                } else {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(fallbackIcon, contentDescription = name, tint = TextSecondary, modifier = Modifier.size(22.dp))
-                    }
                 }
             }
             Spacer(modifier = Modifier.width(10.dp))

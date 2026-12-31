@@ -149,7 +149,7 @@ fun AddressBookScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "Detect My Current Location",
+                                        "Use my location",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = NaturalOnPrimaryContainer
