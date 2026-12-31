@@ -91,12 +91,11 @@ fun HomeScreen(
     onNavigateToWallet: (() -> Unit)? = null,
     onNavigateToHelper: (() -> Unit)? = null,
     onNavigateToMarket: (() -> Unit)? = null,
-    onNavigateToDeals: (() -> Unit)? = null,
     onNavigateToStores: (() -> Unit)? = null,
     onNavigateToOrder: ((String) -> Unit)? = null,
     onNavigateToHelp: () -> Unit = {},
     onNavigateToReferEarn: () -> Unit = {},
-    /** Opened from a tile on the all-in-one home: only this section, no Grocery/Food/Market/Deals tabs; back goes home. */
+    /** Opened from a tile on the all-in-one home: only this section, no Grocery/Food/Market tabs; back goes home. */
     onExitSection: (() -> Unit)? = null
 ) {
     // One null-safe read of the city id, reused everywhere below (dozens of repeated safe calls made the
@@ -1016,8 +1015,7 @@ fun HomeScreen(
                 onFood = { browsingMode = BrowsingMode.HOTELS },
                 onHelper = { onNavigateToHelper?.invoke() },
                 marketCityId = homeCityId,
-                onMarket = onNavigateToMarket,
-                onDeals = onNavigateToDeals
+                onMarket = onNavigateToMarket
             )
             }
             HomePillSearch(
@@ -1131,7 +1129,7 @@ fun HomeScreen(
                         }
 
                         if (searchQuery.isBlank()) {
-                            // City Admin banners, else the default Deals banner (with its optional admin photo)
+                            // City Admin banners, else the default grocery banner (with its optional admin photo)
                             item(span = { GridItemSpan(2) }) {
                                 if (promoBanners.isNotEmpty()) {
                                     PromoBannerCarousel(
@@ -1140,7 +1138,7 @@ fun HomeScreen(
                                         modifier = Modifier.padding(vertical = 4.dp)
                                     )
                                 } else {
-                                    NaturalFeaturedDealsBanner(
+                                    GroceryBanner(
                                         modifier = Modifier.padding(vertical = 4.dp)
                                     )
                                 }
@@ -1645,11 +1643,11 @@ fun HomeScreen(
 }
 
 @Composable
-fun NaturalFeaturedDealsBanner(
+fun GroceryBanner(
     modifier: Modifier = Modifier
 ) {
     val theme = LocalCityTheme.current
-    val photo = theme.dealsBannerImageUrl
+    val photo = theme.groceryBannerImageUrl
     Box(
         modifier = modifier
             .fillMaxWidth()

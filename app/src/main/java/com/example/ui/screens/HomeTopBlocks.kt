@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Handyman
-import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -117,19 +116,15 @@ fun HomeModeTabs(
     onHelper: () -> Unit = {},
     // Marketplace: third tab, shown only in cities where the City Admin turned it on
     marketCityId: String? = null,
-    onMarket: (() -> Unit)? = null,
-    // Online Deals: shown in every city once the team switches the Deals section on in City Admin
-    onDeals: (() -> Unit)? = null
+    onMarket: (() -> Unit)? = null
 ) {
     val marketOn = onMarket != null && rememberMarketEnabled(marketCityId)
-    val dealsOn = onDeals != null && rememberDealsEnabled()
-    val compact = listOf(marketOn, helperOn, dealsOn).count { it } >= 2
+    val compact = marketOn && helperOn
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("home_mode_toggle"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ModeTab(Icons.Filled.ShoppingCart, groceryTitle, grocerySub, selected = !foodSelected, enabled = groceryEnabled, tag = "toggle_grocery", compact = compact, onClick = onGrocery)
         ModeTab(Icons.Filled.Restaurant, "Food", if (helperOn || marketOn) "Hot meals" else "Delicious Food", selected = foodSelected, enabled = foodEnabled, tag = "toggle_hotels", compact = compact, onClick = onFood)
         if (marketOn) ModeTab(Icons.Filled.Handshake, "Market", "Rent & Jobs", selected = false, tag = "toggle_market", compact = compact, onClick = { onMarket?.invoke() })
         if (helperOn) ModeTab(Icons.Filled.Handyman, "Helper", "Any request", selected = false, tag = "toggle_helper", compact = compact, onClick = onHelper)
-        if (dealsOn) ModeTab(Icons.Filled.LocalOffer, "Deals", "Online sale", selected = false, tag = "toggle_deals", compact = compact, onClick = { onDeals?.invoke() })
     }
 }
 
@@ -199,15 +194,6 @@ fun openSupportWhatsApp(context: android.content.Context) {
     runCatching {
         context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/${com.example.util.SupportConstants.BOT_WHATSAPP}?text=${android.net.Uri.encode("Hi SND Mart")}")))
     }
-}
-
-/** True once the team has switched the Online Deals section on (City Admin > Online Deals > Settings). */
-@Composable
-fun rememberDealsEnabled(): Boolean {
-    val enabled by androidx.compose.runtime.produceState(initialValue = false) {
-        value = com.example.data.repository.DealsRepository.enabled()
-    }
-    return enabled
 }
 
 /** True where the City Admin has turned Marketplace on. */

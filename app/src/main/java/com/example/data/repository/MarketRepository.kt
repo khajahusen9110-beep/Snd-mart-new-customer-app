@@ -798,7 +798,7 @@ object MarketRepository {
         }
 
     /**
-     * Photos for the home section tiles, by section key (food, stores, deals, jobs, property, second_hand, helper).
+     * Photos for the home section tiles, by section key (food, stores, jobs, property, second_hand, helper).
      * A photo set for this city wins over the every-city one. Empty when none is set or the server does not have them yet.
      */
     suspend fun hubTileImages(cityId: String?): Map<String, String> {

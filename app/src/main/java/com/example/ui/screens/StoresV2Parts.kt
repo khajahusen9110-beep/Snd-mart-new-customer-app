@@ -281,7 +281,7 @@ fun ShopNameHits(shops: List<StoreListItem>, onOpen: (String) -> Unit) {
     }
 }
 
-/** A horizontal shelf of products ("Buy again", "Under ₹99", "Deals"). */
+/** A horizontal shelf of products ("Buy again", "Under ₹99", "Below MRP"). */
 @Composable
 fun QuickItemShelf(title: String, subtitle: String?, items: List<StoreQuickItem>, inCart: (StoreQuickItem) -> Int, onAdd: (StoreQuickItem) -> Unit, onOpenStore: (String) -> Unit, tag: String) {
     if (items.isEmpty()) return

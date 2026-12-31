@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 
-/** Food opened from a tile on the all-in-one home: only Food, no old Grocery/Food/Market/Deals tabs, and back goes home. */
+/** Food opened from a tile on the all-in-one home: only Food, no old Grocery/Food/Market tabs, and back goes home. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [36])
@@ -66,7 +66,7 @@ class HubSectionPageTest {
         rule.setContent {
             HomeScreen(
                 repository = repo, selectedCity = city, deliveryAddressLabel = "Gandhi Nagar", onCityChangeRequested = {},
-                onNavigateToCart = {}, onNavigateToHotelMenu = { _, _ -> }, onNavigateToMarket = {}, onNavigateToDeals = {},
+                onNavigateToCart = {}, onNavigateToHotelMenu = { _, _ -> }, onNavigateToMarket = {},
                 onExitSection = onExit,
             )
         }

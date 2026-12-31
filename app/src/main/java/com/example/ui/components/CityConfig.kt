@@ -23,11 +23,11 @@ data class CityTheme(
     val groceryBannerEnd: Color = Color(0xFF0E4F30),
     val soldBadgeStart: Color = Color(0xFFD2520C),
     val soldBadgeEnd: Color = Color(0xFFC2410C),
-    /** "Ocean" accent: the Deals banner background and blue links/tags. */
+    /** "Ocean" accent: the grocery banner background and blue links/tags. */
     val ocean: Color = Color(0xFF177A48),
     val offerBannerGroceryImageUrl: String? = null,
     val offerBannerFoodImageUrl: String? = null,
-    val dealsBannerImageUrl: String? = null,
+    val groceryBannerImageUrl: String? = null,
     val foodPromoBannerImageUrl: String? = null
 ) {
     val foodPromoBrush: Brush get() = Brush.linearGradient(listOf(foodPromoStart, foodPromoEnd))
@@ -54,7 +54,7 @@ fun CityThemeRow.toCityTheme(): CityTheme {
         ocean = parseHexColor(oceanColor, d.ocean),
         offerBannerGroceryImageUrl = offerBannerGroceryImageUrl?.takeIf { it.startsWith("https://") },
         offerBannerFoodImageUrl = offerBannerFoodImageUrl?.takeIf { it.startsWith("https://") },
-        dealsBannerImageUrl = dealsBannerImageUrl?.takeIf { it.startsWith("https://") },
+        groceryBannerImageUrl = groceryBannerImageUrl?.takeIf { it.startsWith("https://") },
         foodPromoBannerImageUrl = foodPromoBannerImageUrl?.takeIf { it.startsWith("https://") }
     )
 }

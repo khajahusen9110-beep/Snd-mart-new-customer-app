@@ -48,7 +48,7 @@ import kotlinx.coroutines.coroutineScope
 // =====================================================================================================================
 
 /** The sections a tile can open. The app (MainActivity) decides where each one goes. */
-enum class HubSection { Food, Stores, Deals, Jobs, Property, SecondHand, Helper }
+enum class HubSection { Food, Stores, Jobs, Property, SecondHand, Helper }
 
 /** Everything the home needs from the app, so the screen itself has no navigation code (and tests can pass fakes). */
 class HubActions(
@@ -72,7 +72,7 @@ private sealed interface Preview<out T> {
 
 /** Which tiles this city has. Food, Stores and Helper follow the city's own switches. */
 data class HubTiles(
-    val food: Boolean = true, val stores: Boolean = true, val storesAreShops: Boolean = false, val deals: Boolean = false,
+    val food: Boolean = true, val stores: Boolean = true, val storesAreShops: Boolean = false,
     val market: Boolean = true, val helper: Boolean = false,
 )
 
@@ -188,7 +188,7 @@ private fun HubSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 // ------------------------------------------------------------------------------------------------ section tiles
 
-private data class Tile(val section: HubSection, val art: Int, val title: String, val sub: String, val bg: Color = Color.White, val tag: String? = null)
+private data class Tile(val section: HubSection, val art: Int, val title: String, val sub: String, val bg: Color = Color.White)
 
 /** Food and shops big on top, everything else as small white tiles under them. Only what this city has. */
 @Composable
@@ -203,7 +203,6 @@ private fun SectionGrid(t: HubTiles, images: Map<String, String>, onOpen: (HubSe
             add(Tile(HubSection.Property, R.drawable.art_home, "Property", "Rent, buy, plots"))
             add(Tile(HubSection.SecondHand, R.drawable.art_used, "Second-hand", "Buy & sell"))
         }
-        if (t.deals) add(Tile(HubSection.Deals, R.drawable.art_deal, "Deals", "Online offers", tag = "NEW"))
         if (t.helper) add(Tile(HubSection.Helper, R.drawable.art_helper, "Helper", "Quick help"))
     }
     Column(modifier.padding(horizontal = MkGutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -248,10 +247,6 @@ private fun SmallTile(t: Tile, photo: String?, modifier: Modifier, onClick: () -
             Spacer(Modifier.height(6.dp))
             Text(t.title, style = MkType.Label.copy(fontSize = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350) 12.5.sp else 14.sp), color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (t.tag != null) Text(
-            t.tag, color = InkOnOrange, style = MkType.Micro.copy(fontSize = 10.sp),
-            modifier = Modifier.align(Alignment.TopEnd).padding(7.dp).clip(MkShape.Pill).background(Mk.Orange).padding(horizontal = 6.dp),
-        )
     }
 }
 

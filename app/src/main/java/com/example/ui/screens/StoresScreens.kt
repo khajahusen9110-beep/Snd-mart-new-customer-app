@@ -74,8 +74,7 @@ fun StoresScreen(
     onOpenHelp: () -> Unit = {},
     onOpenMarket: (() -> Unit)? = null,
     onOpenCart: () -> Unit = {},
-    onOpenDeals: (() -> Unit)? = null,
-    /** false when opened from a tile on the all-in-one home: only Stores, no Grocery/Food/Market/Deals tabs. */
+    /** false when opened from a tile on the all-in-one home: only Stores, no Grocery/Food/Market tabs. */
     showModeTabs: Boolean = true
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -165,10 +164,10 @@ fun StoresScreen(
     val searching = query.length >= 2
     val shopHits = remember(sorted, query) { matchShops(sorted, query) }
 
-    // "Buy again", "Under ₹99" and "Deals" shelves (empty ones are not shown)
+    // "Buy again", "Under ₹99" and "Below MRP" shelves (empty ones are not shown)
     val buyAgain by produceState<List<StoreQuickItem>>(emptyList(), cityId) { value = if (cityId != null) StoresRepository.buyAgain() else emptyList() }
     val under99 by produceState<List<StoreQuickItem>>(emptyList(), cityId, loc, locDone) { value = if (cityId != null && locDone) StoresRepository.shelf(cityId, "under_99", loc) else emptyList() }
-    val deals by produceState<List<StoreQuickItem>>(emptyList(), cityId, loc, locDone) { value = if (cityId != null && locDone) StoresRepository.shelf(cityId, "deals", loc) else emptyList() }
+    val belowMrp by produceState<List<StoreQuickItem>>(emptyList(), cityId, loc, locDone) { value = if (cityId != null && locDone) StoresRepository.shelf(cityId, "deals", loc) else emptyList() }
     // the city's live coupon, shown on open shop cards
     val coupon by produceState<com.example.data.model.Coupon?>(null, cityId) { value = cityId?.let { runCatching { repository.getPromoCoupon(it) }.getOrNull() } }
     val offerText = coupon?.let { "${com.example.util.couponHeadline(it)} · code ${it.code}" }
@@ -211,7 +210,7 @@ fun StoresScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
         ) {
-            if (showModeTabs) item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket, onDeals = onOpenDeals) }
+            if (showModeTabs) item { HomeModeTabs(foodSelected = false, groceryTitle = "Stores", grocerySub = "Local shops", helperOn = helperOn, onGrocery = {}, onFood = onOpenFood, onHelper = onOpenHelper, marketCityId = cityId, onMarket = onOpenMarket) }
             item { HomePillSearch(value = text, onChange = { text = it }, hint = "Search products in nearby shops", tag = "stores_search", onVoice = { voiceOpen = true }) }
             if (!searching) item { SearchSuggestions(recent, trending, onPick = { text = it; query = it }, onClearRecent = { com.example.data.local.StorePrefs.clearRecent(ctx) }) }
             item { com.example.remote.RemoteBlocksStrip("stores", onScreen = { com.example.remote.RemoteActions.open(it) }, modifier = Modifier.offset(x = (-16).dp)) }
@@ -300,7 +299,7 @@ fun StoresScreen(
                 }
                 if (shops.size in 0..1 && stores != null) item(key = "sponsored") { com.example.ui.components.SponsoredSlot(repository, cityId, "stores_home") }
                 if (catId == null) item { QuickItemShelf("Under ₹99", "Everyday items from open shops near you", under99, { qtyInCart(it.storeId, it.productId) }, { addProduct(it.storeId, it.storeName, it.productId) }, onOpenStore, "under_99_row") }
-                if (catId == null) item { QuickItemShelf("Deals", "Selling below MRP right now", deals, { qtyInCart(it.storeId, it.productId) }, { addProduct(it.storeId, it.storeName, it.productId) }, onOpenStore, "deals_row") }
+                if (catId == null) item { QuickItemShelf("Below MRP", "Shops near you selling for less today", belowMrp, { qtyInCart(it.storeId, it.productId) }, { addProduct(it.storeId, it.storeName, it.productId) }, onOpenStore, "deals_row") }
                 if (shops.isNotEmpty()) item {
                     StoresFootnote("Open shops first" + (if (loc != null) " · nearest first" else "") + " · within ${(cfg?.radiusKm ?: 5.0).toInt()} km")
                 }
