@@ -137,7 +137,7 @@ class MarketScreenshotTest {
         p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":true,"contact_unlock_amount":9,"boost_enabled":true,"boost_price":49,"boost_days":7}]"""
         // Vehicles has no live post yet; the old jobs section is still sent by the server and must never show
  p.endsWith("mp_category_counts") && emptyCity -> """[{"category_id":"p","n":0},{"category_id":"j","n":0}]"""
-        p.endsWith("mp_category_counts") -> """[{"category_id":"p","n":3},{"category_id":"c1","n":3},{"category_id":"j","n":0},{"category_id":"j1","n":0}]"""
+        p.endsWith("mp_category_counts") -> """[{"category_id":"p","n":3},{"category_id":"c1","n":3},{"category_id":"j","n":0},{"category_id":"j1","n":0},{"category_id":"v","n":0}]"""
         p.endsWith("mp_unlock_info") -> """[{"required":true,"amount":9,"paid":false}]"""
         p.endsWith("mp_seller_stats") -> STATS
         p.endsWith("/mp_favorites") -> if (sel.contains("mp_listings")) FAVS else """[{"listing_id":"l1"}]"""
