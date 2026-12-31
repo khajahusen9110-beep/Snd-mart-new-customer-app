@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -103,8 +104,11 @@ fun HomeBrandHeader(
 @Composable
 private fun BrandLogo() {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("brand_logo")) {
-        Image(painter = painterResource(R.drawable.sndmart_icon), contentDescription = null, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)))
-        Spacer(Modifier.width(6.dp))
+        // on narrow phones the name alone, so the bell and WhatsApp buttons keep their full size
+        if (LocalConfiguration.current.screenWidthDp >= 380) {
+            Image(painter = painterResource(R.drawable.sndmart_icon), contentDescription = null, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)))
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = Color.White)) { append("My") }
