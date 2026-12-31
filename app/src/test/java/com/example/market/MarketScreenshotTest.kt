@@ -258,7 +258,9 @@ class MarketScreenshotTest {
   }
   @Test fun e2_whatsapp_fee() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }
-    waitText("WhatsApp the seller"); rule.waitForIdle()
+    waitText("Offers on your posts"); rule.waitForIdle()
+    // the list only builds what is on the screen, so go to the card first
+    rule.onNode(hasScrollToKeyAction()).performScrollToNode(hasText("WhatsApp the seller", substring = true)); rule.waitForIdle()
     // the new Offers / Job applications tabs push this button just below the screen edge
     rule.onNodeWithText("WhatsApp the seller", substring = true).performScrollTo(); rule.waitForIdle()
     rule.onNodeWithText("WhatsApp the seller", substring = true).performClick()
@@ -319,7 +321,7 @@ class MarketScreenshotTest {
     rule.onNodeWithText("Owner").assertExists()
     rule.onAllNodesWithText("Km driven").assertCountEquals(0)
     // Type comes before Brand, Brand before Year (the database order would be year, brand, model, ...)
-    val top = { s: String -> rule.onNodeWithText(s).fetchSemanticsNode().boundsInRoot.let { it.top * 10000 + it.left } }
+    val top = { s: String -> rule.onNodeWithText(s).fetchSemanticsNode().positionInRoot.let { it.y * 10000 + it.x } }
     org.junit.Assert.assertTrue("details are not in question order", top("Type") < top("Brand") && top("Brand") < top("Year") && top("Year") < top("Insurance"))
     shot("23_item_detail_bike")
   }

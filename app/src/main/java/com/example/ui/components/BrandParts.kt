@@ -70,6 +70,9 @@ fun artForFood(name: String?): Int {
         has("milk", "curd", "dairy", "paneer", "ಹಾಲು", "ಮೊಸರು") -> R.drawable.art_milk
         has("vegetable", "sabzi", "leaf", "ತರಕಾರಿ") -> R.drawable.art_veg
         has("rice", "atta", "dal", "flour", "grain", "staple", "ಅಕ್ಕಿ") -> R.drawable.art_rice
+        has("medic", "tablet", "syrup", "pharma") -> R.drawable.art_medicine
+        has("soap", "shampoo", "deterg", "oil", "tooth", "brush", "clean", "salt", "sugar", "coffee", "biscuit", "snack", "powder", "bakery", "bread",
+            "kirana", "grocer", "store", "shop", "mart", "ಅಂಗಡಿ", "ಕಿರಾಣಿ") -> R.drawable.art_basket
         else -> R.drawable.art_thali
     }
 }
