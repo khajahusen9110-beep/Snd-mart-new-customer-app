@@ -199,53 +199,20 @@ fun BudgetShelf(
     }
 }
 
-/** Flat colour banner that names the budget and opens the full list. */
+/** Names the budget and opens the full list. */
 @Composable
 private fun ShelfBanner(tier: PriceTier, tagline: String, band: String, count: Int, onSeeAll: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(tier.start, tier.end)))
-            .clickable(onClick = onSeeAll)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(tier.icon, contentDescription = null, tint = tier.accent, modifier = Modifier.size(26.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(tier.label, color = tier.accent, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(tagline, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(band, color = Color.White.copy(alpha = 0.8f), fontSize = 11.5.sp, maxLines = 1)
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (tier == PriceTier.LUXURY) Color(0xFFFBE9B7) else Color.White)
-                    .padding(start = 11.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-            ) {
-                Text(
-                    "See all $count",
-                    color = if (tier == PriceTier.LUXURY) Color(0xFF17241C) else tier.end,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = if (tier == PriceTier.LUXURY) Color(0xFF17241C) else tier.end,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onSeeAll), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(tier.start, tier.end))), contentAlignment = Alignment.Center) {
+            Icon(tier.icon, contentDescription = null, tint = tier.accent, modifier = Modifier.size(23.dp))
         }
+        Spacer(Modifier.width(11.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(tier.label, color = TextPrimary, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(band.ifBlank { tagline }, color = TextMuted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text("See all $count", color = NaturalPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -264,77 +231,13 @@ private fun TierHotelCard(
     LaunchedEffect(vendor.id, knownRating) {
         rating = knownRating ?: repository.getVendorRatingSummary(vendor.id)
     }
-    val grayscale = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
-    Card(
-        modifier = Modifier.width(236.dp).clickable(onClick = onClick).testTag("tier_card_${vendor.id}"),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = style.cardBg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
-                ProductImage(
-                    url = vendor.bannerUrl,
-                    contentDescription = vendor.name,
-                    modifier = Modifier.fillMaxSize(),
-                    colorFilter = if (isOpen) null else grayscale
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(style.ribbonBg)
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
-                ) {
-                    Icon(style.ribbonIcon, contentDescription = null, tint = style.ribbonFg, modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text(style.ribbon, color = style.ribbonFg, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                }
-                if (!isOpen) {
-                    Text(
-                        "Closed now",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF45554B))
-                            .padding(horizontal = 6.dp, vertical = 3.dp)
-                    )
-                }
-                val r = rating?.first
-                if (r != null && r > 0) {
-                    com.example.ui.components.RatingPill("%.1f".format(r), Modifier.align(Alignment.BottomEnd).padding(8.dp))
-                }
-            }
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Text(
-                    vendor.name,
-                    color = style.nameColor,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val meta = listOfNotNull(
-                    if (isOpen) deliveryEtaLabel(distanceKm) else null,
-                    distanceKm?.let { distanceLabel(it) }
-                ).ifEmpty { listOfNotNull(vendor.address?.takeIf { it.isNotBlank() }) }
-                if (meta.isNotEmpty()) {
-                    Spacer(Modifier.height(3.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = style.metaColor, modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(meta.joinToString("  •  "), color = style.metaColor, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
+    val meta = listOfNotNull(if (isOpen) deliveryEtaLabel(distanceKm) else null, distanceKm?.let { distanceLabel(it) })
+        .ifEmpty { listOfNotNull(vendor.address?.takeIf { it.isNotBlank() }) }
+    com.example.ui.components.PhotoDealCard(
+        vendor.name, meta.joinToString("  ·  "), vendor.bannerUrl, onClick, Modifier.width(226.dp).testTag("tier_card_${vendor.id}"),
+        tag = if (isOpen) style.ribbon else "Closed now", tagColor = style.ribbonBg, tagText = style.ribbonFg,
+        rating = rating?.first?.takeIf { it > 0 }?.let { "%.1f".format(it) }, dimmed = !isOpen, height = 172.dp
+    )
 }
 
 @Composable
@@ -342,7 +245,7 @@ private fun SeeAllTile(tier: PriceTier, count: Int, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .width(120.dp)
-            .height(208.dp)
+            .height(172.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Brush.verticalGradient(listOf(tier.start, tier.end)))
             .clickable(onClick = onClick),

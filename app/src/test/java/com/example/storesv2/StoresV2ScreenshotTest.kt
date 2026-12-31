@@ -159,7 +159,7 @@ class StoresV2ScreenshotTest {
   @Test fun d_shop_page_closed() {
     val closed = menu.copy(isOpen = false, open = StoreOpenInfo("closed", tomorrow7am(), false), name = "Sweet Home Bakery", categoryName = "Bakery & Cakes")
     phone {
-      StoreHero(closed)
+      StoreHero(closed, {})
       StoreInfoStrip(closed, 20.0)
       ClosedShopNote(closed.open, cfg)
       products.take(3).let { row ->

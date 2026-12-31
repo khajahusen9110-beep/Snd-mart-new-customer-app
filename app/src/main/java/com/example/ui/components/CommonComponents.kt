@@ -620,7 +620,7 @@ fun ErrorCard(
             ) {
                 Button(
                     onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
                     shape = RoundedCornerShape(26.dp),
                     modifier = Modifier.testTag("error_retry_button")
                 ) {
@@ -669,7 +669,7 @@ fun BillRow(
 }
 
 /**
- * Orange floating cart bar displayed near the bottom of browsing screens
+ * Dark green floating cart bar displayed near the bottom of browsing screens
  * (Home screen grocery grid, hotel menu) when items exist in the active cart.
  * Shows item count and total price on the left, and a direct "Checkout →" action on the right.
  */
@@ -709,9 +709,9 @@ fun FloatingCartButton(
     ) {
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(32.dp),
-            color = BrandOrange,
-            contentColor = InkOnOrange,
+            shape = RoundedCornerShape(22.dp),
+            color = NaturalPrimaryDark,
+            contentColor = Color.White,
             shadowElevation = 10.dp,
             modifier = Modifier.fillMaxWidth().testTag(testTag)
         ) {
@@ -720,15 +720,15 @@ fun FloatingCartButton(
                     Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             if (left <= 0.0) "Free delivery amount reached" else "Add ₹${"%.0f".format(left)} more for free delivery",
-                            color = InkOnOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp
+                            color = Color(0xFFD9EFE1), fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp
                         )
-                        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.45f))) {
-                            Box(Modifier.fillMaxWidth(pct).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(NaturalPrimaryDark))
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.22f))) {
+                            Box(Modifier.fillMaxWidth(pct).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(BrandOrange))
                         }
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(58.dp).padding(start = 22.dp, end = 7.dp),
+                    modifier = Modifier.fillMaxWidth().height(62.dp).padding(start = 20.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -738,12 +738,12 @@ fun FloatingCartButton(
                         modifier = Modifier.weight(1f, fill = false).graphicsLayer { scaleX = bump.value; scaleY = bump.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
                     )
                     Row(
-                        Modifier.height(44.dp).clip(RoundedCornerShape(50)).background(Color.White).padding(start = 18.dp, end = 12.dp),
+                        Modifier.height(46.dp).clip(RoundedCornerShape(17.dp)).background(BrandOrange).padding(start = 18.dp, end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Checkout", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, softWrap = false)
+                        Text("Checkout", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = InkOnOrange, maxLines = 1, softWrap = false)
                         Spacer(Modifier.width(4.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Proceed to Checkout", tint = TextPrimary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Proceed to Checkout", tint = InkOnOrange, modifier = Modifier.size(18.dp))
                     }
                 }
             }

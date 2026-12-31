@@ -45,8 +45,8 @@ fun MaintenanceScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             // Visual Hero Badge
-            Box(Modifier.size(168.dp).clip(CircleShape).background(PastelMint), contentAlignment = Alignment.Center) {
-                com.example.ui.components.Art(com.example.R.drawable.art_basket, 104.dp)
+            Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(38.dp)).background(com.example.ui.components.BandGreen), contentAlignment = Alignment.Center) {
+                com.example.ui.components.Art(com.example.R.drawable.art_basket, 164.dp)
             }
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -104,7 +104,7 @@ fun MaintenanceScreen(
                     .height(54.dp)
                     .testTag("maintenance_retry_button"),
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange)
             ) {
                 if (isChecking) {
                     CircularProgressIndicator(

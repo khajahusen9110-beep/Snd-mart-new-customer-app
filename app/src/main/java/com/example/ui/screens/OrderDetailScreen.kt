@@ -407,8 +407,8 @@ fun OrderDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { com.example.ui.components.ScreenTitle(order?.orderNumber ?: "Your order") },
+            com.example.ui.components.SheetTopBar(
+                title = { com.example.ui.components.ScreenTitle(order?.let { orderHeadline(it.status) } ?: "Your order", order?.orderNumber) },
                 navigationIcon = {
                     com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
@@ -417,7 +417,7 @@ fun OrderDetailScreen(
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                below = order?.takeIf { orderStepIndex(it.status, statusHistory) >= 0 }?.let { o -> { OrderStepBar(orderStepIndex(o.status, statusHistory)) } }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -431,6 +431,7 @@ fun OrderDetailScreen(
                 if (delivered && (orderItems.isNotEmpty() || !hasReviewed)) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = com.example.ui.components.SheetTop,
                         shadowElevation = 8.dp,
                         color = MaterialTheme.colorScheme.surface
                     ) {
@@ -458,8 +459,10 @@ fun OrderDetailScreen(
                                         }
                                     }
                                 },
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("reorder_button"),
-                                shape = RoundedCornerShape(50)
+                                modifier = Modifier.weight(1f).height(56.dp).testTag("reorder_button"),
+                                border = null,
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                shape = RoundedCornerShape(18.dp)
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -469,10 +472,10 @@ fun OrderDetailScreen(
                                 onClick = { showReviewDialog = true },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(56.dp)
                                     .testTag("rate_order_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(50)
+                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimaryDark),
+                                shape = RoundedCornerShape(18.dp)
                             ) {
                                 Icon(Icons.Default.Star, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -865,32 +868,6 @@ fun OrderDetailScreen(
                         }
                     }
 
-                    // 3. Order Progress Stepper
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("order_stepper_card"),
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = null
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    "Your order",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(14.dp))
-                                OrderStatusStepper(
-                                    currentStatus = currentOrder.status,
-                                    history = statusHistory,
-                                    cancellationReason = orderCancellation?.reason
-                                )
-                            }
-                        }
-                    }
-
                     // 4. Order Items
                     item {
                         Card(
@@ -900,11 +877,7 @@ fun OrderDetailScreen(
                             border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    "Items (${orderItems.count { !it.isRejected }})",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                com.example.ui.components.BlockTitle("Items (${orderItems.count { !it.isRejected }})")
                                 Spacer(modifier = Modifier.height(8.dp))
                                 if (orderItems.isEmpty()) {
                                     Text(
@@ -923,7 +896,7 @@ fun OrderDetailScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(item.productName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (item.isRejected) TextSecondary else Color.Unspecified, textDecoration = if (item.isRejected) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                                                Text(item.productName, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp, color = if (item.isRejected) TextSecondary else Color.Unspecified, textDecoration = if (item.isRejected) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
                                                 if (item.isRejected) Text("Not available at the store. Removed from your bill.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
                                                 if (!item.customNote.isNullOrBlank() || !item.customPhotoPath.isNullOrBlank()) {
                                                     Text(listOfNotNull(item.customNote?.takeIf { it.isNotBlank() }?.let { "$it" }, item.customPhotoPath?.takeIf { it.isNotBlank() }?.let { "Photo sent to the shop" }).joinToString(" · "), fontSize = 12.sp)
@@ -936,8 +909,8 @@ fun OrderDetailScreen(
                                             }
                                             Text(
                                                 "₹${"%.0f".format(item.totalPrice)}",
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 16.5.sp,
                                                 color = if (item.isRejected) TextSecondary else Color.Unspecified,
                                                 textDecoration = if (item.isRejected) androidx.compose.ui.text.style.TextDecoration.LineThrough else null
                                             )
@@ -957,7 +930,7 @@ fun OrderDetailScreen(
                             border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text("Bill", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                com.example.ui.components.BlockTitle("Bill")
                                 Spacer(modifier = Modifier.height(8.dp))
                                 val displayPaymentMethod = when (currentOrder.paymentMethod.lowercase()) {
                                     "cash" -> if (currentOrder.paymentStatus.lowercase() == "cod") "Cash on Delivery (COD)" else "Cash"
@@ -1043,20 +1016,42 @@ fun OrderDetailScreen(
                                             .fillMaxWidth()
                                             .height(48.dp)
                                             .testTag("retry_upi_payment_button"),
-                                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                        shape = RoundedCornerShape(50)
+                                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                        shape = RoundedCornerShape(18.dp)
                                     ) {
                                         if (isPayingUpi) {
-                                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                            CircularProgressIndicator(color = InkOnOrange, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                             Spacer(modifier = Modifier.width(8.dp))
-                                            Text(upiPaymentMessage, color = Color.White, fontSize = 14.sp)
+                                            Text(upiPaymentMessage, color = InkOnOrange, fontSize = 14.sp)
                                         } else {
-                                            Icon(Icons.Default.Payment, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                            Icon(Icons.Default.Payment, contentDescription = null, tint = InkOnOrange, modifier = Modifier.size(20.dp))
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text("Pay by UPI (₹${"%.0f".format(currentOrder.totalAmount)})", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // 3. Order Progress Stepper
+                    item {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("order_stepper_card"),
+                            shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = null
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                com.example.ui.components.BlockTitle("Every step")
+                                Spacer(modifier = Modifier.height(14.dp))
+                                OrderStatusStepper(
+                                    currentStatus = currentOrder.status,
+                                    history = statusHistory,
+                                    cancellationReason = orderCancellation?.reason
+                                )
                             }
                         }
                     }
@@ -1070,7 +1065,7 @@ fun OrderDetailScreen(
                             border = null
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text("Need help?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                com.example.ui.components.BlockTitle("Need help?")
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     "Chat with the Myzaar assistant on WhatsApp. It will show this order and help you.",
@@ -1201,11 +1196,11 @@ fun OrderDetailScreen(
                         }
                     },
                     enabled = !isSubmittingReview,
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(50)
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                    shape = RoundedCornerShape(18.dp)
                 ) {
                     if (isSubmittingReview) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = InkOnOrange, strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Submitting...")
                     } else {
@@ -1227,6 +1222,51 @@ fun OrderDetailScreen(
             onRevealed = { coroutineScope.launch { repository.scratchMyCard(orderId) } },
             onDismiss = { scratchCardAmount = null }
         )
+    }
+}
+
+private val ORDER_STEPS = listOf("pending", "confirmed", "preparing", "ready", "out_for_delivery", "delivered")
+
+/** The order's state in a few words, as the big title on top of its page. */
+internal fun orderHeadline(status: String): String = when (status.lowercase()) {
+    "pending" -> "Order placed"
+    "confirmed" -> "Order confirmed"
+    "preparing" -> "Being prepared"
+    "ready" -> "Ready to leave"
+    "out_for_delivery" -> "On the way"
+    "delivered" -> "Delivered"
+    "cancelled" -> "Cancelled"
+    "rejected" -> "Not accepted"
+    else -> status.replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
+
+/** How far the order is (0 to 5): the last step in its history, else its own state; -1 for a cancelled or rejected order. */
+internal fun orderStepIndex(status: String, history: List<OrderStatusHistory>): Int {
+    val now = status.lowercase()
+    if (now == "cancelled" || now == "rejected") return -1
+    return ORDER_STEPS.indexOf(history.lastOrNull()?.status?.lowercase() ?: now).takeIf { it >= 0 } ?: ORDER_STEPS.indexOf(now)
+}
+
+/** Placed, cooking, on the way, delivered: four pictures joined by a line, on the green band. */
+@Composable
+internal fun OrderStepBar(step: Int, modifier: Modifier = Modifier) {
+    // the six states of an order fall into four pictures
+    val stage = when { step >= 5 -> 3; step >= 4 -> 2; step >= 1 -> 1; else -> 0 }
+    val stops = listOf(Icons.Default.Receipt to "Placed", Icons.Default.Restaurant to "Preparing", Icons.Default.TwoWheeler to "On the way", Icons.Default.Home to "Delivered")
+    Row(modifier.fillMaxWidth().padding(horizontal = 10.dp).testTag("order_step_bar"), verticalAlignment = Alignment.Top) {
+        stops.forEachIndexed { i, (icon, label) ->
+            val on = i <= stage
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(4.dp).background(if (i == 0) Color.Transparent else if (on) BrandOrange else Color.White.copy(alpha = 0.25f)))
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(if (i == stage) BrandOrange else if (on) Color.White else Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = if (i == stage) InkOnOrange else if (on) NaturalPrimaryDark else Color.White.copy(alpha = 0.8f), modifier = Modifier.size(23.dp))
+                    }
+                    Box(Modifier.weight(1f).height(4.dp).background(if (i == stops.lastIndex) Color.Transparent else if (i < stage) BrandOrange else Color.White.copy(alpha = 0.25f)))
+                }
+                Text(label, color = Color.White, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = if (i == stage) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
+            }
+        }
     }
 }
 
@@ -1663,15 +1703,15 @@ fun DeliveryPartnerCardContent(
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = { onCallClick() },
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                    shape = RoundedCornerShape(18.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("call_partner_button")
                 ) {
                     Icon(
                         Icons.Default.Phone,
                         contentDescription = "Call Partner",
-                        tint = Color.White,
+                        tint = InkOnOrange,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -1679,7 +1719,7 @@ fun DeliveryPartnerCardContent(
                         text = "Call",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = Color.White
+                        color = InkOnOrange
                     )
                 }
             }

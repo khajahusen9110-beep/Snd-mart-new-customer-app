@@ -341,7 +341,7 @@ class MarketScreenshotTest {
     rule.mainClock.autoAdvance = false
     rule.setContent { SndmartTheme { MarketScreen(session, {}, {}, {}, {}, onTab = {}) } }
     pump("2 BHK house"); shot("30_market_home_new")
-    rule.onAllNodesWithText("Under 1 km away").onFirst().assertExists() // distance badge on the photo
+    rule.onAllNodesWithText("Under 1 km", substring = true).onFirst().assertExists() // how far it is, on the photo
     rule.onNodeWithText("Property").performClick(); pump("House for rent")
     rule.onNodeWithText("House for rent").performClick(); rule.mainClock.advanceTimeBy(500)
     rule.onNodeWithText("Filters").performScrollTo().performClick(); rule.mainClock.advanceTimeBy(800)

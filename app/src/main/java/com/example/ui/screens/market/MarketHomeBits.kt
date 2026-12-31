@@ -71,6 +71,7 @@ internal fun SafetyStrip(onTips: () -> Unit, modifier: Modifier = Modifier) {
             Text("Safe by design", style = MkType.Label, color = Mk.BrandDeep)
             Text("Number opens only after the seller accepts your offer.", style = MkType.Caption, color = Mk.BrandDeep)
         }
+        Spacer(Modifier.width(10.dp))
         Text("Safety tips", style = MkType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Mk.Brand)
         Icon(Icons.Outlined.ChevronRight, null, tint = Mk.Brand, modifier = Modifier.size(18.dp))
     }

@@ -26,7 +26,8 @@ import com.example.SndmartApp
 import com.example.data.session.UserSessionManager
 import com.example.service.PushTokenManager
 import androidx.compose.ui.draw.clip
-import com.example.ui.components.greenHeaderPattern
+import com.example.ui.components.bandPattern
+import androidx.compose.ui.text.style.TextAlign
 import com.example.ui.components.noTapFeedback
 import com.example.ui.theme.*
 import kotlinx.coroutines.launch
@@ -85,12 +86,6 @@ fun ProfileScreen(
     var deleteError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { com.example.ui.components.ScreenTitle("My account") },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         LazyColumn(
@@ -98,207 +93,87 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // User Header Card
+            // green band with the person in the middle; the wallet card lies half on the band and half on the page
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(28.dp),
-                    colors = CardDefaults.cardColors(containerColor = NaturalPrimary, contentColor = Color.White)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().greenHeaderPattern().padding(horizontal = 18.dp, vertical = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Box(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).bandPattern().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = if (isLoggedIn) 66.dp else 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White,
-                            modifier = Modifier.size(60.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = NaturalPrimary,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                            }
+                        Box(Modifier.size(84.dp).clip(CircleShape).background(BrandOrange), contentAlignment = Alignment.Center) {
+                            val first = userName?.trim()?.firstOrNull()?.uppercase()
+                            if (isLoggedIn && first != null) Text(first, color = InkOnOrange, fontSize = 40.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold)
+                            else Icon(Icons.Default.Person, contentDescription = null, tint = InkOnOrange, modifier = Modifier.size(46.dp))
                         }
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            if (isLoggedIn) {
-                                Text(
-                                    text = userName?.takeIf { it.isNotBlank() } ?: "Myzaar customer",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 20.sp
-                                )
-                                if (!userEmail.isNullOrBlank()) {
-                                    Text(
-                                        text = userEmail!!,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFFD9EFE1)
-                                    )
-                                }
-                                if (!userPhone.isNullOrBlank()) {
-                                    Text(
-                                        text = userPhone!!,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFD9EFE1)
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = "Welcome to Myzaar",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp
-                                )
-                                Text(
-                                    text = "Log in or sign up to manage your orders",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFD9EFE1)
-                                )
-                            }
-                        }
-
-                        if (!isLoggedIn) {
+                        Spacer(Modifier.height(10.dp))
+                        if (isLoggedIn) {
+                            Text(userName?.takeIf { it.isNotBlank() } ?: "Myzaar customer", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, lineHeight = 32.sp, textAlign = TextAlign.Center)
+                            val line = listOfNotNull(userPhone?.takeIf { it.isNotBlank() }, userEmail?.takeIf { it.isNotBlank() })
+                            line.forEach { Text(it, color = Color(0xFFD3EBDC), fontSize = 14.5.sp, lineHeight = 20.sp, textAlign = TextAlign.Center) }
+                        } else {
+                            Text("Welcome to Myzaar", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, lineHeight = 32.sp, textAlign = TextAlign.Center)
+                            Text("Log in or sign up to manage your orders", color = Color(0xFFD3EBDC), fontSize = 14.5.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
+                            Spacer(Modifier.height(16.dp))
                             Button(
                                 onClick = onRequireLogin,
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
-                                shape = RoundedCornerShape(50),
-                                modifier = Modifier.testTag("profile_login_button")
-                            ) {
-                                Text("Login")
-                            }
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.fillMaxWidth(0.8f).height(54.dp).testTag("profile_login_button")
+                            ) { Text("Login", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) }
                         }
+                    }
+                    if (isLoggedIn) Surface(
+                        onClick = onNavigateToWallet, shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 6.dp,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).offset(y = 44.dp).fillMaxWidth().testTag("menu_item_wallet")
+                    ) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            com.example.ui.components.Art(com.example.R.drawable.art_wallet, 52.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Myzaar Wallet", fontSize = 14.sp, lineHeight = 18.sp, color = TextSecondary)
+                                Text(walletBalance?.let { com.example.util.rupees(it) } ?: "Cashback and history", fontSize = if (walletBalance != null) 25.sp else 17.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = NaturalPrimary)
+                        }
+                    }
+                }
+                if (isLoggedIn) Spacer(Modifier.height(38.dp))
+            }
+
+            // the four things people open most, as big tiles
+            item {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AccountTile("Saved addresses", "Where we deliver", com.example.R.drawable.art_pin, PastelMint, "menu_item_addresses", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToAddresses() else onRequireLogin() }
+                        AccountTile("Notifications", if (unreadNotifications > 0) "$unreadNotifications unread" else "Order and city updates", com.example.R.drawable.art_bell, PastelPeach, "menu_item_notifications", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToNotifications?.invoke() else onRequireLogin() }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AccountTile("Refer and earn", "Wallet cash for you", com.example.R.drawable.art_gift, PastelCoral, "menu_item_refer", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToReferEarn() else onRequireLogin() }
+                        AccountTile("Help and support", "Call or WhatsApp", com.example.R.drawable.art_chat, PastelMist, "menu_item_help", Modifier.weight(1f)) { onNavigateToHelp() }
                     }
                 }
             }
 
-            // Quick Menu Items
+            // the rest as one list
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = null,
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
-                    Column {
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.Person,
-                            title = "Edit profile",
-                            subtitle = "Update your name and phone number",
-                            onClick = {
-                                if (isLoggedIn) onNavigateToEditProfile()
-                                else onRequireLogin()
-                            },
-                            testTag = "menu_item_edit_profile"
-                        )
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.LocationCity,
-                            title = "Delivery city",
-                            subtitle = currentCity?.let { "${it.name}, ${it.state ?: ""}" } ?: "Not selected",
-                            onClick = onNavigateToCityPicker,
-                            testTag = "menu_item_city"
-                        )
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.Notifications,
-                            title = "Notifications",
-                            subtitle = if (unreadNotifications > 0) "$unreadNotifications unread updates" else "Order status & city updates",
-                            onClick = {
-                                if (isLoggedIn) onNavigateToNotifications?.invoke()
-                                else onRequireLogin()
-                            },
-                            testTag = "menu_item_notifications"
-                        )
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.LocationOn,
-                            title = "Saved addresses",
-                            subtitle = "Manage delivery addresses",
-                            onClick = {
-                                if (isLoggedIn) onNavigateToAddresses()
-                                else onRequireLogin()
-                            },
-                            testTag = "menu_item_addresses"
-                        )
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.AccountBalanceWallet,
-                            title = "Myzaar Wallet",
-                            subtitle = walletBalance?.let { "Balance ${com.example.util.rupees(it)} · cashback & history" }
-                                ?: "Cashback balance & history",
-                            onClick = {
-                                if (isLoggedIn) onNavigateToWallet()
-                                else onRequireLogin()
-                            },
-                            testTag = "menu_item_wallet"
-                        )
-                        if (marketOn) {
-                            HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                            ProfileMenuItem(
-                                icon = Icons.Outlined.Storefront,
-                                title = "Marketplace",
-                                subtitle = "Houses, bikes and more near you",
-                                onClick = { onNavigateToMarket() },
-                                testTag = "menu_item_marketplace"
-                            )
-                        }
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.CardGiftcard,
-                            title = "Refer and earn",
-                            subtitle = "Share your code, earn wallet cash",
-                            onClick = {
-                                if (isLoggedIn) onNavigateToReferEarn()
-                                else onRequireLogin()
-                            },
-                            testTag = "menu_item_refer"
-                        )
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.Work,
-                            title = "Agent code",
-                            subtitle = "Referred by a Myzaar Agent? Enter their code",
-                            onClick = {
-                                if (isLoggedIn) onNavigateToAgentCode()
-                                else onRequireLogin()
-                            },
-                            testTag = "menu_item_agent_code"
-                        )
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.Star,
-                            title = "My reviews",
-                            subtitle = "Reviews you have submitted",
-                            onClick = {
-                                if (isLoggedIn) onNavigateToMyReviews()
-                                else onRequireLogin()
-                            },
-                            testTag = "menu_item_reviews"
-                        )
-                        HorizontalDivider(Modifier.padding(start = 72.dp), color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.HelpOutline,
-                            title = "Help and support",
-                            subtitle = "Call, WhatsApp or email us",
-                            onClick = onNavigateToHelp,
-                            testTag = "menu_item_help"
-                        )
-                        HorizontalDivider(color = OutlineSoft)
-                        ProfileMenuItem(
-                            icon = Icons.Outlined.AutoAwesome,
-                            title = "App tour",
-                            subtitle = "See what is new in Myzaar",
-                            onClick = { com.example.ui.components.AppTourState.replay() },
-                            testTag = "menu_item_app_tour"
-                        )
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        ProfileMenuItem(Icons.Outlined.Person, "Edit profile", "Update your name and phone number", { if (isLoggedIn) onNavigateToEditProfile() else onRequireLogin() }, "menu_item_edit_profile")
+                        ProfileMenuItem(Icons.Outlined.LocationCity, "Delivery city", currentCity?.let { "${it.name}, ${it.state ?: ""}" } ?: "Not selected", onNavigateToCityPicker, "menu_item_city")
+                        if (!isLoggedIn) ProfileMenuItem(Icons.Outlined.AccountBalanceWallet, "Myzaar Wallet", "Cashback balance & history", onRequireLogin, "menu_item_wallet")
+                        if (marketOn) ProfileMenuItem(Icons.Outlined.Storefront, "Marketplace", "Houses, bikes and more near you", { onNavigateToMarket() }, "menu_item_marketplace")
+                        ProfileMenuItem(Icons.Outlined.Work, "Agent code", "Referred by a Myzaar Agent? Enter their code", { if (isLoggedIn) onNavigateToAgentCode() else onRequireLogin() }, "menu_item_agent_code")
+                        ProfileMenuItem(Icons.Outlined.Star, "My reviews", "Reviews you have submitted", { if (isLoggedIn) onNavigateToMyReviews() else onRequireLogin() }, "menu_item_reviews")
+                        ProfileMenuItem(Icons.Outlined.AutoAwesome, "App tour", "See what is new in Myzaar", { com.example.ui.components.AppTourState.replay() }, "menu_item_app_tour")
                     }
                 }
             }
@@ -306,7 +181,7 @@ fun ProfileScreen(
             if (isLoggedIn) {
                 item {
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         shape = RoundedCornerShape(22.dp)
                     ) {
@@ -329,10 +204,11 @@ fun ProfileScreen(
                         onClick = { showLogoutDialog = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .padding(horizontal = 16.dp)
+                            .height(54.dp)
                             .testTag("logout_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = PastelCoral),
-                        shape = RoundedCornerShape(50)
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Icon(Icons.Default.ExitToApp, contentDescription = null, tint = NaturalBadgeRed)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -441,6 +317,20 @@ fun ProfileScreen(
                 }
             }
         )
+    }
+}
+
+/** One of the four big tiles: words on top, a drawing in the lower corner. */
+@Composable
+private fun AccountTile(title: String, line: String, @androidx.annotation.DrawableRes art: Int, color: Color, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    // on a narrow phone the words take two lines, so the tile grows and the drawing gets smaller
+    val small = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
+    Box(modifier.height(if (small) 148.dp else 132.dp).clip(RoundedCornerShape(24.dp)).background(color).clickable(onClick = onClick).testTag(tag)) {
+        com.example.ui.components.Art(art, if (small) 52.dp else 66.dp, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 6.dp))
+        Column(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp)) {
+            Text(title, fontSize = 16.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 2)
+            Text(line, fontSize = 13.sp, lineHeight = 17.sp, color = TextSecondary, maxLines = 2)
+        }
     }
 }
 

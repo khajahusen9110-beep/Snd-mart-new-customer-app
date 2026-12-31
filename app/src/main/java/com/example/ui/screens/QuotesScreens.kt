@@ -105,8 +105,7 @@ fun MyQuotesScreen(repository: SndmartRepository, cityId: String?, onBack: () ->
         scope.launch { call().onSuccess { after?.invoke() }.onFailure { error = it.message }; busyId = null; tick++ }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { com.example.ui.components.ScreenTitle("My price quotes") }, navigationIcon = { com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = com.example.ui.theme.BackgroundLight)
+    Scaffold(topBar = { com.example.ui.components.SheetTopBar(title = { com.example.ui.components.ScreenTitle("My price quotes") }, navigationIcon = { com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp) },
             ) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
             error?.let { msg -> item { Text("$msg (tap to retry)", color = MaterialTheme.colorScheme.error, modifier = Modifier.clickable { tick++ }) } }

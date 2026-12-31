@@ -282,8 +282,8 @@ fun OfferCard(
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
                     modifier = Modifier.fillMaxWidth().height(50.dp).testTag("coupon_popup_dismiss_button")
                 ) {
                     Text(ctaLabel, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)

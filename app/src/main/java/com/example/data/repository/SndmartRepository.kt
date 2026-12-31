@@ -1080,6 +1080,20 @@ class SndmartRepository(
     }
 
     // Rule 3: Batch resolve vendor names to avoid N+1 queries when rendering order lists
+    private val cachedVendorPhotos = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Banner photo of each hotel or shop (kept for the session); an id without a photo is left out. */
+    suspend fun getVendorPhotos(vendorIds: List<String>): Map<String, String> {
+        val missing = vendorIds.distinct().filter { !cachedVendorPhotos.containsKey(it) }
+        if (missing.isNotEmpty()) try {
+            val res = api.getVendorsByIds(idInQuery = "in.(${missing.joinToString(",")})", select = "id,name,banner_url")
+            res.body()?.forEach { v -> cachedVendorPhotos[v.id] = v.bannerUrl.orEmpty() }
+        } catch (e: Exception) {
+            Log.w(TAG, "Exception batch fetching vendor photos: ${e.message}")
+        }
+        return vendorIds.mapNotNull { id -> cachedVendorPhotos[id]?.takeIf { it.isNotBlank() }?.let { id to it } }.toMap()
+    }
+
     suspend fun getVendorNames(vendorIds: List<String>): Map<String, String> {
         val result = mutableMapOf<String, String>()
         val missing = mutableListOf<String>()

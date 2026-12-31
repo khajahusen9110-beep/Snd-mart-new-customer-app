@@ -259,7 +259,7 @@ fun AddressPickerDialog(
     ) {
         Scaffold(
             topBar = {
-                TopAppBar(
+                com.example.ui.components.SheetTopBar(
                     title = {
                         Column {
                             Text(
@@ -274,7 +274,7 @@ fun AddressPickerDialog(
                                     AddressPickerUiState.FORM_DETAILS -> "Enter complete address details"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary
+                                color = Color(0xFFD3EBDC)
                             )
                         }
                     },
@@ -307,12 +307,11 @@ fun AddressPickerDialog(
                             Icon(
                                 Icons.Default.MyLocation,
                                 contentDescription = "Use my location",
-                                tint = NaturalPrimary
+                                tint = Color.White
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-                )
+            )
             },
             containerColor = MaterialTheme.colorScheme.background,
             // The TopAppBar handles the status bar itself; the map goes edge-to-edge and each
@@ -893,7 +892,7 @@ fun AddressPickerDialog(
                                             .height(48.dp)
                                             .testTag("use_this_location_button"),
                                         shape = RoundedCornerShape(50),
-                                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
+                                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange)
                                     ) {
                                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -954,7 +953,7 @@ fun AddressPickerDialog(
                                         .height(48.dp)
                                         .testTag("confirm_pin_location_button"),
                                     shape = RoundedCornerShape(50),
-                                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
+                                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange)
                                 ) {
                                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -1146,8 +1145,8 @@ fun AddressPickerDialog(
                                         }
                                     },
                                     enabled = !isSaving && addressLine.isNotBlank(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(50),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                    shape = RoundedCornerShape(18.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp)
@@ -1157,7 +1156,7 @@ fun AddressPickerDialog(
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(20.dp),
                                             strokeWidth = 2.dp,
-                                            color = Color.White
+                                            color = InkOnOrange
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text("Saving…")

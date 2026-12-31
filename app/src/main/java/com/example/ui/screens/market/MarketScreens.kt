@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -195,10 +196,10 @@ fun MarketScreen(
         topBar = {
             MkTopBar(sectionTitle(section), onBack, subtitle = city?.name, scroll = topBarScroll) {
                 // the shortcuts live up here, so the screen starts with categories and posts
-                IconButton(onClick = onMap) { Icon(Icons.Outlined.Map, "City map", tint = Mk.Ink) }
-                if (onTab == null) IconButton(onClick = { needLogin(onSaved) }) { Icon(Icons.Outlined.FavoriteBorder, "Saved", tint = Mk.Ink) }
-                if (onTab == null) IconButton(onClick = { needLogin(onOffers) }) { Icon(Icons.Outlined.LocalOffer, "My offers", tint = Mk.Ink) }
-                IconButton(onClick = { needLogin(onDashboard) }) { Icon(Icons.Outlined.Insights, "My dashboard", tint = Mk.Ink) }
+                IconButton(onClick = onMap) { Icon(Icons.Outlined.Map, "City map", tint = Color.White) }
+                if (onTab == null) IconButton(onClick = { needLogin(onSaved) }) { Icon(Icons.Outlined.FavoriteBorder, "Saved", tint = Color.White) }
+                if (onTab == null) IconButton(onClick = { needLogin(onOffers) }) { Icon(Icons.Outlined.LocalOffer, "My offers", tint = Color.White) }
+                IconButton(onClick = { needLogin(onDashboard) }) { Icon(Icons.Outlined.Insights, "My dashboard", tint = Color.White) }
             }
         },
         floatingActionButton = {
@@ -206,7 +207,7 @@ fun MarketScreen(
                 val expanded by remember { derivedStateOf { listState.firstVisibleItemIndex < 3 } }
                 ExtendedFloatingActionButton(
                     text = { Text("Post free", style = MkType.Label) }, icon = { Icon(Icons.Rounded.Add, null) },
-                    expanded = expanded, onClick = onSell, shape = MkShape.Lg, containerColor = Mk.Brand, contentColor = Color.White,
+                    expanded = expanded, onClick = onSell, shape = MkShape.Lg, containerColor = Mk.Orange, contentColor = Mk.OnOrange,
                 )
             }
         },
@@ -420,7 +421,7 @@ private fun VideoBox(url: String) {
     )
 }
 
-private val GALLERY_HEIGHT = 320.dp
+private val GALLERY_HEIGHT = 372.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -521,12 +522,13 @@ fun MarketDetailScreen(
         Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 Gallery(d.photos, d.listing) { viewerAt = it }
-                Column(Modifier.padding(horizontal = MkGutter).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    // what, where, how much
+                // the cream sheet slides over the lower edge of the photo
+                Column(Modifier.offset(y = (-28).dp).clip(com.example.ui.components.SheetTop).background(Mk.Canvas).padding(horizontal = MkGutter).padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    // how much, what, where
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PriceText(d.listing.price, d.listing.period, style = MkType.PriceLg.copy(fontSize = 32.sp, lineHeight = 40.sp), color = Mk.BrandDeep)
                         Text(listOfNotNull(d.listing.categoryName.takeIf { it.isNotBlank() }, d.listing.locality).joinToString("  ·  "), style = MkType.Caption, color = Mk.Ink3)
                         Text(if (showTranslated) translated?.first ?: d.listing.title else d.listing.title, style = MkType.H1, color = Mk.Ink)
-                        PriceText(d.listing.price, d.listing.period, style = MkType.PriceLg)
                         if (d.deposit != null && d.deposit > 0) Text("Deposit ${rupees(d.deposit)}", style = MkType.BodySm, color = Mk.Ink2)
                         val fixNow = myFix
                         if (!mine && fixNow != null && !d.lat.isNaN() && !d.lng.isNaN() && d.lat != 0.0) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -630,8 +632,8 @@ fun MarketDetailScreen(
             }
 
             DetailTopBar(solid, d.listing.title, onBack) {
-                MkPhotoIconButton(Icons.Outlined.Share, "Share", { shareListing(context, d.listing.id, d.listing.title, d.listing.price, d.listing.period) }, solid = !solid)
-                if (!mine) HeartButton(favs.has(d.listing.id), { if (userId == null) onRequireLogin() else favs.toggle(d.listing.id) { error = it } }, light = !solid)
+                MkPhotoIconButton(Icons.Outlined.Share, "Share", { shareListing(context, d.listing.id, d.listing.title, d.listing.price, d.listing.period) })
+                if (!mine) HeartButton(favs.has(d.listing.id), { if (userId == null) onRequireLogin() else favs.toggle(d.listing.id) { error = it } }, light = true)
             }
         }
     }
@@ -698,31 +700,30 @@ private fun Gallery(photos: List<String>, l: MarketListing, onOpen: (Int) -> Uni
                     Modifier.fillMaxSize().clickable(onClickLabel = "Open photo") { onOpen(i) },
                 )
             }
-            if (photos.size > 1) MkTag("${pager.currentPage + 1} / ${photos.size}", Tone.Dark, Modifier.align(Alignment.BottomEnd).padding(14.dp))
+            if (photos.size > 1) MkTag("${pager.currentPage + 1} / ${photos.size}", Tone.Dark, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 42.dp))
         }
-        Row(Modifier.align(Alignment.BottomStart).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 42.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (l.featured) MkTag("Featured", Tone.Gold, icon = Icons.Rounded.Star)
             if (l.sellerVerified) MkTag("Verified seller", Tone.Success, icon = Icons.Rounded.CheckCircle)
         }
     }
 }
 
-/** Clear over the photo; turns white with the title once you scroll past the photo. */
+/** Clear over the photo; turns dark green with the title once you scroll past the photo. */
 @Composable
 private fun DetailTopBar(solid: Boolean, title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
     val motion = rememberMotionOn()
-    val bg by animateColorAsState(if (solid) Mk.Surface else Color.Transparent, mkTween(motion), label = "bar")
+    val bg by animateColorAsState(if (solid) com.example.ui.components.BandGreen else Color.Transparent, mkTween(motion), label = "bar")
     val titleAlpha by animateFloatAsState(if (solid) 1f else 0f, mkTween(motion), label = "barTitle")
     Column(Modifier.fillMaxWidth().background(bg)) {
         Row(Modifier.statusBarsPadding().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            MkPhotoIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, solid = !solid)
+            MkPhotoIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
             Text(
-                title, style = MkType.Title, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                title, style = MkType.Title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp).graphicsLayer { alpha = titleAlpha },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
         }
-        if (solid) MkDivider()
     }
 }
 

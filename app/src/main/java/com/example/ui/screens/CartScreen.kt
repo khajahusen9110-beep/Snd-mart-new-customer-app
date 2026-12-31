@@ -33,6 +33,7 @@ import com.example.data.model.CartItemUi
 import com.example.data.model.ResolvedProduct
 import com.example.data.repository.SndmartRepository
 import com.example.ui.components.*
+import com.example.ui.components.photoShade
 import com.example.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -177,7 +178,7 @@ fun CartScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.example.ui.components.SheetTopBar(
                 title = { com.example.ui.components.ScreenTitle("Your cart") },
                 navigationIcon = {
                     com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
@@ -199,71 +200,51 @@ fun CartScreen(
                             },
                             modifier = Modifier.testTag("clear_cart_button")
                         ) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Clear Cart", tint = NaturalBadgeRed)
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Clear Cart")
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (freshItems.isNotEmpty()) {
+                // dark green sheet: what to pay and the orange button (the 22dp below is the round cart button of the menu)
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    shadowElevation = 12.dp,
-                    color = MaterialTheme.colorScheme.surface
+                    modifier = Modifier.fillMaxWidth(), shape = com.example.ui.components.SheetTop, shadowElevation = 12.dp,
+                    color = NaturalPrimaryDark, contentColor = Color.White
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.padding(start = 6.dp, end = 14.dp)) {
-                                Text(
-                                    "To pay",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary
-                                )
-                                Text(
-                                    "₹${"%.0f".format(payable)}",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = TextPrimary
-                                )
-                            }
-                            Button(
-                                onClick = {
-                                    if (unavailableItems.isNotEmpty()) {
-                                        repository.removeCartItems(
-                                            unavailableItems.map { it.cartItem.productId to it.cartItem.variantId },
-                                            isHotelCartSelected
-                                        )
-                                    } else {
-                                        onProceedToCheckout(isHotelCartSelected, autoCouponCode)
-                                    }
-                                },
-                                enabled = hotelClosedMessage == null,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 56.dp)
-                                    .testTag("proceed_to_checkout_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(50)
-                            ) {
+                    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 14.dp, bottom = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.padding(end = 14.dp)) {
+                            Text("To pay", fontSize = 14.sp, lineHeight = 18.sp, color = Color(0xFFD3EBDC))
+                            Text("₹${"%.0f".format(payable)}", fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        }
+                        Button(
+                            onClick = {
                                 if (unavailableItems.isNotEmpty()) {
-                                    Text("Remove unavailable items & continue", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    repository.removeCartItems(
+                                        unavailableItems.map { it.cartItem.productId to it.cartItem.variantId },
+                                        isHotelCartSelected
+                                    )
                                 } else {
-                                    Text("Checkout", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    onProceedToCheckout(isHotelCartSelected, autoCouponCode)
                                 }
+                            },
+                            enabled = hotelClosedMessage == null,
+                            modifier = Modifier.weight(1f).heightIn(min = 58.dp).testTag("proceed_to_checkout_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BrandOrange, contentColor = InkOnOrange,
+                                disabledContainerColor = Color(0xFF2C6447), disabledContentColor = Color(0xFFD3EBDC)
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            if (unavailableItems.isNotEmpty()) {
+                                Text("Remove unavailable items & continue", fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            } else {
+                                Text("Checkout", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -278,58 +259,9 @@ fun CartScreen(
                 .background(MaterialTheme.colorScheme.background)
         ) {
             // Cart Mode Selector: Grocery vs Hotel Cart
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = Color.White
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp)
-                        .testTag("cart_type_tabs")
-                ) {
-                    val groceryCount = rawGroceryCart.sumOf { it.quantity }
-                    val hotelCount = rawHotelCart.sumOf { it.quantity }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(if (!isHotelCartSelected) NaturalPrimary else Color.Transparent)
-                            .clickable { isHotelCartSelected = false }
-                            .padding(vertical = 10.dp)
-                            .testTag("tab_grocery_cart"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Grocery ($groceryCount)",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = if (!isHotelCartSelected) Color.White else TextSecondary
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(if (isHotelCartSelected) NaturalPrimary else Color.Transparent)
-                            .clickable { isHotelCartSelected = true }
-                            .padding(vertical = 10.dp)
-                            .testTag("tab_hotel_cart"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Hotel food ($hotelCount)",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = if (isHotelCartSelected) Color.White else TextSecondary
-                        )
-                    }
-                }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).testTag("cart_type_tabs")) {
+                com.example.ui.components.UnderlineTab("Grocery (${rawGroceryCart.sumOf { it.quantity }})", !isHotelCartSelected, { isHotelCartSelected = false }, Modifier.testTag("tab_grocery_cart"))
+                com.example.ui.components.UnderlineTab("Hotel food (${rawHotelCart.sumOf { it.quantity }})", isHotelCartSelected, { isHotelCartSelected = true }, Modifier.testTag("tab_hotel_cart"))
             }
 
             if (isLoadingFreshPrices && freshItems.isEmpty()) {
@@ -355,8 +287,8 @@ fun CartScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (errorLoadingPrices != null) {
                         item {
@@ -390,29 +322,10 @@ fun CartScreen(
                         }
                     } else {
                         item {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = PastelSage,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.CheckCircle,
-                                        contentDescription = null,
-                                        tint = DarkGreenText,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Prices checked just now",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = DarkGreenText,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = DarkGreenText, modifier = Modifier.size(17.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Prices checked just now", fontSize = 13.5.sp, color = DarkGreenText, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -565,8 +478,8 @@ fun CartScreen(
                             Column {
                                 Text(
                                     "Add more items",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 20.sp, lineHeight = 26.sp,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -600,8 +513,8 @@ fun CartScreen(
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
                                     "Bill",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 20.sp, lineHeight = 26.sp,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 feeNudge?.let { t ->
@@ -672,36 +585,20 @@ fun CartItemRow(
             .fillMaxWidth()
             .alpha(if (isPurchasable) 1f else 0.6f)
             .testTag("cart_item_$tagSuffix"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = if (!isPurchasable) androidx.compose.foundation.BorderStroke(1.dp, NaturalBadgeRed.copy(alpha = 0.4f)) else null
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(68.dp)
-                    .clip(RoundedCornerShape(18.dp))
-            ) {
-                ProductImage(
-                    url = item.product.imageUrl,
-                    contentDescription = item.product.name,
-                    modifier = Modifier.fillMaxSize()
-                )
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(Modifier.width(112.dp).fillMaxHeight().heightIn(min = 118.dp)) {
+                ProductImage(url = item.product.imageUrl, contentDescription = item.product.name, modifier = Modifier.matchParentSize())
             }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
                 Text(
                     text = item.displayName,
-                    fontSize = 15.5.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.5.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -720,12 +617,6 @@ fun CartItemRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
-                    Text(
-                        text = "Total: ₹${"%.0f".format(item.totalPrice)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
                 }
                 if (rowMessage != null) {
                     Text(
@@ -735,21 +626,24 @@ fun CartItemRow(
                         color = messageColor
                     )
                 }
-            }
-
+                Spacer(Modifier.weight(1f).heightIn(min = 8.dp))
             if (isPurchasable && !item.cartItem.quoteId.isNullOrBlank()) {
                 // a quoted line: the quantity and price were agreed with the shop, only removing is possible
-                Column(horizontalAlignment = Alignment.End) {
+                Column {
+                    Text("₹${"%.0f".format(item.totalPrice)}", fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
                     Text("Qty ${item.cartItem.quantity} · quoted price", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     TextButton(onClick = onRemove) { Text("Remove", color = NaturalBadgeRed) }
                 }
             } else if (isPurchasable) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("₹${"%.0f".format(item.totalPrice)}", fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, modifier = Modifier.weight(1f))
                 QuantityStepper(
                     quantity = item.cartItem.quantity,
                     onIncrease = onIncrease,
                     onDecrease = onDecrease,
                     testTagPrefix = "cart_item_$tagSuffix"
                 )
+                }
             } else {
                 OutlinedButton(
                     onClick = onRemove,
@@ -761,6 +655,7 @@ fun CartItemRow(
                     Text("Remove", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
+            }
         }
     }
 }
@@ -769,54 +664,16 @@ fun CartItemRow(
 @Composable
 private fun RecommendedFoodCard(product: ResolvedProduct, onAdd: () -> Unit) {
     var added by remember { mutableStateOf(false) }
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = null,
-        modifier = Modifier.width(132.dp)
-    ) {
-        Column(modifier = Modifier.padding(8.dp)) {
-            ProductImage(
-                url = product.imageUrl,
-                contentDescription = product.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(88.dp)
-                    .clip(RoundedCornerShape(12.dp))
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = product.name,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.height(32.dp)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "₹${"%.0f".format(product.effectivePrice)}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                TextButton(
-                    onClick = { onAdd(); added = true },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.height(30.dp)
-                ) {
-                    Text(
-                        if (added) "Added" else "+ Add",
-                        color = NaturalPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
-            }
+    Box(Modifier.size(width = 146.dp, height = 156.dp).clip(RoundedCornerShape(22.dp))) {
+        ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().photoShade(0.2f))
+        Surface(
+            onClick = { onAdd(); added = true }, shape = RoundedCornerShape(50), color = if (added) NaturalPrimary else Color.White, contentColor = if (added) Color.White else NaturalPrimaryDark,
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+        ) { Text(if (added) "Added" else "+ Add", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)) }
+        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(product.name, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("₹${"%.0f".format(product.effectivePrice)}", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, lineHeight = 21.sp)
         }
     }
 }

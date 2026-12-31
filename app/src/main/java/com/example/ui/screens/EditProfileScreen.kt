@@ -40,12 +40,12 @@ fun EditProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.example.ui.components.SheetTopBar(
                 title = { com.example.ui.components.ScreenTitle("Edit profile") },
                 navigationIcon = {
                     com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                below = { com.example.ui.components.BandIntro(com.example.R.drawable.art_phone, "Your details", "The rider sees this name and number with your order.") },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -66,7 +66,6 @@ fun EditProfileScreen(
                 border = AppCardBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Your details", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
@@ -114,15 +113,15 @@ fun EditProfileScreen(
                 enabled = !saving && (name.isNotBlank() || phone.isNotBlank()),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(58.dp)
                     .testTag("save_profile_button"),
-                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                shape = RoundedCornerShape(50)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                shape = RoundedCornerShape(18.dp)
             ) {
                 if (saving) {
                     CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
                 } else {
-                    Text("Save changes", fontWeight = FontWeight.Bold)
+                    Text("Save changes", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                 }
             }
         }

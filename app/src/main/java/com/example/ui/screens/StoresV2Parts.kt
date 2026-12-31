@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,6 +50,7 @@ import coil.compose.AsyncImage
 import com.example.data.model.*
 import com.example.data.repository.StoresRepository
 import com.example.ui.components.noTapFeedback
+import com.example.ui.components.photoShade
 import com.example.ui.theme.*
 import com.example.util.StoreFeedback
 
@@ -103,16 +105,16 @@ fun StoresCartBar(cart: List<CartItem>, onClick: () -> Unit, modifier: Modifier 
         if (known) sum else null
     }
     Surface(
-        onClick = onClick, shape = RoundedCornerShape(32.dp), color = BrandOrange, contentColor = InkOnOrange, shadowElevation = 10.dp,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).testTag("stores_cart_bar")
+        onClick = onClick, shape = RoundedCornerShape(22.dp), color = NaturalPrimaryDark, contentColor = Color.White, shadowElevation = 10.dp,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("stores_cart_bar")
     ) {
-        Row(Modifier.heightIn(min = 60.dp).padding(start = 22.dp, end = 7.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 62.dp).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("$count item${if (count == 1) "" else "s"}" + (total?.let { " · ${rupee(it)}" } ?: ""), fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 19.sp, maxLines = 1)
-                if (shops.size > 1) Text("From ${shops.size} shops", fontSize = 12.5.sp, lineHeight = 15.sp, maxLines = 1)
+                Text("$count item${if (count == 1) "" else "s"}" + (total?.let { " · ${rupee(it)}" } ?: ""), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1)
+                if (shops.size > 1) Text("From ${shops.size} shops", fontSize = 13.sp, lineHeight = 16.sp, color = Color(0xFFD3EBDC), maxLines = 1)
             }
-            Box(Modifier.height(46.dp).clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-                Text("View cart", color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
+            Box(Modifier.height(46.dp).clip(RoundedCornerShape(16.dp)).background(BrandOrange).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                Text("View cart", color = InkOnOrange, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
             }
         }
     }
@@ -127,90 +129,60 @@ internal fun StorePill(text: String, fg: Color, bg: Color, icon: androidx.compos
     }
 }
 
-/**
- * Compact shop card: photo on the left, name with the real verified tick, rating / New, delivery time or opening time,
- * free delivery, then a strip of up to 4 product photos and the city's offer. About a third of the old card's height.
- */
+/** A shop as one big photo with its facts on it, and up to 4 of its products with prices under it. */
 @Composable
 fun ShopCardV2(
     s: StoreListItem, info: StoreCardInfo?, cfg: StoreDeliveryCfg?, favourite: Boolean, offer: String?,
     onFavourite: () -> Unit, onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(26.dp)
     val hasRating = info?.avgRating != null && info.reviewCount >= MIN_REVIEWS_FOR_STARS
     val openInfo = info?.open ?: StoreOpenInfo.UNKNOWN
     val eta = if (s.isOpen) storeEtaLabel(info?.prepMinutes, s.distanceKm) else null
     val opens = if (!s.isOpen) opensLabel(openInfo) else null
     val later = if (!s.isOpen) scheduledHint(cfg, openInfo) else null
-    Surface(
-        shape = shape, color = SurfaceLight, border = null,
-        modifier = Modifier.fillMaxWidth()
-            .clip(shape).clickable(onClick = onClick).testTag("store_card")
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(84.dp).clip(RoundedCornerShape(22.dp)).background(StoreAccentSoft)) {
-                    val img = info?.logoUrl ?: s.bannerUrl
-                    if (img != null) AsyncImage(
-                        model = img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                        colorFilter = if (s.isOpen) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-                    ) else com.example.ui.components.Art(com.example.R.drawable.art_veg, 64.dp, Modifier.align(Alignment.Center))
-                    if (!s.isOpen) Text("Closed", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC33423A)).padding(vertical = 3.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (info?.verified == true) {
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Filled.Verified, contentDescription = "Verified by Myzaar", tint = StoreAccent, modifier = Modifier.size(17.dp).testTag("store_verified"))
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (hasRating) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Star, contentDescription = null, tint = SaveGreen, modifier = Modifier.size(14.dp))
-                            Text(" %.1f".format(info!!.avgRating!!), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                            Text(" (${info.reviewCount})", fontSize = 12.sp, color = TextMuted)
-                        } else if (info != null) Text("New", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StoreAccent)
-                        Text("· " + s.categoryName + (s.distanceKm?.let { " · ${kmLabel(it)}" } ?: ""), fontSize = 12.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (eta != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Schedule, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
-                        Text(" $eta", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    }
-                    if (opens != null) Text(opens, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ClosedGrey, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("store_opens_at"))
-                    if (later != null) Text("Order now for $later", fontSize = 12.sp, color = StoreAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("store_order_later"))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (info?.freeDelivery == true) StorePill("Free delivery" + (info.freeOver?.let { " ₹${it.toInt()}+" } ?: ""), SaveGreen, SaveGreenSoft, Icons.Filled.TwoWheeler)
-                        if (info?.popular == true) StorePill("Popular", StoreAccent, StoreAccentSoft, Icons.Filled.Whatshot)
-                        if (s.isNearest) StorePill("Nearest", TextSecondary, SurfaceVariantLight, Icons.Filled.NearMe)
-                    }
-                }
-                IconButton(onClick = onFavourite, modifier = Modifier.size(34.dp).noTapFeedback().testTag("store_favourite")) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).clickable(onClick = onClick).testTag("store_card"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(204.dp).clip(RoundedCornerShape(26.dp))) {
+            val grey = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+            Box(Modifier.matchParentSize().background(StoreAccentSoft), contentAlignment = Alignment.Center) { com.example.ui.components.Art(com.example.R.drawable.art_basket, 116.dp) }
+            (s.bannerUrl ?: info?.logoUrl)?.let { AsyncImage(it, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize(), colorFilter = if (s.isOpen) null else grey) }
+            Box(Modifier.matchParentSize().photoShade(0.2f))
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.example.ui.components.PhotoChip(eta ?: if (s.isOpen) "Open now" else "Closed", iconTint = if (s.isOpen) SaveGreen else Color(0xFFB3261E))
+                if (s.isNearest) com.example.ui.components.PhotoChip("Nearest", icon = Icons.Filled.NearMe)
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).clickable(onClick = onFavourite).noTapFeedback().testTag("store_favourite"), contentAlignment = Alignment.Center) {
                     Icon(if (favourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = if (favourite) "Remove from my shops" else "Add to my shops",
-                        tint = if (favourite) Color(0xFFC2410C) else TextMuted, modifier = Modifier.size(22.dp))
+                        tint = if (favourite) Color(0xFFC2410C) else TextPrimary, modifier = Modifier.size(21.dp))
                 }
             }
-            val thumbs = info?.topProducts.orEmpty()
-            if (thumbs.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                thumbs.take(4).forEach { t ->
-                    Column(Modifier.weight(1f)) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(SurfaceVariantLight)) {
-                            AsyncImage(model = t.imageUrl, contentDescription = t.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        }
-                        Text(rupee(t.price), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, modifier = Modifier.padding(top = 2.dp))
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 14.dp, bottom = 13.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                if (offer != null && s.isOpen) StorePill(offer, com.example.ui.theme.InkOnOrange, com.example.ui.theme.BrandOrange, Icons.Filled.LocalOffer, Modifier.padding(bottom = 5.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, lineHeight = 27.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (info?.verified == true) {
+                        Spacer(Modifier.width(5.dp))
+                        Icon(Icons.Filled.Verified, contentDescription = "Verified by Myzaar", tint = Color(0xFF9BE3B5), modifier = Modifier.size(19.dp).testTag("store_verified"))
                     }
+                    if (hasRating) { Spacer(Modifier.width(8.dp)); com.example.ui.components.RatingPill("%.1f".format(info!!.avgRating!!)) }
                 }
-                repeat(4 - thumbs.take(4).size) { Spacer(Modifier.weight(1f)) }
+                Text(
+                    listOfNotNull(s.categoryName, s.distanceKm?.let { kmLabel(it) }, if (info?.freeDelivery == true) "Free delivery" + (info.freeOver?.let { " ₹${it.toInt()}+" } ?: "") else null, if (info?.popular == true) "Popular" else null).joinToString("  ·  "),
+                    fontSize = 14.sp, lineHeight = 19.sp, color = Color(0xFFE9F3EC), maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                if (opens != null) Text(opens, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("store_opens_at"))
+                if (later != null) Text("Order now for $later", fontSize = 13.sp, lineHeight = 18.sp, color = Color(0xFFFFD9A0), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("store_order_later"))
             }
-            if (offer != null && s.isOpen) Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Brush.horizontalGradient(listOf(StoreAccentSoft, Color.White))).padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = StoreAccent, modifier = Modifier.size(14.dp))
-                Text("  $offer", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StoreAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        val thumbs = info?.topProducts.orEmpty()
+        if (thumbs.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            thumbs.take(4).forEach { t ->
+                Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(SurfaceVariantLight)) {
+                    AsyncImage(model = t.imageUrl, contentDescription = t.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Text(rupee(t.price), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 7.dp, vertical = 2.dp))
+                }
             }
+            repeat(4 - thumbs.take(4).size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -287,8 +259,8 @@ fun QuickItemShelf(title: String, subtitle: String?, items: List<StoreQuickItem>
     if (items.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag(tag)) {
         Column {
-            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-            if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = TextMuted)
+            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, lineHeight = 26.sp, color = TextPrimary)
+            if (subtitle != null) Text(subtitle, fontSize = 13.5.sp, color = TextMuted)
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(items, key = { it.storeId + ":" + it.productId }) { q -> QuickItemTile(q, inCart(q), { onAdd(q) }, { onOpenStore(q.storeId) }) }
@@ -298,29 +270,26 @@ fun QuickItemShelf(title: String, subtitle: String?, items: List<StoreQuickItem>
 
 @Composable
 private fun QuickItemTile(item: StoreQuickItem, qty: Int, onAdd: () -> Unit, onOpen: () -> Unit) {
-    Surface(shape = RoundedCornerShape(22.dp), color = SurfaceLight, border = null, modifier = Modifier.width(128.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onOpen)) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(SurfaceVariantLight)) {
-                if (item.imageUrl != null) AsyncImage(item.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                else Icon(Icons.Filled.Storefront, null, tint = StoreAccent, modifier = Modifier.align(Alignment.Center))
-                if (item.discountPercent > 0) DiscountRibbon(item.discountPercent, Modifier.align(Alignment.TopStart))
-                if (item.isOpen) AddPill(qty = qty, onAdd = onAdd, modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp))
-            }
-            Text(item.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
-            if (item.unit != null) Text(item.unit, fontSize = 11.sp, color = TextMuted, maxLines = 1)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(rupee(item.price), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                if (item.mrp != null && item.mrp > item.price) Text(" " + rupee(item.mrp), fontSize = 11.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
-            }
-            Text(item.storeName + if (item.isOpen) "" else " · Closed", fontSize = 10.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.width(142.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp)).clickable(onClick = onOpen), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(SurfaceVariantLight)) {
+            if (item.imageUrl != null) AsyncImage(item.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else Icon(Icons.Filled.Storefront, null, tint = StoreAccent, modifier = Modifier.align(Alignment.Center).size(34.dp))
+            if (item.discountPercent > 0) DiscountRibbon(item.discountPercent, Modifier.align(Alignment.TopStart))
+            if (item.isOpen) AddPill(qty = qty, onAdd = onAdd, modifier = Modifier.align(Alignment.BottomEnd).padding(7.dp))
         }
+        Row(Modifier.padding(start = 3.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(rupee(item.price), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            if (item.mrp != null && item.mrp > item.price) Text("  " + rupee(item.mrp), fontSize = 13.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
+        }
+        Text(item.name + (item.unit?.let { " · $it" } ?: ""), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 3.dp))
+        Text(item.storeName + if (item.isOpen) "" else " · Closed", fontSize = 12.5.sp, lineHeight = 16.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 3.dp))
     }
 }
 
 @Composable
 internal fun DiscountRibbon(percent: Int, modifier: Modifier = Modifier) {
     Text("$percent% OFF", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black,
-        modifier = modifier.clip(RoundedCornerShape(bottomEnd = 14.dp)).background(StoreAccent).padding(horizontal = 6.dp, vertical = 2.dp))
+        modifier = modifier.padding(7.dp).clip(RoundedCornerShape(10.dp)).background(StoreAccent).padding(horizontal = 7.dp, vertical = 2.dp))
 }
 
 /** "ADD" button on a product photo (shows "2 in cart" style count once added). */
@@ -358,15 +327,15 @@ internal fun productAction(p: StoreMenuProduct, canOrder: Boolean): ProductActio
     else -> ProductAction.ADD
 }
 
-/** 3-across product card: photo with ADD on its corner, discount ribbon, unit, name (+ Kannada), price and MRP. */
+/** Product card: big photo with ADD on its corner and the discount, then price and MRP, name (+ Kannada) and unit. */
 @Composable
 fun StoreGridProductCard(
     p: StoreMenuProduct, canOrder: Boolean, quantity: Int, alerted: Boolean,
     onChange: (Int) -> Unit, onChoose: () -> Unit, onQuote: () -> Unit, onNotify: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier
 ) {
     val action = productAction(p, canOrder)
-    Column(modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onOpen).padding(bottom = 6.dp).testTag("store_menu_product"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(SurfaceVariantLight).border(1.dp, OutlineSoft, RoundedCornerShape(18.dp))) {
+    Column(modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp)).clickable(onClick = onOpen).padding(bottom = 6.dp).testTag("store_menu_product"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(SurfaceVariantLight)) {
             if (p.imageUrl != null) AsyncImage(
                 model = p.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 colorFilter = if (p.isAvailable) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
@@ -392,14 +361,16 @@ fun StoreGridProductCard(
                 modifier = Modifier.align(Alignment.TopStart).padding(5.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xCC33423A)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
         Spacer(Modifier.height(2.dp))
-        val unitLine = listOfNotNull(p.unit, p.unitPrice?.let { "${rupee(it)}/${p.unitLabel}" }).joinToString(" · ")
-        if (unitLine.isNotBlank()) Text(unitLine, fontSize = 10.5.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(p.name, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
-        if (p.nameKn != null) Text(p.nameKn, fontSize = 11.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (p.minOrderQty > 1) Text("Min ${p.minOrderQty}", fontSize = 10.sp, color = TextMuted)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (p.hasVariants) "from ${rupee(p.fromPrice)}" else rupee(p.price), fontSize = 13.5.sp, fontWeight = FontWeight.Black, color = TextPrimary)
-            if (!p.hasVariants && p.mrp != null && p.mrp > p.price) Text(" " + rupee(p.mrp), fontSize = 11.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
+        Row(Modifier.padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (p.hasVariants) "from ${rupee(p.fromPrice)}" else rupee(p.price), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Black, color = TextPrimary)
+            if (!p.hasVariants && p.mrp != null && p.mrp > p.price) Text(" " + rupee(p.mrp), fontSize = 13.5.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
+        }
+        Column(Modifier.padding(horizontal = 3.dp)) {
+            val unitLine = listOfNotNull(p.unit, p.unitPrice?.let { "${rupee(it)}/${p.unitLabel}" }).joinToString(" · ")
+            Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
+            if (p.nameKn != null) Text(p.nameKn, fontSize = 13.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (unitLine.isNotBlank()) Text(unitLine, fontSize = 13.sp, lineHeight = 17.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (p.minOrderQty > 1) Text("Min ${p.minOrderQty}", fontSize = 12.5.sp, color = TextMuted)
         }
     }
 }
@@ -412,20 +383,20 @@ fun ProductDetailSheet(
     onChange: (StoreMenuProduct, Int) -> Unit, onChoose: (StoreMenuProduct) -> Unit, onQuote: (StoreMenuProduct) -> Unit, onNotify: (StoreMenuProduct) -> Unit,
     onOpen: (StoreMenuProduct) -> Unit, onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.example.ui.theme.BackgroundLight, modifier = com.example.ui.components.globalTapFeedbackModifier) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).testTag("product_detail_sheet"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(26.dp)).background(SurfaceVariantLight)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = com.example.ui.theme.BackgroundLight, modifier = com.example.ui.components.globalTapFeedbackModifier, dragHandle = null, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 24.dp).testTag("product_detail_sheet"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1.15f).clip(RoundedCornerShape(26.dp)).background(SurfaceVariantLight)) {
                 if (p.imageUrl != null) AsyncImage(p.imageUrl, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 else Icon(Icons.Filled.Storefront, null, tint = StoreAccent, modifier = Modifier.align(Alignment.Center).size(56.dp))
                 if (p.discountPercent > 0) DiscountRibbon(p.discountPercent, Modifier.align(Alignment.TopStart))
             }
             if (p.brand != null) Text(p.brand.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-            Text(p.name, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(p.name, fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
             if (p.nameKn != null) Text(p.nameKn, fontSize = 14.sp, color = TextSecondary)
             val unitLine = listOfNotNull(p.unit, p.unitPrice?.let { "${rupee(it)}/${p.unitLabel}" }).joinToString(" · ")
             if (unitLine.isNotBlank()) Text(unitLine, fontSize = 13.sp, color = TextMuted)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (p.hasVariants) "from ${rupee(p.fromPrice)}" else rupee(p.price), fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text(if (p.hasVariants) "from ${rupee(p.fromPrice)}" else rupee(p.price), fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold)
                 if (!p.hasVariants && p.mrp != null && p.mrp > p.price) {
                     Text("  MRP " + rupee(p.mrp), fontSize = 13.sp, color = TextMuted, textDecoration = TextDecoration.LineThrough)
                     Spacer(Modifier.width(8.dp)); StorePill("Save ${rupee(p.mrp - p.price)}", SaveGreen, SaveGreenSoft)
@@ -438,16 +409,16 @@ fun ProductDetailSheet(
                 ProductAction.ADD -> if (q > 0) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("$q in cart", fontWeight = FontWeight.Bold)
                     PhotoStepper(q, { onChange(p, it) })
-                } else Button(onClick = { onChange(p, 1) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = StoreAccent), modifier = Modifier.fillMaxWidth().height(50.dp).noTapFeedback().testTag("sheet_add")) {
-                    Text("Add to cart", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                } else Button(onClick = { onChange(p, 1) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BrandOrange, contentColor = com.example.ui.theme.InkOnOrange), modifier = Modifier.fillMaxWidth().height(54.dp).noTapFeedback().testTag("sheet_add")) {
+                    Text("Add to cart", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                 }
-                ProductAction.CHOOSE -> Button(onClick = { onChoose(p) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = StoreAccent), modifier = Modifier.fillMaxWidth().height(50.dp)) {
+                ProductAction.CHOOSE -> Button(onClick = { onChoose(p) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BrandOrange, contentColor = com.example.ui.theme.InkOnOrange), modifier = Modifier.fillMaxWidth().height(54.dp)) {
                     Text(if (p.hasVariants) "Choose an option" else "Customise and add", fontWeight = FontWeight.ExtraBold)
                 }
-                ProductAction.QUOTE -> Button(onClick = { onQuote(p) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = StoreAccent), modifier = Modifier.fillMaxWidth().height(50.dp)) {
+                ProductAction.QUOTE -> Button(onClick = { onQuote(p) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BrandOrange, contentColor = com.example.ui.theme.InkOnOrange), modifier = Modifier.fillMaxWidth().height(54.dp)) {
                     Text("Ask the shop for a price", fontWeight = FontWeight.ExtraBold)
                 }
-                ProductAction.NOTIFY -> OutlinedButton(onClick = { onNotify(p) }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(50.dp).noTapFeedback()) {
+                ProductAction.NOTIFY -> OutlinedButton(onClick = { onNotify(p) }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(54.dp).noTapFeedback()) {
                     Icon(if (alerted(p.id)) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsNone, null)
                     Text(if (alerted(p.id)) "  We'll tell you when it's back" else "  Notify me when it's back", fontWeight = FontWeight.Bold)
                 }
@@ -455,10 +426,10 @@ fun ProductDetailSheet(
             }
             if (similar.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Similar items", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Text("Similar items", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(similar.take(10), key = { it.id }) { s ->
-                        StoreGridProductCard(s, canOrder, qtyOf(s.id), alerted(s.id), { d -> onChange(s, d) }, { onChoose(s) }, { onQuote(s) }, { onNotify(s) }, { onOpen(s) }, Modifier.width(112.dp))
+                        StoreGridProductCard(s, canOrder, qtyOf(s.id), alerted(s.id), { d -> onChange(s, d) }, { onChoose(s) }, { onQuote(s) }, { onNotify(s) }, { onOpen(s) }, Modifier.width(140.dp))
                     }
                 }
             }
@@ -479,31 +450,15 @@ fun StoreAisleView(
     var cat by remember { mutableStateOf(startCat ?: m.categories.firstOrNull()?.first) }
     var brand by remember(cat) { mutableStateOf<String?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(color = Color.White, modifier = Modifier.fillMaxSize().testTag("store_aisle_view")) {
+        Surface(color = BackgroundLight, modifier = Modifier.fillMaxSize().testTag("store_aisle_view")) {
             Column(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onDismiss, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(m.categories.firstOrNull { it.first == cat }?.second ?: "All items", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
-                        Text(m.name, fontSize = 12.sp, color = TextMuted, maxLines = 1)
-                    }
-                }
-                HorizontalDivider(color = OutlineSoft)
+                com.example.ui.components.SheetTopBar(m.categories.firstOrNull { it.first == cat }?.second ?: "All items", onDismiss, m.name)
                 Row(Modifier.weight(1f)) {
-                    LazyColumn(Modifier.width(86.dp).fillMaxHeight().background(SurfaceVariantLight).testTag("aisle_rail")) {
+                    LazyColumn(Modifier.width(92.dp).fillMaxHeight().testTag("aisle_rail")) {
                         items(m.categories, key = { it.first }) { (id, name) ->
                             val on = id == cat
                             val photo = m.products.firstOrNull { it.categoryId == id && it.imageUrl != null }?.imageUrl
-                            Row(Modifier.fillMaxWidth().background(if (on) Color.White else Color.Transparent).clickable { cat = id }) {
-                                Box(Modifier.width(3.dp).height(84.dp).background(if (on) StoreAccent else Color.Transparent))
-                                Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(Modifier.size(46.dp).clip(CircleShape).background(if (on) StoreAccentSoft else Color.White), contentAlignment = Alignment.Center) {
-                                        if (photo != null) AsyncImage(photo, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) else Text(name.take(1), fontWeight = FontWeight.Black, color = StoreAccent)
-                                    }
-                                    Text(name, fontSize = 10.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = if (on) StoreAccent else TextSecondary,
-                                        maxLines = 2, textAlign = TextAlign.Center, lineHeight = 12.sp, modifier = Modifier.padding(top = 3.dp))
-                                }
-                            }
+                            com.example.ui.components.PhotoTile(name, photo, com.example.R.drawable.art_basket, { cat = id }, Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp).fillMaxWidth().height(84.dp), selected = on, artSize = 40.dp)
                         }
                     }
                     val inCat = m.products.filter { it.categoryId == cat }

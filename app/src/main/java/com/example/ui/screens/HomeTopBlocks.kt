@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ScreenTitle
+import com.example.ui.components.SheetTopBar
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +41,7 @@ import com.example.ui.theme.*
 // round pills for the sections, a white pill search box and a section heading. Kept out of HomeScreen on purpose: that
 // function is at the compiler's size limit.
 
-/** Cream bar: round back or menu button · screen title with the city under it · bell with count · WhatsApp. */
+/** Dark green band: round back or menu button · screen title with the city under it · bell with count · WhatsApp. */
 @Composable
 fun HomeBrandHeader(
     cityName: String?,
@@ -51,32 +54,30 @@ fun HomeBrandHeader(
     title: String? = null,
     leading: (@Composable () -> Unit)? = null
 ) {
-    Surface(color = BackgroundLight, contentColor = TextPrimary) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp).testTag("home_brand_header"),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (leading != null) leading() else RoundIconButton(Icons.Filled.Menu, "Menu", onMenu, Modifier.testTag("header_menu"))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, fontSize = 23.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
-                else BrandWordmark(28.dp, Modifier.padding(start = 4.dp))
+    SheetTopBar(
+        modifier = Modifier.testTag("home_brand_header"),
+        navigationIcon = { Box(Modifier.padding(start = 14.dp)) { if (leading != null) leading() else RoundIconButton(Icons.Filled.Menu, "Menu", onMenu, Modifier.testTag("header_menu"), size = 42.dp) } },
+        title = {
+            Column {
+                if (title != null) ScreenTitle(title) else BrandWordmark(28.dp, onGreen = true)
                 Row(
-                    Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onCity).padding(horizontal = 3.dp, vertical = 2.dp).testTag("header_city"),
+                    Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onCity).padding(vertical = 2.dp).testTag("header_city"),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.LocationOn, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Filled.LocationOn, contentDescription = null, tint = Color(0xFFD3EBDC), modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(2.dp))
-                    Text(cityName ?: "Select city", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Change city", tint = TextSecondary, modifier = Modifier.size(17.dp))
+                    Text(cityName ?: "Select city", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, lineHeight = 17.sp, color = Color(0xFFD3EBDC), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Change city", tint = Color(0xFFD3EBDC), modifier = Modifier.size(17.dp))
                 }
             }
+        },
+        actions = {
+            RoundIconButton(Icons.Outlined.Notifications, "Notifications", onBell, Modifier.testTag("header_bell"), size = 42.dp, badge = unreadCount, tint = Color.White, container = Color.White.copy(alpha = 0.18f))
             Spacer(Modifier.width(8.dp))
-            RoundIconButton(Icons.Outlined.Notifications, "Notifications", onBell, Modifier.testTag("header_bell"), badge = unreadCount)
+            RoundIconButton(Icons.Filled.Chat, "Chat with us on WhatsApp", onWhatsApp, Modifier.testTag("header_whatsapp"), size = 42.dp, tint = Color.White, container = Color.White.copy(alpha = 0.18f))
             Spacer(Modifier.width(8.dp))
-            RoundIconButton(Icons.Filled.Chat, "Chat with us on WhatsApp", onWhatsApp, Modifier.testTag("header_whatsapp"), tint = NaturalPrimary)
         }
-    }
+    )
 }
 
 /** One round tab: icon, title and a small line; the chosen one is green. */
@@ -145,7 +146,7 @@ fun HomePillSearch(
         value = value,
         onValueChange = onChange,
         singleLine = true,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(18.dp),
         placeholder = { Text(hint, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search", tint = NaturalPrimary) },
         trailingIcon = {
@@ -178,12 +179,17 @@ fun HomeSectionHeader(title: String, action: String? = "See all", onAction: () -
 fun HomeMenuSheet(items: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
     ModalBottomSheet(modifier = com.example.ui.components.globalTapFeedbackModifier, onDismissRequest = onDismiss, containerColor = com.example.ui.theme.BackgroundLight) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp).testTag("home_menu_sheet")) {
-            items.forEach { (label, action) ->
-                Text(
-                    label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextPrimary,
-                    modifier = Modifier.fillMaxWidth().clickable { onDismiss(); action() }.padding(horizontal = 24.dp, vertical = 16.dp)
-                )
-                HorizontalDivider(color = Color(0xFFECE5D5))
+            Text("Menu", fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, color = TextPrimary, modifier = Modifier.padding(start = 20.dp, bottom = 10.dp))
+            items.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (label, action) ->
+                        Box(
+                            Modifier.weight(1f).heightIn(min = 62.dp).clip(RoundedCornerShape(18.dp)).background(Color.White).clickable { onDismiss(); action() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) { Text(label, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp, color = TextPrimary) }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }

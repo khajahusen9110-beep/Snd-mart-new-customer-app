@@ -38,7 +38,9 @@ import com.example.ui.components.Art
 import com.example.ui.components.BrandWordmark
 import com.example.ui.components.ErrorCard
 import com.example.ui.components.RoundIconButton
-import com.example.ui.components.greenHeaderPattern
+import com.example.ui.components.BandGreen
+import com.example.ui.components.SheetLip
+import com.example.ui.components.bandPattern
 import androidx.compose.ui.draw.clip
 import com.example.ui.theme.*
 import com.example.util.PhoneUtils
@@ -63,24 +65,26 @@ enum class AuthStep {
 /** Green top of the login steps: the Myzaar name, one line and what the app brings. */
 @Composable
 private fun AuthHeader(title: String, backLabel: String?, onBack: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).greenHeaderPattern()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp)
-    ) {
-        Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (backLabel != null) {
-                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, backLabel, onBack, size = 42.dp)
-                Spacer(Modifier.width(14.dp))
+    val first = backLabel == null || backLabel == "Back"
+    Box(Modifier.fillMaxWidth().bandPattern()) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                if (backLabel != null) RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, backLabel, onBack, Modifier.align(Alignment.CenterStart), size = 42.dp)
+                BrandWordmark(if (first) 44.dp else 34.dp, onGreen = true)
             }
-            BrandWordmark(38.dp, onGreen = true)
-        }
-        Spacer(Modifier.height(16.dp))
-        Text("ನಿಮ್ಮ ಊರಿನ ಬಜಾರ್", color = Color(0xFFFFD9B0), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, lineHeight = 31.sp)
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            listOf(com.example.R.drawable.art_biryani, com.example.R.drawable.art_veg, com.example.R.drawable.art_home, com.example.R.drawable.art_scooter).forEach {
-                Box(Modifier.size(width = 70.dp, height = 74.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.BottomCenter) { Art(it, 60.dp, Modifier.padding(bottom = 5.dp)) }
+            Text("ನಿಮ್ಮ ಊರಿನ ಬಜಾರ್", color = Color(0xFFFFD9B0), fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 24.sp)
+            Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 27.sp, lineHeight = 35.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
+            // what the app brings: food, shops, homes, delivery
+            val small = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
+            if (first) Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy((-10).dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(com.example.R.drawable.art_veg to PastelPeach, com.example.R.drawable.art_biryani to PastelMint, com.example.R.drawable.art_scooter to PastelCoral, com.example.R.drawable.art_home to PastelMist).forEachIndexed { i, (art, bg) ->
+                    val big = i == 1 || i == 2
+                    Box(Modifier.size(if (big) (if (small) 90.dp else 104.dp) else (if (small) 70.dp else 80.dp)).clip(androidx.compose.foundation.shape.CircleShape).background(BandGreen).padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = Alignment.Center) {
+                        Art(art, if (big) (if (small) 66.dp else 76.dp) else (if (small) 47.dp else 54.dp))
+                    }
+                }
             }
+            SheetLip(Modifier.padding(top = 18.dp), height = 26.dp)
         }
     }
 }
@@ -550,23 +554,23 @@ fun AuthScreen(
                         onClick = { handleSendOtp() },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .height(58.dp)
                             .testTag("auth_submit_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
                         enabled = mobileNumber.length == 10 && !isLoading,
-                        shape = RoundedCornerShape(50)
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
-                                color = Color.White,
+                                color = InkOnOrange,
                                 strokeWidth = 2.5.dp,
                                 modifier = Modifier.size(24.dp)
                             )
                         } else {
                             Text(
                                 text = "Continue",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
                             )
                         }
                     }
@@ -700,23 +704,23 @@ fun AuthScreen(
                         onClick = { handleVerifyOtp() },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .height(58.dp)
                             .testTag("verify_otp_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
                         enabled = otpCode.length == 6 && !isLoading,
-                        shape = RoundedCornerShape(50)
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
-                                color = Color.White,
+                                color = InkOnOrange,
                                 strokeWidth = 2.5.dp,
                                 modifier = Modifier.size(24.dp)
                             )
                         } else {
                             Text(
                                 text = "Verify & Continue",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
                             )
                         }
                     }
@@ -788,23 +792,23 @@ fun AuthScreen(
                         onClick = { handleSaveName() },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .height(58.dp)
                             .testTag("save_name_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
                         enabled = fullName.trim().isNotBlank() && !isLoading,
-                        shape = RoundedCornerShape(50)
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
-                                color = Color.White,
+                                color = InkOnOrange,
                                 strokeWidth = 2.5.dp,
                                 modifier = Modifier.size(24.dp)
                             )
                         } else {
                             Text(
                                 text = "Continue",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
                             )
                         }
                     }

@@ -216,8 +216,8 @@ fun LocationRequirementDialog(
                                 .fillMaxWidth()
                                 .height(50.dp)
                                 .testTag("allow_location_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(50)
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                            shape = RoundedCornerShape(18.dp)
                         ) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -234,8 +234,8 @@ fun LocationRequirementDialog(
                                 .fillMaxWidth()
                                 .height(50.dp)
                                 .testTag("start_shopping_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(50)
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                            shape = RoundedCornerShape(18.dp)
                         ) {
                             Text("Start shopping", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
@@ -248,8 +248,8 @@ fun LocationRequirementDialog(
                                     .fillMaxWidth()
                                     .height(50.dp)
                                     .testTag("notify_me_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                shape = RoundedCornerShape(50)
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                shape = RoundedCornerShape(18.dp)
                             ) {
                                 Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -275,8 +275,8 @@ fun LocationRequirementDialog(
                                 .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("retry_location_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(50)
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                            shape = RoundedCornerShape(18.dp)
                         ) {
                             Text("Allow", fontWeight = FontWeight.Bold)
                         }

@@ -77,12 +77,12 @@ fun ReferEarnScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.example.ui.components.SheetTopBar(
                 title = { com.example.ui.components.ScreenTitle("Refer and earn") },
                 navigationIcon = {
                     com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = com.example.ui.theme.BackgroundLight)
+                below = { com.example.ui.components.BandIntro(com.example.R.drawable.art_gift, "Refer friends, earn wallet cash", if (isLoading || error != null) null else "Your friend gets ₹${friendReward.toInt()} on their first order, and you get ₹${referrerReward.toInt()} in your Myzaar wallet.") },
             )
         }
     ) { padding ->
@@ -101,24 +101,9 @@ fun ReferEarnScreen(
             } else if (error != null) {
                 Text(error!!, color = NaturalBadgeRed)
             } else {
-                Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = PastelPeach), elevation = appCardElevation()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        com.example.ui.components.Art(com.example.R.drawable.art_gift, 92.dp)
-                        Text("Refer friends, earn wallet cash", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, lineHeight = 27.sp, textAlign = TextAlign.Center)
-                        Text(
-                            "Share your code. Your friend gets ₹${friendReward.toInt()} on their first order, and you get ₹${referrerReward.toInt()} in your Myzaar wallet.",
-                            color = TextSecondary, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
                 Card(shape = AppCardShape, colors = appCardColors(), border = AppCardBorder, elevation = appCardElevation()) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Your referral code", color = TextSecondary, fontSize = 12.sp)
+                        com.example.ui.components.BlockTitle("Your referral code")
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(
                                 modifier = Modifier
@@ -128,7 +113,7 @@ fun ReferEarnScreen(
                                     .padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(code ?: "••••••", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, letterSpacing = 3.sp)
+                                Text(code ?: "••••••", fontWeight = FontWeight.ExtraBold, fontSize = 27.sp, letterSpacing = 3.sp, color = NaturalPrimaryDark, maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -157,8 +142,8 @@ fun ReferEarnScreen(
                                         context.startActivity(Intent.createChooser(intent, "Share your referral code"))
                                     }
                                 },
-                                enabled = code != null,
-                                modifier = Modifier.weight(1f).testTag("refer_share_button")
+                                enabled = code != null, colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange), shape = RoundedCornerShape(18.dp), 
+                                modifier = Modifier.weight(1f).height(54.dp).testTag("refer_share_button")
                             ) {
                                 Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -172,7 +157,8 @@ fun ReferEarnScreen(
                                     }
                                 },
                                 enabled = code != null,
-                                modifier = Modifier.weight(1f).testTag("refer_whatsapp_button")
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.weight(1f).height(54.dp).testTag("refer_whatsapp_button")
                             ) {
                                 Icon(Icons.Outlined.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -186,13 +172,13 @@ fun ReferEarnScreen(
                     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Outlined.People, contentDescription = null, tint = NaturalPrimary)
-                            Text("$totalReferred", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Friends referred", color = TextSecondary, fontSize = 12.sp)
+                            Text("$totalReferred", fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 33.sp)
+                            Text("Friends referred", color = TextSecondary, fontSize = 13.5.sp)
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = NaturalPrimary)
-                            Text(rupees(totalEarned), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Total earned", color = TextSecondary, fontSize = 12.sp)
+                            Text(rupees(totalEarned), fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 33.sp)
+                            Text("Total earned", color = TextSecondary, fontSize = 13.5.sp)
                         }
                     }
                 }
@@ -200,7 +186,7 @@ fun ReferEarnScreen(
                 if (totalReferred == 0) {
                     Card(shape = AppCardShape, colors = appCardColors(), border = AppCardBorder, elevation = appCardElevation()) {
                         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Got a friend's code?", color = TextSecondary, fontSize = 12.sp)
+                            com.example.ui.components.BlockTitle("Got a friend's code?")
                             if (applied) {
                                 Text("Code applied — place your first order to unlock ₹${friendReward.toInt()} bonus.", color = SuccessGreen, fontSize = 13.sp)
                             } else {
@@ -245,10 +231,10 @@ fun ReferEarnScreen(
 
                 Card(shape = AppCardShape, colors = appCardColors(), border = AppCardBorder, elevation = appCardElevation()) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("How it works", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                        Text("1. Share your code with a friend who hasn't ordered on Myzaar yet.", color = TextSecondary, fontSize = 13.sp)
-                        Text("2. They enter it on this page before placing their first order.", color = TextSecondary, fontSize = 13.sp)
-                        Text("3. When their first order (₹${minOrderAmount.toInt()}+) is delivered, you both get wallet cash.", color = TextSecondary, fontSize = 13.sp)
+                        com.example.ui.components.BlockTitle("How it works")
+                        Text("1. Share your code with a friend who hasn't ordered on Myzaar yet.", color = TextSecondary, fontSize = 14.5.sp, lineHeight = 20.sp)
+                        Text("2. They enter it on this page before placing their first order.", color = TextSecondary, fontSize = 14.5.sp, lineHeight = 20.sp)
+                        Text("3. When their first order (₹${minOrderAmount.toInt()}+) is delivered, you both get wallet cash.", color = TextSecondary, fontSize = 14.5.sp, lineHeight = 20.sp)
                     }
                 }
             }

@@ -48,8 +48,8 @@ fun BlockingUpdateScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             // Visual Hero Badge
-            Box(Modifier.size(168.dp).clip(CircleShape).background(PastelMint), contentAlignment = Alignment.Center) {
-                com.example.ui.components.Art(com.example.R.drawable.art_star, 104.dp)
+            Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(38.dp)).background(com.example.ui.components.BandGreen), contentAlignment = Alignment.Center) {
+                com.example.ui.components.Art(com.example.R.drawable.art_star, 164.dp)
             }
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -114,7 +114,7 @@ fun BlockingUpdateScreen(
                     .height(54.dp)
                     .testTag("update_app_button"),
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange)
             ) {
                 Icon(
                     imageVector = Icons.Filled.RocketLaunch,

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.InkGreen
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -385,14 +386,13 @@ fun TopHotelsRow(
     onOpen: (Vendor) -> Unit
 ) {
     if (hotels.size < 3) return
-    val grayscale = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Top hotels", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            Text("Top hotels", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
             Text(
                 "Most ordered" + (city?.name?.let { " in $it" } ?: ""),
                 fontSize = 12.sp,
@@ -413,72 +413,11 @@ fun TopHotelsRow(
                 LaunchedEffect(vendor.id) {
                     rating = repository.getVendorAverageRating(vendor.id).getOrNull() ?: 0.0
                 }
-                Card(
-                    modifier = Modifier
-                        .width(150.dp)
-                        .alpha(if (open) 1f else 0.8f)
-                        .clickable { onOpen(vendor) },
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = null,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Column {
-                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
-                            ProductImage(
-                                url = vendor.bannerUrl,
-                                contentDescription = vendor.name,
-                                modifier = Modifier.fillMaxSize(),
-                                colorFilter = if (open) null else grayscale
-                            )
-                            Text(
-                                "#${index + 1}",
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(8.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color(0xFF17241C))
-                                    .padding(horizontal = 7.dp, vertical = 3.dp)
-                            )
-                            if (!open) {
-                                Text(
-                                    "Closed",
-                                    color = Color.White,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xFF5F6D64))
-                                        .padding(horizontal = 6.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Text(
-                                vendor.name,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (rating > 0) {
-                                    com.example.ui.components.RatingPill("%.1f".format(rating))
-                                }
-                                Text("$orders orders", color = TextSecondary, fontSize = 12.sp, maxLines = 1)
-                            }
-                        }
-                    }
-                }
+                com.example.ui.components.PhotoDealCard(
+                    vendor.name, "$orders orders", vendor.bannerUrl, { onOpen(vendor) }, Modifier.width(166.dp),
+                    tag = if (open) "#${index + 1}" else "Closed", tagColor = InkGreen, tagText = Color.White,
+                    rating = if (rating > 0) "%.1f".format(rating) else null, dimmed = !open
+                )
             }
         }
     }
@@ -497,7 +436,7 @@ fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow)
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Today's discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+            Text("Today's discounts", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
             Row(
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onViewAll).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -510,7 +449,7 @@ fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow)
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
         ) {
-            items(items.size, key = { items[it].productId }) { i -> DiscountCard(items[i], Modifier.width(130.dp), onOpen) }
+            items(items.size, key = { items[it].productId }) { i -> DiscountCard(items[i], Modifier.width(158.dp), onOpen) }
         }
     }
 }
@@ -527,17 +466,8 @@ fun AllDiscountsScreen(repository: SndmartRepository, cityId: String?, onBack: (
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize(), color = com.example.ui.theme.BackgroundLight) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
-                    Column(Modifier.padding(start = 4.dp)) {
-                        Text("Today's discounts", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                        Text(items?.let { "${it.size} dishes on offer" } ?: "Loading...", fontSize = 12.sp, color = TextSecondary)
-                    }
-                }
+            Column(Modifier.fillMaxSize()) {
+                com.example.ui.components.SheetTopBar("Today's discounts", onBack, items?.let { "${it.size} dishes on offer" } ?: "Loading...")
                 val list = items
                 when {
                     list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -563,36 +493,6 @@ fun AllDiscountsScreen(repository: SndmartRepository, cityId: String?, onBack: (
 
 /** One discounted dish: photo with a % OFF badge, name, hotel, price and the cut old price. */
 @Composable
-fun DiscountCard(d: TodayDiscountRow, modifier: Modifier, onOpen: (TodayDiscountRow) -> Unit) {
-    Card(
-        modifier = modifier.clickable { onOpen(d) },
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = null,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
-                ProductImage(url = d.imageUrl, contentDescription = d.name, modifier = Modifier.fillMaxSize())
-                Text(
-                    "${d.discountPct}% OFF",
-                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp)
-                        .clip(RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp))
-                        .background(Color(0xFFE8412C)).padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
-            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(d.name, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(d.vendorName, fontSize = 11.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("\u20B9${d.price.toLong()}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                    Text(
-                        "\u20B9${d.mrp.toLong()}", fontSize = 12.sp, color = TextSecondary,
-                        textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
-                    )
-                }
-            }
-        }
-    }
-}
+fun DiscountCard(d: TodayDiscountRow, modifier: Modifier, onOpen: (TodayDiscountRow) -> Unit) = com.example.ui.components.PhotoDealCard(
+    d.name, d.vendorName, d.imageUrl, { onOpen(d) }, modifier, price = "\u20B9${d.price.toLong()}", oldPrice = "\u20B9${d.mrp.toLong()}", tag = "${d.discountPct}% OFF"
+)

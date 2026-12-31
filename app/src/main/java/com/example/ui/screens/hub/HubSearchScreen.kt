@@ -111,8 +111,10 @@ fun HubSearchScreen(
     }
 
     Scaffold(containerColor = Mk.Canvas, topBar = {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
+        Column {
+        com.example.ui.components.SheetTopBar("What are you looking for?", onBack)
+        // the search box lies on the page, just under the round top of the sheet
+        Row(Modifier.fillMaxWidth().background(Mk.Canvas).padding(horizontal = MkGutter).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { Text("Search food, shops, homes", style = MkType.Body, color = Mk.Ink3) },
@@ -123,11 +125,12 @@ fun HubSearchScreen(
                         try { listen.launch(i) } catch (_: ActivityNotFoundException) { }
                     }) { Icon(Icons.Rounded.Mic, "Speak", tint = Mk.Brand) }
                 },
-                shape = MkShape.Pill,
+                shape = MkShape.Md,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { }),
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Mk.Surface, unfocusedContainerColor = Mk.Surface, unfocusedBorderColor = Mk.LineStrong, focusedBorderColor = Mk.Brand),
                 modifier = Modifier.weight(1f).focusRequester(focus).testTag("hub_search_box"),
             )
+        }
         }
     }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {

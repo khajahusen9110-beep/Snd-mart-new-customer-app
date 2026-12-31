@@ -67,17 +67,17 @@ fun AddressBookScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.example.ui.components.SheetTopBar(
                 title = { com.example.ui.components.ScreenTitle("Saved addresses") },
                 navigationIcon = {
                     com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
                 },
+                below = { com.example.ui.components.BandIntro(com.example.R.drawable.art_pin, "Where should we deliver?", if (addresses.isEmpty()) null else "${addresses.size} saved") },
                 actions = {
                     IconButton(onClick = { editing = null; showAddEdit = true }, modifier = Modifier.testTag("add_address_button")) {
                         Icon(Icons.Default.Add, contentDescription = "Add Address")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -94,24 +94,10 @@ fun AddressBookScreen(
                 ErrorCard(message = errorMessage!!, onRetry = { loadAddresses() }, modifier = Modifier.align(Alignment.Center))
             } else if (addresses.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = TextMuted, modifier = Modifier.size(64.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("No saved addresses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Detect your location via GPS to set exact doorstep delivery.", style = MaterialTheme.typography.bodySmall, color = TextSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Spacer(modifier = Modifier.height(20.dp))
-                        Button(
-                            onClick = { editing = null; showAddEdit = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.fillMaxWidth(0.85f).height(48.dp)
-                        ) {
-                            Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Use my location", fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    com.example.ui.components.BrandEmpty(
+                        com.example.R.drawable.art_home, "No saved addresses", "Detect your location via GPS to set exact doorstep delivery.",
+                        action = "Use my location", onAction = { editing = null; showAddEdit = true }
+                    )
                 }
             } else {
                 LazyColumn(
@@ -247,9 +233,12 @@ private fun AddressCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = NaturalPrimary, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(address.label, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Box(Modifier.size(50.dp).background(if (address.isDefault) NaturalPrimary else NaturalPrimaryContainer, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
+                        val l = address.label.lowercase()
+                        Icon(if ("home" in l) Icons.Default.Home else if ("work" in l || "office" in l) Icons.Default.Work else Icons.Default.LocationOn, contentDescription = null, tint = if (address.isDefault) Color.White else NaturalPrimary, modifier = Modifier.size(27.dp))
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(address.label, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
                 }
                 if (address.isDefault) {
                     Surface(shape = RoundedCornerShape(12.dp), color = PastelSage) {

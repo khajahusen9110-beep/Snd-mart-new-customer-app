@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ui.theme.BrandOrange
+import com.example.ui.theme.InkOnOrange
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -154,7 +156,7 @@ private fun TourContent(config: HelperConfig?, onClose: () -> Unit, onOpenHelper
                 onClick = { if (last) onClose() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("app_tour_next"),
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange)
             ) { Text(t(if (last) "tourStart" else "tourNext", emptyArray()), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
         }
     }

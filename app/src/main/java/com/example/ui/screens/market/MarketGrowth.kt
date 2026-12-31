@@ -86,7 +86,7 @@ private fun PostRow(
 ) {
     MkCard(modifier, padding = 10.dp, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ListingImage(imageUrl, null, icon, Modifier.size(72.dp).clip(MkShape.Md))
+            ListingImage(imageUrl, null, icon, Modifier.size(92.dp).clip(MkShape.Md))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MkType.Label, color = Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)

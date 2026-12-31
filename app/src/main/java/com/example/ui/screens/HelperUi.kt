@@ -43,25 +43,10 @@ internal val HelperBlueSoft = Color(0xFFE1EFF0)
 private val HelperBlueDark = Color(0xFF1B6670)
 
 @Composable
-internal fun HelperHeader(cityName: String?, onBack: () -> Unit) {
-    Surface(color = com.example.ui.theme.BackgroundLight, shadowElevation = 0.dp) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, modifier = Modifier.padding(start = 12.dp, end = 6.dp), size = 42.dp)
-            Box(Modifier.size(40.dp).clip(CircleShape).background(HelperBlueSoft), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Person, null, tint = HelperBlueDark, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("Quick Helper", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, lineHeight = 22.sp)
-                if (!cityName.isNullOrBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.LocationOn, null, tint = TextMuted, modifier = Modifier.size(13.dp))
-                    Spacer(Modifier.width(2.dp))
-                    Text(cityName, fontSize = 13.sp, color = TextMuted, fontWeight = FontWeight.Medium)
-                }
-            }
-        }
-    }
-}
+internal fun HelperHeader(cityName: String?, onBack: () -> Unit) = com.example.ui.components.SheetTopBar(
+    "Quick Helper", onBack, cityName?.takeIf { it.isNotBlank() },
+    actions = { com.example.ui.components.Art(com.example.R.drawable.art_helper, 50.dp, Modifier.padding(end = 10.dp)) }
+)
 
 /** Status colours: requested amber, accepted blue, working indigo, completed green, cancelled grey. */
 @Composable

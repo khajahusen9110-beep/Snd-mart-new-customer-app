@@ -82,6 +82,7 @@ internal object Mk {
     val BrandSoft = Color(0xFFE3F1E6) // NaturalPrimaryContainer
     val Orange = Color(0xFFF57C20)    // BrandOrange
     val OrangeSoft = Color(0xFFFFE3CC)
+    val OnOrange = Color(0xFF2A1400)  // InkOnOrange
 
     // meaning
     val Success = Color(0xFF16723F)
@@ -195,15 +196,15 @@ internal fun MkPrimaryButton(
 ) {
     val src = remember { MutableInteractionSource() }
     Button(
-        onClick = onClick, enabled = enabled && !loading, interactionSource = src, shape = MkShape.Pill,
-        colors = ButtonDefaults.buttonColors(containerColor = Mk.Brand, contentColor = Color.White, disabledContainerColor = Mk.Sunken, disabledContentColor = Mk.Ink3),
+        onClick = onClick, enabled = enabled && !loading, interactionSource = src, shape = MkShape.Md,
+        colors = ButtonDefaults.buttonColors(containerColor = Mk.Orange, contentColor = Mk.OnOrange, disabledContainerColor = Mk.Sunken, disabledContentColor = Mk.Ink3),
         contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = modifier.heightIn(min = 52.dp).pressScale(src),
+        modifier = modifier.heightIn(min = 56.dp).pressScale(src),
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Mk.Ink3, strokeWidth = 2.dp)
         else {
             if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-            Text(text, style = MkType.Label.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = MkType.Label.copy(fontSize = 17.sp, lineHeight = 23.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -215,7 +216,7 @@ internal fun MkSecondaryButton(
 ) {
     val src = remember { MutableInteractionSource() }
     OutlinedButton(
-        onClick = onClick, enabled = enabled, interactionSource = src, shape = MkShape.Pill,
+        onClick = onClick, enabled = enabled, interactionSource = src, shape = MkShape.Md,
         border = BorderStroke(1.dp, if (enabled) Mk.LineStrong else Mk.Line),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Mk.Surface, contentColor = tint, disabledContentColor = Mk.Ink3),
         contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 16.dp),
@@ -290,18 +291,7 @@ internal fun MkTopBar(
     title: String, onBack: (() -> Unit)?, subtitle: String? = null,
     scroll: TopAppBarScrollBehavior? = null, actions: @Composable RowScope.() -> Unit = {},
 ) {
-    TopAppBar(
-        title = {
-            Column {
-                Text(title, style = MkType.H1, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        },
-        navigationIcon = { if (onBack != null) RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, Modifier.padding(start = 12.dp, end = 8.dp), size = 42.dp) },
-        actions = actions,
-        scrollBehavior = scroll,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Mk.Canvas, scrolledContainerColor = Mk.Canvas),
-    )
+    com.example.ui.components.SheetTopBar(title, onBack, subtitle, actions = actions)
 }
 
 // ------------------------------------------------------------------------------------------------ chips + tags
@@ -315,7 +305,9 @@ internal fun MkPill(text: String, selected: Boolean, onClick: () -> Unit, modifi
     val src = remember { MutableInteractionSource() }
     Row(
         modifier.heightIn(min = 40.dp).pressScale(src, 0.95f).clip(MkShape.Pill).background(bg)
-                        .clickable(interactionSource = src, indication = LocalIndication.current, role = Role.Checkbox, onClick = onClick)
+            // a thin line keeps an unpicked choice visible on a white card too
+            .then(if (selected) Modifier else Modifier.border(1.dp, Mk.LineStrong, MkShape.Pill))
+            .clickable(interactionSource = src, indication = LocalIndication.current, role = Role.Checkbox, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -453,20 +445,20 @@ internal fun MkField(
 
 /** "₹6,500 /month" with the number big and the period small. */
 @Composable
-internal fun PriceText(price: Double, period: String, modifier: Modifier = Modifier, style: TextStyle = MkType.Price, color: Color = Mk.Ink) {
+internal fun PriceText(price: Double, period: String, modifier: Modifier = Modifier, style: TextStyle = MkType.Price, color: Color = Mk.Ink, periodColor: Color = Mk.Ink2) {
     Row(modifier, verticalAlignment = Alignment.Bottom) {
         Text(rupees(price), style = style, color = color, maxLines = 1)
         val p = when (period) { "month" -> " /month"; "day" -> " /day"; else -> null }
-        if (p != null) Text(p, style = MkType.BodySm, color = Mk.Ink2, modifier = Modifier.padding(bottom = 2.dp))
+        if (p != null) Text(p, style = MkType.BodySm, color = periodColor, modifier = Modifier.padding(bottom = 2.dp))
     }
 }
 
 /** Photo from the internet with a calm placeholder (category icon) while it loads or if it is missing. */
 @Composable
-internal fun ListingImage(url: String?, contentDescription: String?, placeholder: ImageVector, modifier: Modifier = Modifier) {
+internal fun ListingImage(url: String?, contentDescription: String?, placeholder: ImageVector, modifier: Modifier = Modifier, iconBias: Float = 0f) {
     val ctx = LocalContext.current
     Box(modifier, contentAlignment = Alignment.Center) {
-        CategoryArt(placeholder, Modifier.matchParentSize(), iconSize = 26.dp)
+        CategoryArt(placeholder, Modifier.matchParentSize(), iconSize = 26.dp, iconBias = iconBias)
         if (url != null) AsyncImage(
             model = remember(url) { ImageRequest.Builder(ctx).data(url).crossfade(true).build() },
             contentDescription = contentDescription, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize(),

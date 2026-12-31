@@ -733,22 +733,31 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                                     launchSingleTop = true
                                                 }
                                             },
-                                            BrandTab(R.drawable.nav_orders, "Orders", "nav_item_orders") { openTab(Screen.Orders.route) },
+                                            BrandTab(R.drawable.nav_search, "Search", "nav_item_search") { navController.navigate(Screen.HubSearch.route) { launchSingleTop = true } },
                                             BrandTab(R.drawable.nav_cart, "Cart", "nav_item_cart", badge = cartCount) { openTab(Screen.Cart.route) },
-                                            BrandTab(R.drawable.nav_user, "Profile", "nav_item_profile") { openTab(Screen.Profile.route) }
+                                            BrandTab(R.drawable.nav_orders, "Orders", "nav_item_orders") { openTab(Screen.Orders.route) },
+                                            BrandTab(R.drawable.nav_user, "Account", "nav_item_profile") { openTab(Screen.Profile.route) }
                                         ),
                                         selected = when (currentDestination) {
-                                            Screen.Orders.route -> 1
                                             Screen.Cart.route -> 2
-                                            Screen.Profile.route -> 3
+                                            Screen.Orders.route -> 3
+                                            Screen.Profile.route -> 4
                                             else -> 0
                                         }
                                     )
                                 }
                             }
                         ) { innerPadding ->
-                    // The home starts with the green header, so the strip behind the phone's own status icons is green there too
-                    val greenTop = currentDestination == Screen.Hub.route
+                    // Every page starts with the dark green band or a photo that fades into it, so the strip behind the phone's own status icons is the same green
+                    val greenTop = true
+                    // the round cart button rises 20dp above the bar; the page may use the space beside it
+                    val barLift = if (isTopLevelDestination) 20.dp else 0.dp
+                    val pagePadding = PaddingValues(
+                        start = innerPadding.calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
+                        end = innerPadding.calculateEndPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
+                        top = innerPadding.calculateTopPadding(),
+                        bottom = (innerPadding.calculateBottomPadding() - barLift).coerceAtLeast(0.dp),
+                    )
                     val view = androidx.compose.ui.platform.LocalView.current
                     LaunchedEffect(greenTop) {
                         androidx.core.view.WindowCompat.getInsetsController(window, view).run {
@@ -758,8 +767,8 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     }
                     Box(
                         modifier = Modifier.fillMaxSize()
-                            .drawBehind { if (greenTop) drawRect(NaturalPrimary, size = androidx.compose.ui.geometry.Size(size.width, innerPadding.calculateTopPadding().toPx() + 1f)) }
-                            .padding(innerPadding).consumeWindowInsets(innerPadding)
+                            .drawBehind { if (greenTop) drawRect(com.example.ui.components.BandGreen, size = androidx.compose.ui.geometry.Size(size.width, innerPadding.calculateTopPadding().toPx() + 1f)) }
+                            .padding(pagePadding).consumeWindowInsets(innerPadding)
                     ) {
                         var verifiedHasAddress by remember { mutableStateOf<Boolean?>(null) }
 

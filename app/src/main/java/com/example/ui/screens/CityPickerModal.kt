@@ -124,8 +124,8 @@ fun CityPickerSheet(
                             pendingCityChange = null
                             applyCitySelection(c)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                        shape = RoundedCornerShape(50)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Text("Change city and empty cart")
                     }

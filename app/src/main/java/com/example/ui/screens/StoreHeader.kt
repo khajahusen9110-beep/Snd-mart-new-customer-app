@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -37,102 +38,69 @@ import com.example.ui.theme.*
 private val Brand = NaturalPrimary
 private val Green = Color(0xFF1A9A49)
 
-/** Wide photo of the shop with the open / closed chip on it (a soft green block when the shop has no photo). */
+/** Big photo of the shop that runs up behind the clock, with the back button and the open / closed chip on it. */
 @Composable
-fun StoreHero(m: StoreMenu) {
-    Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(28.dp)).background(NaturalPrimaryContainer).testTag("store_hero")) {
-        if (m.bannerUrl != null) AsyncImage(m.bannerUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else Icon(Icons.Filled.Storefront, null, tint = NaturalPrimary, modifier = Modifier.align(Alignment.Center).size(64.dp))
-        Box(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
-        Text(
-            if (m.isOpen) "● Open now" else "Closed now", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-            color = if (m.isOpen) Color(0xFF166534) else Color(0xFF991B1B),
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(999.dp))
-                .background(if (m.isOpen) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)).padding(horizontal = 10.dp, vertical = 4.dp)
+fun StoreHero(m: StoreMenu, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
+    com.example.ui.components.PhotoHero(m.bannerUrl ?: m.logoUrl, com.example.R.drawable.art_basket, 282.dp, Modifier.testTag("store_hero"), bottomShade = false) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, size = 44.dp)
+            Spacer(Modifier.weight(1f))
+            actions()
+        }
+        com.example.ui.components.PhotoChip(
+            if (m.isOpen) "Open now" else "Closed now", Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 36.dp),
+            iconTint = if (m.isOpen) Green else Color(0xFFB3261E)
         )
+        com.example.ui.components.SheetLip(Modifier.align(Alignment.BottomCenter))
     }
 }
 
-/** Name, tick, category, stars and address, as a card that overlaps the photo. */
+/** Shop name, tick, category, stars and address: the head of the cream sheet under the photo. */
 @Composable
 fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
-    Surface(
-        shape = RoundedCornerShape(26.dp), color = Color.White, border = null,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).offset(y = (-26).dp).shadow(8.dp, RoundedCornerShape(26.dp), ambientColor = Brand, spotColor = Brand)
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!m.logoUrl.isNullOrBlank()) {
-                    AsyncImage(m.logoUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(NaturalPrimaryContainer))
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (m.isVerified) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Filled.Verified, "Verified by Myzaar", tint = Brand, modifier = Modifier.size(22.dp).testTag("store_verified"))
-                }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 27.sp, lineHeight = 35.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (m.isVerified) {
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Filled.Verified, "Verified by Myzaar", tint = Brand, modifier = Modifier.size(23.dp).testTag("store_verified"))
             }
-            if (m.isVerified) Text("Checked by Myzaar", fontSize = 12.sp, color = Brand, fontWeight = FontWeight.SemiBold)
-            if (m.categoryName != null) Text(m.categoryName, fontSize = 14.sp, color = TextSecondary)
-            val stars = rating?.takeIf { it.count >= MIN_REVIEWS_FOR_STARS && it.avg != null }
-            if (stars != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Star, null, tint = Color(0xFF7BC043), modifier = Modifier.size(17.dp))
-                Text(" %.1f".format(stars.avg), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                Text(" (${stars.count} ratings)", fontSize = 13.sp, color = TextSecondary)
-            } else if (rating != null) Text("New on Myzaar", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0E4F30))
-            if (m.address != null) Row(verticalAlignment = Alignment.Top) {
-                Icon(Icons.Filled.LocationOn, null, tint = Brand, modifier = Modifier.size(16.dp).padding(top = 2.dp))
-                Text(" ${m.address}", fontSize = 13.sp, color = TextSecondary)
+        }
+        val stars = rating?.takeIf { it.count >= MIN_REVIEWS_FOR_STARS && it.avg != null }
+        val line = listOfNotNull(m.categoryName, if (stars == null && rating != null) "New on Myzaar" else null, if (m.isVerified) "Checked by Myzaar" else null)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (stars != null) {
+                Icon(Icons.Filled.Star, null, tint = Green, modifier = Modifier.size(18.dp))
+                Text(" %.1f".format(stars.avg) + " (${stars.count} ratings)" + if (line.isNotEmpty()) "  ·  " else "", fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = TextPrimary)
             }
+            Text(line.joinToString("  ·  "), fontSize = 14.5.sp, lineHeight = 20.sp, color = TextSecondary, maxLines = 2)
+        }
+        if (m.address != null) Row(verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.LocationOn, null, tint = Brand, modifier = Modifier.size(17.dp).padding(top = 2.dp))
+            Text(" ${m.address}", fontSize = 14.sp, lineHeight = 19.sp, color = TextSecondary)
         }
     }
 }
 
-/** Three facts in one green strip; a cell with no data is left out. */
+/** Two or three facts in one soft green strip; a fact with no data is left out. */
 @Composable
 fun StoreInfoStrip(m: StoreMenu, deliveryFee: Double? = null) {
-    val cells = buildList {
-        val opens = if (m.isOpen) null else com.example.data.model.opensLabel(m.open)
-        add(Triple(Icons.Filled.AccessTime, if (m.isOpen) "Open now" else "Closed now", if (m.isOpen) "Taking orders" else opens?.removePrefix("Opens ")?.removePrefix("Usually opens ")?.replaceFirstChar { it.uppercase() } ?: "Opens later"))
-        if (m.prepMinutes != null) add(Triple(Icons.Filled.Inventory2, "Packs in", "~${m.prepMinutes} min"))
-        add(Triple(Icons.Filled.TwoWheeler, "Delivery", if (deliveryFee != null) "₹${if (deliveryFee % 1.0 == 0.0) "%.0f".format(deliveryFee) else "%.2f".format(deliveryFee)}" else "Available"))
-    }
-    Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFFE9F3EA), border = BorderStroke(1.dp, Color(0xFFCDE6D3)), modifier = Modifier.fillMaxWidth().offset(y = (-14).dp)) {
-        Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            cells.forEachIndexed { i, (icon, top, bottom) ->
-                if (i > 0) Box(Modifier.width(1.dp).height(34.dp).background(Color(0xFFCDE6D3)))
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(icon, null, tint = Brand, modifier = Modifier.size(22.dp))
-                    Text(top, fontSize = 12.sp, color = TextSecondary)
-                    Text(bottom, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                }
-            }
-        }
-    }
+    val opens = if (m.isOpen) null else com.example.data.model.opensLabel(m.open)?.removePrefix("Opens ")?.removePrefix("Usually opens ")?.replaceFirstChar { it.uppercase() }
+    com.example.ui.components.FactStrip(buildList {
+        add(if (m.isOpen) "Open now" to "Taking orders" else (opens ?: "Later") to "Opens")
+        if (m.prepMinutes != null) add("~${m.prepMinutes} min" to "Packs in")
+        add((if (deliveryFee != null) "₹${if (deliveryFee % 1.0 == 0.0) "%.0f".format(deliveryFee) else "%.2f".format(deliveryFee)}" else "Available") to "Delivery")
+    })
 }
 
 /** Category tiles with the photo of one of their products; "Recommended" first. */
 @Composable
 fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> Unit) {
     fun photo(catId: String) = m.products.firstOrNull { it.categoryId == catId && it.imageUrl != null }?.imageUrl
-    @Composable fun Tile(label: String, url: String?, on: Boolean, fallback: androidx.compose.ui.graphics.vector.ImageVector, click: () -> Unit) {
-        Column(Modifier.width(76.dp).clickable(onClick = click), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.size(68.dp).clip(RoundedCornerShape(24.dp)).background(NaturalPrimaryContainer)
-                    .then(if (on) Modifier.border(2.dp, Brand, RoundedCornerShape(24.dp)) else Modifier),
-                contentAlignment = Alignment.Center
-            ) {
-                if (url != null) AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                else Icon(fallback, null, tint = Brand, modifier = Modifier.size(28.dp))
-            }
-            Spacer(Modifier.height(4.dp))
-            Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) Brand else TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (on) Box(Modifier.padding(top = 3.dp).width(26.dp).height(3.dp).clip(CircleShape).background(Brand))
-        }
-    }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 6.dp).testTag("store_product_chips")) {
-        item { Tile("Top Picks", m.products.firstOrNull { it.imageUrl != null }?.imageUrl, selected == null, Icons.Filled.Star) { onSelect(null) } }
-        items(m.categories) { (id, name) -> Tile(name, photo(id), selected == id, Icons.Filled.Category) { onSelect(id) } }
+    val size = Modifier.size(width = 104.dp, height = 88.dp)
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(vertical = 8.dp).testTag("store_product_chips")) {
+        item { com.example.ui.components.PhotoTile("Top Picks", m.products.firstOrNull { it.imageUrl != null }?.imageUrl, com.example.R.drawable.art_basket, { onSelect(null) }, size, selected = selected == null) }
+        items(m.categories) { (id, name) -> com.example.ui.components.PhotoTile(name, photo(id), com.example.R.drawable.art_basket, { onSelect(id) }, size, selected = selected == id) }
     }
 }
 
@@ -140,17 +108,17 @@ fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> U
 @Composable
 fun StoreBottomBar(cartCount: Int, cartTotal: Double, note: String? = null, onCheckout: () -> Unit) {
     if (cartCount == 0) return
-    Surface(shape = RoundedCornerShape(26.dp), color = Color.White, shadowElevation = 10.dp, modifier = Modifier.fillMaxWidth().padding(10.dp)) {
-        Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (cartCount > 0) Surface(shape = RoundedCornerShape(22.dp), color = Brand, modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable(onClick = onCheckout).testTag("store_checkout_bar")) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("$cartCount item${if (cartCount > 1) "s" else ""} • ${rupee(cartTotal)}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-                        if (note != null) Text(note, color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, maxLines = 1)
-                    }
-                    Text("Checkout", color = Color.White, fontWeight = FontWeight.ExtraBold)
-                    Icon(Icons.Filled.ChevronRight, null, tint = Color.White)
-                }
+    Surface(
+        shape = RoundedCornerShape(22.dp), color = NaturalPrimaryDark, contentColor = Color.White, shadowElevation = 10.dp, onClick = onCheckout,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("store_checkout_bar")
+    ) {
+        Row(Modifier.heightIn(min = 62.dp).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("$cartCount item${if (cartCount > 1) "s" else ""} · ${rupee(cartTotal)}", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1)
+                if (note != null) Text(note, color = Color(0xFFD3EBDC), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1)
+            }
+            Box(Modifier.height(46.dp).clip(RoundedCornerShape(16.dp)).background(BrandOrange).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                Text("Checkout", color = InkOnOrange, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
             }
         }
     }

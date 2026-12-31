@@ -148,63 +148,12 @@ fun GroceryProductGridSkeleton(
 fun HotelCardSkeleton(
     modifier: Modifier = Modifier
 ) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            com.example.ui.theme.OutlineSoft
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column {
-            // Banner skeleton
-            SkeletonBox(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            )
-            Column(modifier = Modifier.padding(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.65f)
-                            .height(18.dp)
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(44.dp)
-                            .height(22.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth(0.4f)
-                        .height(14.dp)
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(70.dp)
-                            .height(20.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(90.dp)
-                            .height(20.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                }
-            }
+    // the same size as a hotel card: one big photo with two lines of words on it
+    Box(modifier.fillMaxWidth().height(212.dp)) {
+        SkeletonBox(modifier = Modifier.matchParentSize(), shape = RoundedCornerShape(26.dp))
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.width(170.dp).height(20.dp).background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(8.dp)))
+            Box(Modifier.width(110.dp).height(14.dp).background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(8.dp)))
         }
     }
 }

@@ -459,16 +459,10 @@ fun LocationOnboardingScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.example.ui.components.SheetTopBar(
                 title = {
-                    Text(
-                        text = if (!hasLocationPermission) "Your location" else "Delivery location",
-                        fontWeight = FontWeight.Bold
-                    )
+                    com.example.ui.components.ScreenTitle(if (!hasLocationPermission) "Your location" else "Delivery location")
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
             )
         }
     ) { paddingValues ->
@@ -682,8 +676,8 @@ fun LocationOnboardingScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Button(
                                     onClick = { showManualCityPicker = true },
-                                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                                    shape = RoundedCornerShape(50),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                                    shape = RoundedCornerShape(18.dp),
                                     modifier = Modifier.testTag("pick_different_city_button")
                                 ) {
                                     Icon(Icons.Default.LocationCity, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1288,12 +1282,12 @@ fun LocationOnboardingScreen(
                                     .height(50.dp)
                                     .testTag("confirm_delivery_address_button")
                                     .testTag("confirm_location_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
                                 enabled = !isSaving,
-                                shape = RoundedCornerShape(50)
+                                shape = RoundedCornerShape(18.dp)
                             ) {
                                 if (isSaving) {
-                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                                    CircularProgressIndicator(color = InkOnOrange, modifier = Modifier.size(24.dp))
                                 } else {
                                     Text(
                                         text = "Save and continue",
@@ -1446,8 +1440,8 @@ private fun LocationPermissionRequiredContent(
                         .fillMaxWidth()
                         .height(54.dp)
                         .testTag("allow_location_access_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                    shape = RoundedCornerShape(18.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
                     Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -1574,8 +1568,8 @@ private fun LocationPermissionDeniedContent(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("open_settings_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                        shape = RoundedCornerShape(50)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
@@ -1608,8 +1602,8 @@ private fun LocationPermissionDeniedContent(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("try_again_permission_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = NaturalPrimary),
-                        shape = RoundedCornerShape(50)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))

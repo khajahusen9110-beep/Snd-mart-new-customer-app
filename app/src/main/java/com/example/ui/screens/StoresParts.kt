@@ -160,13 +160,13 @@ fun StoresFootnote(text: String) {
 @Composable
 fun StoreProductRow(hit: StoreProductHit, onAdd: (() -> Unit)? = null, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(18.dp), color = SurfaceLight, border = null,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("store_product_hit")
+        shape = RoundedCornerShape(22.dp), color = SurfaceLight, border = null,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick).testTag("store_product_hit")
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StorePhoto(hit.imageUrl, 56)
+        Row(Modifier.padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StorePhoto(hit.imageUrl, 88)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(hit.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(hit.name, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, lineHeight = 21.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val unitLine = listOfNotNull(hit.unit, hit.unitPrice?.let { "${rupee(it)}/${hit.unitLabel}" }).joinToString(" · ")
                 if (unitLine.isNotBlank()) Text(unitLine, fontSize = 12.sp, color = TextMuted)
                 Text(hit.storeName + if (hit.distanceKm != null) " · ${kmLabel(hit.distanceKm)}" else "", fontSize = 12.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
