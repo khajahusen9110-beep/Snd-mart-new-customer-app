@@ -155,7 +155,7 @@ fun AddressBookScreen(
                                         color = NaturalOnPrimaryContainer
                                     )
                                     Text(
-                                        "Using high-accuracy device GPS for doorstep pin",
+                                        "Find this place with your phone",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextSecondary
                                     )

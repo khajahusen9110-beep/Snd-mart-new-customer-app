@@ -485,7 +485,7 @@ fun ProductImage(
 ) {
     // the drawing sits underneath, so a dish without a photo, or with one that does not load, still has a picture
     var loaded by remember(url) { mutableStateOf(false) }
-    Box(modifier = if (loaded) modifier else modifier.background(pastelFor(contentDescription)), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.background(pastelFor(contentDescription)), contentAlignment = Alignment.Center) {
         if (!loaded) androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(artForFood(contentDescription)), contentDescription = if (url.isNullOrBlank()) contentDescription else null,
             colorFilter = colorFilter, modifier = Modifier.fillMaxSize(0.78f)
