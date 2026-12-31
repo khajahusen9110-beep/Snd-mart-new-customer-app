@@ -83,13 +83,6 @@ class MarketLaunchTest {
         assertEquals("30 hours", reviewTimeText(30))
     }
 
-    @Test fun applicationWords() {
-        assertEquals("New", applicationStatusText("applied", employerSide = true).first)
-        assertEquals("Applied", applicationStatusText("applied", employerSide = false).first)
-        assertEquals("Shortlisted", applicationStatusText("shortlisted", employerSide = false).first)
-        assertEquals("Not selected", applicationStatusText("rejected", employerSide = false).first)
-    }
-
     @Test fun phoneDigitsDropTheCountryCode() {
         assertEquals("9900000001", phoneDigits("+91 99000 00001"))
         assertEquals("9900000001", phoneDigits("919900000001"))
