@@ -63,6 +63,8 @@ open class CustomerFcmService : FirebaseMessagingService() {
         if (com.example.BuildConfig.DEBUG) {
             Log.d(TAG, "Customer FCM raw message data keys: ${message.data.keys}, map=${message.data}")
         }
+        // The section behind these alerts is gone from the app, so an old one still on its way shows nothing
+        if (message.data["type"].orEmpty().lowercase().startsWith("market_job")) return
         val orderId = extractOrderId(message)
         val title = message.data["title"]
             ?: message.notification?.title
