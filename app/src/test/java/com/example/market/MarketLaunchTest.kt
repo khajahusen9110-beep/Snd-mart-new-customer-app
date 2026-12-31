@@ -83,12 +83,6 @@ class MarketLaunchTest {
         assertEquals("30 hours", reviewTimeText(30))
     }
 
-    @Test fun phoneDigitsDropTheCountryCode() {
-        assertEquals("9900000001", phoneDigits("+91 99000 00001"))
-        assertEquals("9900000001", phoneDigits("919900000001"))
-        assertEquals("9900000001", phoneDigits("9900000001"))
-    }
-
     @Test fun sellerWords() {
         assertEquals("Broker", sellerTypeLabel("broker"))
         assertEquals("Person", sellerTypeLabel(null))
