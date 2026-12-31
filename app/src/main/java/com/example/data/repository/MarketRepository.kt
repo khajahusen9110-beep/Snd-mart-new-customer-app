@@ -286,7 +286,7 @@ object MarketRepository {
         }.getOrNull()
 
     /** Market kinds this app shows. Anything else still on the server (the old jobs posts) is left out here, so no screen sees it. */
-    private fun shown(kind: String?) = kind == null || kind == "property" || kind == "item"
+    private fun shown(kind: String?) = kind.isNullOrBlank() || kind == "property" || kind == "item"
 
     suspend fun categories(): Result<List<MarketCategory>> {
         // Works even before the "category pictures" SQL has been run (then there are no pictures).
@@ -572,16 +572,17 @@ object MarketRepository {
     suspend fun favorites(): Result<List<MarketListing>> =
         get(
             "mp_favorites",
-            "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat_public,lng_public,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
+            "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat_public,lng_public,mp_categories(name_en,listing_kind),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
             "order" to "created_at.desc", "limit" to "100",
         ).let { r ->
             if (r.isSuccess) r else get(
                 "mp_favorites",
-                "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat,lng,mp_categories(name_en),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
+                "select" to "created_at,mp_listings(id,title,price,price_period,locality,status,seller_name,seller_verified,needs_confirmation,featured_until,seller_rating,seller_rating_count,lat,lng,mp_categories(name_en,listing_kind),mp_listing_media(kind,storage_bucket,storage_path,sort_order))",
                 "order" to "created_at.desc", "limit" to "100",
             )
         }.map { a ->
-            (0 until a.length()).mapNotNull { a.getJSONObject(it).optJSONObject("mp_listings") }.map { parseOwnRow(it) }
+            (0 until a.length()).mapNotNull { a.getJSONObject(it).optJSONObject("mp_listings") }
+                .filter { shown(it.optJSONObject("mp_categories")?.str("listing_kind")) }.map { parseOwnRow(it) }
         }
 
     suspend fun savedSearches(): Result<List<MarketSaved>> =
