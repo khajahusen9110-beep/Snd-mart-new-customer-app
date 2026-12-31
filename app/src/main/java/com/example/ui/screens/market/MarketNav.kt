@@ -77,7 +77,6 @@ internal fun SafetyReminder(onReadAgain: () -> Unit, modifier: Modifier = Modifi
 internal fun sellerTypeLabel(t: String?): String = when (t) {
     "owner" -> "Owner"
     "broker" -> "Broker"
-    "employer" -> "Employer"
     else -> "Person"
 }
 

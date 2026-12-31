@@ -77,14 +77,14 @@ class HubTilePhotosTest {
 
     @Test fun cityPhotoWinsOverEveryCityPhoto() = runBlocking {
         tileRows = """[
-          {"section":"jobs","image_url":"https://cdn.example/all-jobs.jpg","city_id":null},
-          {"section":"jobs","image_url":"https://cdn.example/sindhanur-jobs.jpg","city_id":"$CITY"},
+          {"section":"property","image_url":"https://cdn.example/all-property.jpg","city_id":null},
+          {"section":"property","image_url":"https://cdn.example/sindhanur-property.jpg","city_id":"$CITY"},
           {"section":"food","image_url":"https://cdn.example/all-food.jpg","city_id":null},
-          {"section":"property","image_url":"http://not-https.example/p.jpg","city_id":"$CITY"}]"""
+          {"section":"second_hand","image_url":"http://not-https.example/p.jpg","city_id":"$CITY"}]"""
         val m = MarketRepository.hubTileImages(CITY)
-        assertEquals("https://cdn.example/sindhanur-jobs.jpg", m["jobs"])
+        assertEquals("https://cdn.example/sindhanur-property.jpg", m["property"])
         assertEquals("https://cdn.example/all-food.jpg", m["food"])
-        assertEquals(null, m["property"]) // only https photos are used
+        assertEquals(null, m["second_hand"]) // only https photos are used
         assertEquals("(city_id.is.null,city_id.eq.$CITY)", lastQuery?.queryParameter("or"))
     }
 
@@ -95,12 +95,12 @@ class HubTilePhotosTest {
 
     @Test fun keys() {
         assertEquals("second_hand", HubSection.SecondHand.photoKey)
-        assertEquals("jobs", HubSection.Jobs.photoKey)
+        assertEquals("property", HubSection.Property.photoKey)
     }
 
     @Test fun tilesWithPhotos() {
         // stand-in pictures: a colour per section, drawn here so the test needs no network
-        val colors = mapOf("food" to (0xFFE8743B to 0xFF9C2F1A), "stores" to (0xFF4CAF50 to 0xFF1B5E20), "jobs" to (0xFF42A5F5 to 0xFF0D47A1),
+        val colors = mapOf("food" to (0xFFE8743B to 0xFF9C2F1A), "stores" to (0xFF4CAF50 to 0xFF1B5E20),
             "property" to (0xFFFFB300 to 0xFFE65100), "second_hand" to (0xFF9575CD to 0xFF4527A0))
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         Coil.setImageLoader(ImageLoader.Builder(ctx).components {
@@ -118,7 +118,7 @@ class HubTilePhotosTest {
             })
         }.build())
         val photos = colors.keys.associateWith { "https://cdn.example/$it.jpg" }
-        val noop = HubActions({}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {})
+        val noop = HubActions({}, {}, { _, _ -> }, {}, {}, {}, {}, {})
         rule.setContent { HubHomeScreen(repo, noop, HubTiles(storesAreShops = true, helper = true), preview = HubPreviewData(tileImages = photos)) }
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         rule.onRoot().captureRoboImage(filePath = "src/test/screenshots/hub/10_hub_tiles_with_photos.png")

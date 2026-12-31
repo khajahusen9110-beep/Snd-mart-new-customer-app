@@ -28,8 +28,6 @@ import coil.compose.AsyncImage
 import com.example.data.model.PromoBanner
 import com.example.data.model.StoreListItem
 import com.example.data.model.Vendor
-import com.example.data.repository.GovtJob
-import com.example.data.repository.MarketApplication
 import com.example.data.repository.MarketListing
 import com.example.data.repository.MarketRepository
 import com.example.data.repository.SndmartRepository
@@ -48,7 +46,7 @@ import kotlinx.coroutines.coroutineScope
 // =====================================================================================================================
 
 /** The sections a tile can open. The app (MainActivity) decides where each one goes. */
-enum class HubSection { Food, Stores, Jobs, Property, SecondHand, Helper }
+enum class HubSection { Food, Stores, Property, SecondHand, Helper }
 
 /** Everything the home needs from the app, so the screen itself has no navigation code (and tests can pass fakes). */
 class HubActions(
@@ -57,8 +55,6 @@ class HubActions(
     val openHotel: (id: String, name: String) -> Unit,
     val openStore: (id: String) -> Unit,
     val openListing: (id: String) -> Unit,
-    val openGovtJobs: () -> Unit,
-    val openApplications: () -> Unit,
     val openAddress: () -> Unit,
     val openNotifications: () -> Unit,
     val openProfile: () -> Unit,
@@ -105,7 +101,6 @@ fun HubHomeScreen(
             if (tiles.food) item("food") { FoodPreview(repository, cityId, preview?.hotels, actions) }
             if (tiles.stores && tiles.storesAreShops) item("stores") { StoresPreview(repository, cityId, preview?.stores, actions) }
             if (tiles.market) {
-                item("jobs") { JobsPreview(cityId, preview, actions) }
                 item("property") { MarketPreview("property", cityId, preview?.property, actions) }
                 item("second") { MarketPreview("item", cityId, preview?.secondHand, actions) }
             }
@@ -121,14 +116,11 @@ fun HubHomeScreen(
 data class HubPreviewData(
     val banners: List<PromoBanner> = emptyList(),
     val reorders: List<Reorder> = emptyList(),
-    val application: MarketApplication? = null,
     val hotels: List<Vendor> = emptyList(),
     val stores: List<StoreListItem> = emptyList(),
-    val jobs: List<MarketListing> = emptyList(),
-    val govt: List<GovtJob> = emptyList(),
     val property: List<MarketListing> = emptyList(),
     val secondHand: List<MarketListing> = emptyList(),
-    /** Section key (food, jobs, second_hand ...) to photo address. */
+    /** Section key (food, property, second_hand ...) to photo address. */
     val tileImages: Map<String, String> = emptyMap(),
 )
 
@@ -168,7 +160,7 @@ private fun HubHeader(address: String?, cityName: String?, state: String?, unrea
             Spacer(Modifier.height(18.dp))
             // Kannada first where people speak it, plain English elsewhere
             Text(if (state.equals("Karnataka", ignoreCase = true)) "ಇಂದು ಏನು ಬೇಕು?" else "What do you need today?", style = MkType.H1.copy(fontSize = 24.sp, lineHeight = 32.sp), color = Color.White)
-            Text("Food, shops, jobs and homes in your town", style = MkType.BodySm, color = Color(0xFFD9EFE1))
+            Text("Food, shops, homes and more in your town", style = MkType.BodySm, color = Color(0xFFD9EFE1))
         }
         HubSearchBar(actions.openSearch, Modifier.align(Alignment.BottomCenter).padding(horizontal = MkGutter))
     }
@@ -180,7 +172,7 @@ private fun HubSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Search, null, tint = Mk.Brand, modifier = Modifier.size(25.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Search food, shops, jobs, homes", style = MkType.Body, color = Mk.Ink3, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Search food, shops, homes", style = MkType.Body, color = Mk.Ink3, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(42.dp).clip(CircleShape).background(Mk.Orange), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, null, tint = Color.White, modifier = Modifier.size(23.dp)) }
         }
     }
@@ -199,7 +191,6 @@ private fun SectionGrid(t: HubTiles, images: Map<String, String>, onOpen: (HubSe
     }
     val small = buildList {
         if (t.market) {
-            add(Tile(HubSection.Jobs, R.drawable.art_jobs, "Jobs", "Work near you"))
             add(Tile(HubSection.Property, R.drawable.art_home, "Property", "Rent, buy, plots"))
             add(Tile(HubSection.SecondHand, R.drawable.art_used, "Second-hand", "Buy & sell"))
         }
@@ -327,11 +318,9 @@ private fun WelcomeBanner(cityName: String?, modifier: Modifier, onClick: () -> 
 @Composable
 private fun ForYou(repository: SndmartRepository, userId: String?, sample: HubPreviewData?, actions: HubActions) {
     var reorders by remember(userId) { mutableStateOf(sample?.reorders ?: emptyList()) }
-    var application by remember(userId) { mutableStateOf(sample?.application) }
     LaunchedEffect(userId) {
         if (sample != null || userId == null) return@LaunchedEffect
         coroutineScope {
-            val apps = async { MarketRepository.myApplications().getOrNull().orEmpty() }
             val orders = repository.getMyOrders(userId, limit = 15).getOrNull().orEmpty()
                 .filter { it.status == "delivered" && it.vendorId != null }.distinctBy { it.vendorId }.take(3)
             if (orders.isNotEmpty()) {
@@ -341,13 +330,12 @@ private fun ForYou(repository: SndmartRepository, userId: String?, sample: HubPr
                     Reorder(id, names[id] ?: return@mapNotNull null, StoresRepository.isStoreVendor(id), o.totalAmount)
                 }
             }
-            application = apps.await().firstOrNull { it.status != "withdrawn" && it.listingStatus == "live" }
         }
     }
-    if (reorders.isEmpty() && application == null) return
+    if (reorders.isEmpty()) return
     Column {
         HubSectionHead("For you", "Based on what you use most", null) {}
-        if (reorders.isNotEmpty()) LazyRow(contentPadding = PaddingValues(horizontal = MkGutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = MkGutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(reorders, key = { it.vendorId }) { r ->
                 MkCard(Modifier.width(250.dp), padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -364,28 +352,7 @@ private fun ForYou(repository: SndmartRepository, userId: String?, sample: HubPr
                 }
             }
         }
-        application?.let { a ->
-            MkCard(Modifier.padding(horizontal = MkGutter).padding(top = 10.dp), padding = 12.dp, onClick = actions.openApplications) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(MkShape.Md).background(Mk.Sunken), contentAlignment = Alignment.Center) { Art(R.drawable.art_jobs, 28.dp) }
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(a.title + (a.employerName?.let { " at $it" } ?: ""), style = MkType.Label, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(applicationWords(a.status), style = MkType.Caption, color = Mk.Ink3)
-                    }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Mk.Ink3)
-                }
-            }
-        }
     }
-}
-
-private fun applicationWords(s: String) = when (s) {
-    "shortlisted" -> "You are shortlisted. Their number is in My applications."
-    "hired" -> "You are hired. Their number is in My applications."
-    "rejected" -> "Not picked this time"
-    "seen", "viewed" -> "Your application was seen"
-    else -> "Application sent"
 }
 
 // ------------------------------------------------------------------------------------------------ section previews
@@ -470,69 +437,6 @@ private fun PreviewCard(image: String?, art: Int, bg: Color, title: String, sub:
             Text(title, style = MkType.Label, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, style = MkType.Caption, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/** Jobs near you: two posts and the nearest government last date, in one small card. */
-@Composable
-private fun JobsPreview(cityId: String?, sample: HubPreviewData?, actions: HubActions) {
-    var jobs by remember(cityId) { mutableStateOf<Preview<MarketListing>>(sample?.let { Preview.Ready(it.jobs) } ?: Preview.Loading) }
-    var govt by remember(cityId) { mutableStateOf(sample?.govt ?: emptyList()) }
-    var types by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    LaunchedEffect(cityId) {
-        if (sample != null || cityId == null) return@LaunchedEffect
-        coroutineScope {
-            val g = async { MarketRepository.govtJobs(cityId).getOrNull().orEmpty() }
-            val t = async { MarketRepository.jobTypes() }
-            val parent = MarketRepository.categories().getOrNull().orEmpty().firstOrNull { it.parentId == null && it.kind == "job" }
-            val fix = LastFix.value
-            val list = if (parent == null) emptyList() else MarketRepository.nearby(cityId, fix?.lat, fix?.lng, 30.0, parent.id, "", if (fix != null) "nearest" else "newest", 0, 10).getOrNull()?.first.orEmpty()
-            types = t.await(); govt = g.await()
-            jobs = Preview.Ready(list.take(2), list.size)
-        }
-    }
-    val s = jobs
-    val rows = (s as? Preview.Ready)?.items.orEmpty()
-    if (s is Preview.Ready && rows.isEmpty() && govt.isEmpty()) {
-        Column {
-            HubSectionHead("Jobs near you", null, "Open") { actions.openSection(HubSection.Jobs) }
-            InviteCard(R.drawable.art_work, "Need workers? Post a job free", "Local work, shop jobs and government jobs, all in Jobs.") { actions.openSection(HubSection.Jobs) }
-        }
-        return
-    }
-    Column {
-        HubSectionHead("Jobs near you", if (s is Preview.Ready && s.total > 0) "${s.total} posts in your city" else null, "See all") { actions.openSection(HubSection.Jobs) }
-        if (s is Preview.Loading) { PreviewSkeletonRow(); return@Column }
-        MkCard(Modifier.padding(horizontal = MkGutter), padding = 0.dp) {
-            rows.forEachIndexed { i, l ->
-                if (i > 0) MkDivider()
-                val local = l.categoryId != null && types[l.categoryId] == "local"
-                JobRow(if (local) R.drawable.art_work else R.drawable.art_jobs, if (local) PastelMist else PastelSand, l.title, rupees(l.price, l.period),
-                    listOfNotNull(l.locality, l.distanceKm?.let { distanceText(it) }).joinToString(" · "), if (local) "Local work" to Tone.Warn else "Private" to Tone.Info) { actions.openListing(l.id) }
-            }
-            govt.firstOrNull()?.let { g ->
-                if (rows.isNotEmpty()) MkDivider()
-                JobRow(R.drawable.art_govt, PastelMint, g.title, "Last date " + (runCatching { java.time.LocalDate.parse(g.lastDate.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)) }.getOrNull() ?: g.lastDate),
-                    g.department, "Government" to Tone.Success, actions.openGovtJobs)
-            }
-        }
-    }
-}
-
-@Composable
-private fun JobRow(art: Int, bg: Color, title: String, pay: String, meta: String, tag: Pair<String, Tone>, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clip(MkShape.Md).background(bg), contentAlignment = Alignment.Center) { Art(art, 28.dp) }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MkType.Label, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row {
-                Text(pay, style = MkType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = Mk.Success, maxLines = 1)
-                if (meta.isNotBlank()) Text(" · $meta", style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Spacer(Modifier.width(6.dp))
-        MkTag(tag.first, tag.second)
     }
 }
 

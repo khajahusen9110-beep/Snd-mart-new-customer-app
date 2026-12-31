@@ -39,7 +39,7 @@ internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifi
             )
         }
         Spacer(Modifier.height(12.dp))
-        Text(title?.takeIf { it.isNotBlank() } ?: "Rent a house. Find a job.\nSafe and local.", style = MkType.Display, color = androidx.compose.ui.graphics.Color.White)
+        Text(title?.takeIf { it.isNotBlank() } ?: "Rent a house. Sell old things.\nSafe and local.", style = MkType.Display, color = androidx.compose.ui.graphics.Color.White)
         Spacer(Modifier.height(6.dp))
         Text(
             subtitle?.takeIf { it.isNotBlank() } ?: "Verified sellers${city?.let { " in $it" } ?: " near you"}. See the real place before you pay anything.",
@@ -51,7 +51,7 @@ internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifi
 internal val SAFETY_LINES = listOf(
     Icons.Outlined.VerifiedUser to "Every seller is checked: phone number and a selfie video.",
     Icons.Outlined.Lock to "The seller's number opens only after they accept your offer.",
-    Icons.Outlined.MoneyOff to "Never pay any advance before you see the house or meet the employer.",
+    Icons.Outlined.MoneyOff to "Never pay any advance before you see the house or the item.",
     Icons.Outlined.Password to "Myzaar never asks for your OTP, UPI PIN or a QR scan.",
     Icons.Outlined.Flag to "See something wrong? Tap Report. We check every report.",
 )
@@ -106,7 +106,7 @@ internal fun PostInviteCard(onSell: () -> Unit, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Have a house to rent or a job to give?", style = MkType.Title, color = Mk.Ink)
+                Text("Have a house to rent or something to sell?", style = MkType.Title, color = Mk.Ink)
                 Text("Post it free in 2 minutes. We check every post.", style = MkType.BodySm, color = Mk.Ink2)
             }
             Spacer(Modifier.width(8.dp))

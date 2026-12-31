@@ -123,7 +123,7 @@ fun HomeModeTabs(
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).testTag("home_mode_toggle"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ModeTab(Icons.Filled.ShoppingCart, groceryTitle, grocerySub, selected = !foodSelected, enabled = groceryEnabled, tag = "toggle_grocery", compact = compact, onClick = onGrocery)
         ModeTab(Icons.Filled.Restaurant, "Food", if (helperOn || marketOn) "Hot meals" else "Delicious Food", selected = foodSelected, enabled = foodEnabled, tag = "toggle_hotels", compact = compact, onClick = onFood)
-        if (marketOn) ModeTab(Icons.Filled.Handshake, "Market", "Rent & Jobs", selected = false, tag = "toggle_market", compact = compact, onClick = { onMarket?.invoke() })
+        if (marketOn) ModeTab(Icons.Filled.Handshake, "Market", "Homes & items", selected = false, tag = "toggle_market", compact = compact, onClick = { onMarket?.invoke() })
         if (helperOn) ModeTab(Icons.Filled.Handyman, "Helper", "Any request", selected = false, tag = "toggle_helper", compact = compact, onClick = onHelper)
     }
 }

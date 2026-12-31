@@ -245,7 +245,7 @@ fun ProfileScreen(
                             ProfileMenuItem(
                                 icon = Icons.Outlined.Storefront,
                                 title = "Marketplace",
-                                subtitle = "Houses for rent, jobs and more near you",
+                                subtitle = "Houses, bikes and more near you",
                                 onClick = { onNavigateToMarket() },
                                 testTag = "menu_item_marketplace"
                             )

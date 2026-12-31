@@ -43,20 +43,18 @@ internal data class MarketFilter(
     companion object { const val DEFAULT_RADIUS_KM = 25.0 }
 }
 
-/** Price steps that make sense for rent, salary or a sale. */
+/** Price steps that make sense for rent or a sale. */
 internal fun pricePresets(kind: String?, isSale: Boolean): List<Pair<String, Pair<Double?, Double?>>> = when {
-    kind == "job" -> listOf("Up to ₹10,000" to (null to 10_000.0), "₹10,000 - 15,000" to (10_000.0 to 15_000.0), "₹15,000 - 25,000" to (15_000.0 to 25_000.0), "₹25,000+" to (25_000.0 to null))
     isSale -> listOf("Up to ₹5 lakh" to (null to 500_000.0), "₹5 - 15 lakh" to (500_000.0 to 1_500_000.0), "₹15 - 40 lakh" to (1_500_000.0 to 4_000_000.0), "₹40 lakh+" to (4_000_000.0 to null))
     kind == "item" -> listOf("Up to ₹5,000" to (null to 5_000.0), "₹5,000 - 20,000" to (5_000.0 to 20_000.0), "₹20,000 - 50,000" to (20_000.0 to 50_000.0), "₹50,000+" to (50_000.0 to null))
     else -> listOf("Up to ₹3,000" to (null to 3_000.0), "₹3,000 - 6,000" to (3_000.0 to 6_000.0), "₹6,000 - 10,000" to (6_000.0 to 10_000.0), "₹10,000+" to (10_000.0 to null))
 }
 
-/** Only short pick-one questions make good filters (BHK, furnishing, shift). Free text, numbers and the employer name do not. */
+/** Only short pick-one questions make good filters (BHK, furnishing). Free text and numbers do not. */
 internal fun filterableFields(fields: List<MarketRepository.MarketField>): List<MarketRepository.MarketField> =
     fields.filter { (it.type == "select" && it.options.size in 2..10) || it.type == "yesno" }
-        .filterNot { it.key == "employer_name" }
 
-internal val SELLER_TYPES = listOf("owner" to "Owner", "broker" to "Broker", "employer" to "Employer", "individual" to "Person")
+internal val SELLER_TYPES = listOf("owner" to "Owner", "broker" to "Broker", "individual" to "Person")
 internal val DISTANCES = listOf(1.0, 3.0, 5.0, 10.0, 25.0)
 internal val SORTS = listOf("auto" to "Best match", "newest" to "Newest", "price_low" to "Lowest price", "price_high" to "Highest price")
 
@@ -70,7 +68,7 @@ internal fun FilterPill(count: Int, onClick: () -> Unit) {
 @Composable
 internal fun FilterSheet(
     start: MarketFilter,
-    /** The main category the person tapped (Property, Jobs...), and its sub types. */
+    /** The main category the person tapped (Property...), and its sub types. */
     parent: MarketCategory?,
     subTypes: List<MarketCategory>,
     /** The sub type picked in the sheet (null = all of the main category). */
@@ -112,7 +110,7 @@ internal fun FilterSheet(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (kind == "job") "Salary" else if (kind == "property" && !isSale) "Rent" else "Price", style = MkType.Title, color = Mk.Ink)
+                    Text(if (kind == "property" && !isSale) "Rent" else "Price", style = MkType.Title, color = Mk.Ink)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         pricePresets(kind, isSale).forEach { (label, range) ->
                             val on = f.minPrice == range.first && f.maxPrice == range.second
@@ -141,8 +139,8 @@ internal fun FilterSheet(
                     }
                 }
 
-                if (kind != "job" && !hasPosterField) FilterGroup("Posted by") {
-                    SELLER_TYPES.filter { it.first != "employer" }.forEach { (k, label) ->
+                if (!hasPosterField) FilterGroup("Posted by") {
+                    SELLER_TYPES.forEach { (k, label) ->
                         MkPill(label, f.sellerType == k, { f = f.copy(sellerType = if (f.sellerType == k) null else k) })
                     }
                 }

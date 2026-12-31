@@ -530,7 +530,6 @@ internal fun HeartButton(on: Boolean, onClick: () -> Unit, modifier: Modifier = 
 internal fun categoryIcon(name: String?, kind: String? = null): ImageVector {
     val n = name.orEmpty().lowercase()
     return when {
-        "job" in n || kind == "job" || "staff" in n || "helper" in n || "driver" in n -> Icons.Outlined.WorkOutline
         "tractor" in n || "farm" in n || "harvest" in n -> Icons.Outlined.Agriculture
         "cycle" in n && "motor" !in n -> Icons.Outlined.PedalBike
         "book" in n || "study" in n -> Icons.AutoMirrored.Outlined.MenuBook

@@ -6,7 +6,7 @@ import com.example.ui.screens.market.*
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Plain rules behind the launch features (filters, jobs, renew, trust words). No screen, no server. */
+/** Plain rules behind the launch features (filters, renew, trust words). No screen, no server. */
 class MarketLaunchTest {
 
     @Test fun emptyFilterSendsTheOldCall() {
@@ -35,18 +35,17 @@ class MarketLaunchTest {
     }
 
     @Test fun pricePresetsFitTheKind() {
-        assertTrue(pricePresets("job", false).first().first.contains("10,000"))
         assertTrue(pricePresets("property", true).first().first.contains("lakh"))
         assertTrue(pricePresets("property", false).first().first.contains("3,000"))
         // every preset is a real range
-        listOf("job", "item", "property").forEach { k ->
+        listOf("item", "property").forEach { k ->
             pricePresets(k, false).forEach { (_, r) -> assertTrue(r.first != null || r.second != null) }
         }
     }
 
     @Test fun onlyShortChoicesBecomeFilters() {
         val fields = listOf(
-            MarketRepository.MarketField("employer_name", "Employer", "text", emptyList(), true),
+            MarketRepository.MarketField("owner_name", "Owner name", "text", emptyList(), true),
             MarketRepository.MarketField("bhk", "BHK", "select", listOf("1 BHK", "2 BHK", "3 BHK"), true),
             MarketRepository.MarketField("area_sqft", "Area", "number", emptyList(), false),
             MarketRepository.MarketField("food_included", "Food included", "yesno", emptyList(), false),

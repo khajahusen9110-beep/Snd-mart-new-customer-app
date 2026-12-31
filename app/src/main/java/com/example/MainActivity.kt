@@ -108,7 +108,7 @@ sealed class Screen(val route: String, val title: String) {
     object MarketDetail : Screen("market_listing/{listingId}", "Listing") {
         fun createRoute(id: String) = "market_listing/$id"
     }
-    // section = property / item / job when opened from that section's page; auto = go straight to the post form
+    // section = property / item when opened from that section's page; auto = go straight to the post form
     object MarketSell : Screen("market_sell?section={section}&auto={auto}", "Sell") {
         fun createRoute(section: String? = null, auto: Boolean = false) = "market_sell?section=${section.orEmpty()}&auto=$auto"
     }
@@ -116,7 +116,6 @@ sealed class Screen(val route: String, val title: String) {
         fun createRoute(section: String? = null) = "market_post?section=${section.orEmpty()}"
     }
     object MarketOffers : Screen("market_offers", "My offers")
-    object MarketApplications : Screen("market_applications", "My applications")
     object MarketSaved : Screen("market_saved", "Saved")
     object MarketDashboard : Screen("market_dashboard", "My dashboard")
     object MarketMap : Screen("market_map", "City map")
@@ -126,7 +125,6 @@ sealed class Screen(val route: String, val title: String) {
     // The all-in-one home: every section's tile and a short look at each; Food/Grocery live on "home" now
     object Hub : Screen("hub", "Home")
     object HubSearch : Screen("hub_search", "Search")
-    object Jobs : Screen("jobs", "Jobs")
     object MarketSection : Screen("market_section/{kind}", "Market") {
         fun createRoute(kind: String) = "market_section/$kind"
     }
@@ -617,7 +615,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     val name = openScreenName ?: return@LaunchedEffect
                     if (!isNavGraphReady || currentDestination == null || currentDestination == Screen.Auth.route || currentDestination == Screen.LocationOnboarding.route) return@LaunchedEffect
                     try {
-                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_applications" -> Screen.MarketApplications.route; "market_sell" -> Screen.MarketSell.createRoute(); "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
+                        navController.navigate(when (name) { "quotes" -> Screen.Quotes.route; "market_offers" -> Screen.MarketOffers.route; "market_sell" -> Screen.MarketSell.createRoute(); "market_saved" -> Screen.MarketSaved.route; "market_dashboard" -> Screen.MarketDashboard.route; else -> Screen.Helper.route })
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "Failed to open $name: ${e.message}")
                     }
@@ -830,7 +828,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                                 com.example.ui.screens.hub.HubSection.Food -> openFood(BrowsingMode.HOTELS)
                                                 com.example.ui.screens.hub.HubSection.Stores ->
                                                     if (hubStores.enabled) navController.navigate(Screen.Stores.route) { launchSingleTop = true } else openFood(BrowsingMode.GROCERY)
-                                                com.example.ui.screens.hub.HubSection.Jobs -> navController.navigate(Screen.Jobs.route)
                                                 com.example.ui.screens.hub.HubSection.Property -> navController.navigate(Screen.MarketSection.createRoute("property"))
                                                 com.example.ui.screens.hub.HubSection.SecondHand -> navController.navigate(Screen.MarketSection.createRoute("item"))
                                                 com.example.ui.screens.hub.HubSection.Helper -> navController.navigate(Screen.Helper.route)
@@ -840,11 +837,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                         openHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
                                         openStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
                                         openListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                        openGovtJobs = {
-                                            com.example.ui.screens.market.JobsRequest.tab = com.example.ui.screens.market.JobsTab.Government
-                                            navController.navigate(Screen.Jobs.route)
-                                        },
-                                        openApplications = { navController.navigate(Screen.MarketApplications.route) },
                                         openAddress = { navController.navigate(Screen.AddressBook.route) },
                                         openNotifications = { navController.navigate(Screen.Notifications.route) },
                                         openProfile = {
@@ -867,21 +859,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                     onOpenHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
                                     onOpenStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onOpenGovtJobs = {
-                                        com.example.ui.screens.market.JobsRequest.tab = com.example.ui.screens.market.JobsTab.Government
-                                        navController.navigate(Screen.Jobs.route)
-                                    },
-                                )
-                            }
-
-                            composable(Screen.Jobs.route) {
-                                com.example.ui.screens.market.JobsScreen(
-                                    sessionManager = sessionManager,
-                                    onBack = { navController.popBackStack() },
-                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onPostWork = { if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MarketSell.createRoute("job", auto = true)) else navController.navigate(Screen.Auth.route) },
-                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
-                                    onReport = { navController.navigate(Screen.HelpSupport.createRoute()) },
                                 )
                             }
 
@@ -1159,7 +1136,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                     onBack = { navController.popBackStack() },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) },
                                     onOffers = { navController.navigate(Screen.MarketOffers.route) },
-                                    onApplications = { navController.navigate(Screen.MarketApplications.route) },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
                                     mapSlot = { lat, lng ->
                                         val mapState = com.example.ui.components.map.rememberSndmartMapState(com.example.ui.components.map.GeoLatLng(lat, lng), 16f)
@@ -1227,16 +1203,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                     onBack = { navController.popBackStack() },
                                     onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
                                     onRequireLogin = { navController.navigate(Screen.Auth.route) },
-                                    onTab = goMarketTab,
-                                )
-                            }
-                            composable(Screen.MarketApplications.route) {
-                                com.example.ui.screens.market.MarketOffersScreen(
-                                    sessionManager = sessionManager,
-                                    onBack = { navController.popBackStack() },
-                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
-                                    onRequireLogin = { navController.navigate(Screen.Auth.route) },
-                                    startTab = 1,
                                     onTab = goMarketTab,
                                 )
                             }
