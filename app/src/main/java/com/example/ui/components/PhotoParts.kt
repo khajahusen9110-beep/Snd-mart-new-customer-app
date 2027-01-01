@@ -36,7 +36,8 @@ import com.example.ui.theme.*
 // The "big photo" layout every page is built from:
 //   1. a dark green or photo top that runs into the phone's own status strip,
 //   2. a cream sheet with round top corners that slides over it and holds the page,
-//   3. photo cards with their words on the photo.
+//   3. cards with a clean photo and their words on a plain panel under it (see ShopBlocks.kt for the coloured blocks).
+// No words and no shade go on a photo: shop and hotel photos have their own sign.
 
 /** Dark green of the top band; the strip behind the clock has the same colour, so the two read as one. */
 val BandGreen = Color(0xFF0E4F30)
@@ -48,10 +49,10 @@ val LocalOnBand = compositionLocalOf { false }
 
 fun Modifier.bandPattern(): Modifier = drawBehind {
     drawRect(BandGreen)
-    clipRect {
-        drawCircle(BandGlow, radius = size.width * 0.26f, center = Offset(size.width * 0.94f, size.height * 0.1f))
-        drawCircle(BandGlow, radius = size.width * 0.12f, center = Offset(size.width * 0.04f, size.height * 0.95f))
-    }
+    // a soft glow that fades out before the top edge, so there is no hard line under the phone's status strip
+    val c = Offset(size.width * 0.94f, size.height * 0.62f)
+    val r = minOf(size.width * 0.5f, size.height * 0.6f)
+    if (r > 1f) clipRect { drawCircle(Brush.radialGradient(listOf(BandGlow, BandGlow.copy(alpha = 0f)), center = c, radius = r), radius = r, center = c) }
 }
 
 /** The round lip of the cream sheet, drawn at the bottom of a band. */
@@ -109,45 +110,23 @@ fun FillPhoto(url: String?, @DrawableRes art: Int, name: String?, modifier: Modi
     }
 }
 
-/** Dark green shade that keeps white words readable on any photo. */
-fun Modifier.photoShade(from: Float = 0.35f, strength: Float = 0.9f): Modifier = background(
-    Brush.verticalGradient(0f to Color.Transparent, from to Color.Transparent, 1f to Color(0xFF072A19).copy(alpha = strength))
-)
-
-/**
- * The big photo on top of a page. The shade at the top is the band's own green, so the photo seems to start under the clock.
- * Without a photo the drawing sits on the green band.
- */
-@Composable
-fun PhotoHero(url: String?, @DrawableRes art: Int, height: Dp, modifier: Modifier = Modifier, bottomShade: Boolean = true, /** shown instead of [url]: sliding photos */ media: (@Composable () -> Unit)? = null, content: @Composable BoxScope.() -> Unit) {
-    CompositionLocalProvider(LocalContentColor provides Color.White, LocalOnBand provides true) {
-        Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(0.dp)).bandPattern()) {
-            Art(art, height * 0.62f, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
-            if (media != null) Box(Modifier.matchParentSize()) { media() }
-            else if (!url.isNullOrBlank()) AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-            Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.verticalGradient(0f to BandGreen, 0.35f to BandGreen.copy(alpha = 0.72f), 1f to Color.Transparent)))
-            if (bottomShade) Box(Modifier.fillMaxWidth().height(height * 0.68f).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF072A19).copy(alpha = 0.94f)))))
-            content()
-        }
-    }
-}
-
-/** Small photo tile with its name on the photo: a section or a food group. */
+/** Small tile: a clean photo with its name on a plain strip under it. */
 @Composable
 fun PhotoTile(title: String, url: String?, @DrawableRes art: Int, onClick: () -> Unit, modifier: Modifier = Modifier, background: Color? = null, selected: Boolean = false, artSize: Dp = 54.dp) {
-    val small = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
-    Box(
-        modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) NaturalPrimary else Color.Transparent).padding(if (selected) 3.dp else 0.dp)
-            .clip(RoundedCornerShape(if (selected) 17.dp else 20.dp)).background(background ?: pastelFor(title)).clickable(role = Role.Button, onClick = onClick),
+    // long names get smaller on a narrow phone or with a big phone font, so they stay whole
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current
+    val small = conf.screenWidthDp < 350 || conf.fontScale > 1.15f
+    val bg = background ?: pastelFor(title)
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(if (selected) NaturalPrimary else Color.White)
+            .border(if (selected) 2.5.dp else 1.dp, if (selected) NaturalPrimary else OutlineSoft, RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Art(art, artSize, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
-        if (!url.isNullOrBlank()) AsyncImage(url, title, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0x000B3B24), Color(0xE60B3B24)))).padding(start = 4.dp, end = 4.dp, top = 18.dp, bottom = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = if (title.length > 9) (if (small) 12.sp else 13.5.sp) else 15.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        FillPhoto(url, art, title, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), artSize = artSize, background = bg)
+        Text(
+            title, color = if (selected) Color.White else TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = if (title.length > 9) (if (small) 11.5.sp else 13.sp) else 14.5.sp, lineHeight = 18.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 5.dp, bottom = 4.dp),
+        )
     }
 }
 
@@ -160,33 +139,33 @@ fun PhotoChip(text: String, modifier: Modifier = Modifier, icon: ImageVector? = 
     }
 }
 
-/** A hotel or shop as one wide photo, with its name and one line on the photo. */
+/** A hotel as its own block: a clean photo, and under it the name, one line and whether it is open. */
 @Composable
 fun WidePhotoCard(
     title: String, line: String, url: String?, @DrawableRes art: Int, onClick: () -> Unit, modifier: Modifier = Modifier,
-    chip: String? = null, chipIcon: ImageVector? = Icons.Rounded.Schedule, rating: String? = null, dimmed: Boolean = false, height: Dp = 188.dp,
+    chip: String? = null, chipIcon: ImageVector? = Icons.Rounded.Schedule, rating: String? = null, dimmed: Boolean = false, height: Dp = 148.dp, tint: BlockTint = BlockTints.of(title),
 ) {
-    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onClick)) {
-        FillPhoto(url, art, title, Modifier.matchParentSize().alpha(if (dimmed) 0.72f else 1f), artSize = 112.dp, artBias = -0.35f)
-        Box(Modifier.matchParentSize().photoShade(0.3f))
-        if (chip != null) PhotoChip(chip, Modifier.align(Alignment.TopStart).padding(12.dp), icon = chipIcon)
-        if (rating != null) RatingPill(rating, Modifier.align(Alignment.TopEnd).padding(12.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 13.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (line.isNotBlank()) Text(line, color = Color(0xFFE9F3EC), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Block(tint, modifier, onClick = onClick, padding = PaddingValues(10.dp)) {
+        CleanPhoto(url, art, title, Modifier.fillMaxWidth().height(if (url.isNullOrBlank()) 92.dp else height), artSize = 78.dp, dimmed = dimmed)
+        Text(title, color = tint.deep, fontWeight = FontWeight.ExtraBold, fontSize = 18.5.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp, end = 5.dp, top = 9.dp))
+        Row(Modifier.padding(start = 5.dp, end = 3.dp, top = 2.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (chip != null) PhotoChip(chip, icon = chipIcon, iconTint = if (dimmed) Color(0xFFB3261E) else NaturalPrimary)
+            if (rating != null) RatingPill(rating)
+            Text(line, color = TextSecondary, fontSize = 13.5.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
     }
 }
 
 /** Two or three facts side by side on soft green: rating, time, delivery fee. */
 @Composable
-fun FactStrip(facts: List<Pair<String, String>>, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(NaturalPrimaryContainer).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        facts.forEachIndexed { i, (big, small) ->
+fun FactStrip(facts: List<Pair<String, String>>, modifier: Modifier = Modifier, container: Color = NaturalPrimaryContainer) {
+    val big = androidx.compose.ui.platform.LocalConfiguration.current.fontScale > 1.15f
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(container).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        facts.forEachIndexed { i, (value, label) ->
             if (i > 0) Box(Modifier.width(1.dp).height(32.dp).background(Color(0xFFB9D6C1)))
             Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(big, color = NaturalPrimaryDark, fontWeight = FontWeight.ExtraBold, fontSize = 16.5.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(small, color = Color(0xFF3D5B48), fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(value, color = NaturalPrimaryDark, fontWeight = FontWeight.ExtraBold, fontSize = if (value.length > 10) 13.sp else if (big) 14.sp else 16.5.sp, lineHeight = if (big) 19.sp else 21.sp, maxLines = if (value.length > 10) 2 else 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                Text(label, color = Color(0xFF3D5B48), fontSize = if (big) 11.sp else 12.5.sp, lineHeight = if (big) 14.sp else 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -202,26 +181,27 @@ fun UnderlineTab(text: String, selected: Boolean, onClick: () -> Unit, modifier:
     }
 }
 
-/** A dish or hotel for a row that slides sideways: one photo with a small tag, the name, a line and the price on it. */
+/** A dish or hotel for a row that slides sideways: a white card with a clean photo, and the tag, name, line and price under it. */
 @Composable
 fun PhotoDealCard(
     title: String, line: String?, url: String?, onClick: () -> Unit, modifier: Modifier = Modifier,
     price: String? = null, oldPrice: String? = null, tag: String? = null, tagColor: Color = BrandOrange, tagText: Color = InkOnOrange,
-    rating: String? = null, dimmed: Boolean = false, height: Dp = 184.dp,
+    rating: String? = null, dimmed: Boolean = false, height: Dp = 104.dp, /** keeps the cards of one row equally tall */ titleLines: Int = if (price != null) 2 else 1,
 ) {
-    Box(modifier.height(height).clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = onClick)) {
-        FillPhoto(url, artForFood(title), title, Modifier.matchParentSize().alpha(if (dimmed) 0.7f else 1f), artSize = 88.dp, artBias = -0.45f)
-        Box(Modifier.matchParentSize().photoShade(0.22f))
-        if (tag != null) PhotoChip(tag, Modifier.align(Alignment.TopStart).padding(9.dp), icon = null, container = tagColor, content = tagText)
-        if (rating != null) RatingPill(rating, Modifier.align(Alignment.TopEnd).padding(9.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 11.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!line.isNullOrBlank()) Text(line, color = Color(0xFFE9F3EC), fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).clickable(role = Role.Button, onClick = onClick).padding(7.dp)) {
+        FillPhoto(url, artForFood(title), title, Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(14.dp)).alpha(if (dimmed) 0.62f else 1f), artSize = 76.dp)
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 3.dp)) {
+            if (tag != null || rating != null) Row(Modifier.padding(bottom = 4.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (tag != null) PhotoChip(tag, icon = null, container = tagColor, content = tagText)
+                if (rating != null) RatingPill(rating)
+            }
+            Text(title, color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 20.sp, minLines = titleLines, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+            if (!line.isNullOrBlank()) Text(line, color = TextSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (price != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(price, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1)
+                Text(price, color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1)
                 if (oldPrice != null) {
                     Spacer(Modifier.width(6.dp))
-                    Text(oldPrice, color = Color(0xFFD9E7DE), fontSize = 13.sp, maxLines = 1, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
+                    Text(oldPrice, color = TextMuted, fontSize = 13.sp, maxLines = 1, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
                 }
             }
         }

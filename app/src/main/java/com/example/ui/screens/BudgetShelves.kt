@@ -129,7 +129,7 @@ fun BudgetShelves(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).testTag("budget_shelves"),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         ListingSectionHeader("Hotels for every budget")
         PriceTier.values().forEach { tier ->
@@ -165,11 +165,12 @@ fun BudgetShelf(
     val count = meta.countFor(tier) ?: hotels.size
     // Open restaurants first; the shelf shows up to 10.
     val shown = remember(hotels, city) { hotels.sortedBy { if (it.isEffectivelyOpenNow(city)) 0 else 1 }.take(10) }
-    Column(modifier = Modifier.fillMaxWidth().testTag("budget_shelf_${tier.key}")) {
+    val tint = when (tier) { PriceTier.LUXURY -> com.example.ui.components.BlockTints.Lavender; PriceTier.MEDIUM -> com.example.ui.components.BlockTints.Peach; PriceTier.LOW_BUDGET -> com.example.ui.components.BlockTints.Mint }
+    com.example.ui.components.Block(tint, Modifier.testTag("budget_shelf_${tier.key}"), padding = PaddingValues(vertical = 12.dp)) {
         ShelfBanner(tier = tier, tagline = style.tagline, band = tier.band(meta), count = count, onSeeAll = onSeeAll)
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 4.dp, end = 4.dp)
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp)
         ) {
             items(shown, key = { "${tier.key}_${it.id}" }) { v ->
                 val latLng = listing?.customerLatLng
@@ -202,7 +203,7 @@ fun BudgetShelf(
 /** Names the budget and opens the full list. */
 @Composable
 private fun ShelfBanner(tier: PriceTier, tagline: String, band: String, count: Int, onSeeAll: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onSeeAll), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onSeeAll), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(tier.start, tier.end))), contentAlignment = Alignment.Center) {
             Icon(tier.icon, contentDescription = null, tint = tier.accent, modifier = Modifier.size(23.dp))
         }
@@ -234,9 +235,9 @@ private fun TierHotelCard(
     val meta = listOfNotNull(if (isOpen) deliveryEtaLabel(distanceKm) else null, distanceKm?.let { distanceLabel(it) })
         .ifEmpty { listOfNotNull(vendor.address?.takeIf { it.isNotBlank() }) }
     com.example.ui.components.PhotoDealCard(
-        vendor.name, meta.joinToString("  ·  "), vendor.bannerUrl, onClick, Modifier.width(226.dp).testTag("tier_card_${vendor.id}"),
+        vendor.name, meta.joinToString("  ·  "), vendor.bannerUrl, onClick, Modifier.width(206.dp).testTag("tier_card_${vendor.id}"),
         tag = if (isOpen) style.ribbon else "Closed now", tagColor = style.ribbonBg, tagText = style.ribbonFg,
-        rating = rating?.first?.takeIf { it > 0 }?.let { "%.1f".format(it) }, dimmed = !isOpen, height = 172.dp
+        rating = rating?.first?.takeIf { it > 0 }?.let { "%.1f".format(it) }, dimmed = !isOpen, height = 112.dp
     )
 }
 
@@ -245,8 +246,8 @@ private fun SeeAllTile(tier: PriceTier, count: Int, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .width(120.dp)
-            .height(172.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .height(204.dp)
+            .clip(RoundedCornerShape(20.dp))
             .background(Brush.verticalGradient(listOf(tier.start, tier.end)))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
