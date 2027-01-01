@@ -73,23 +73,15 @@ fun PromoBannerCarousel(
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .then(if (b.isClickable) Modifier.clickable { onOpen(b) } else Modifier)
             ) {
-                ProductImage(
+                // with words: a plain green panel for them and the picture beside it, so nothing is written on the picture
+                if (!hasText) ProductImage(
                     url = b.imageUrl,
-                    contentDescription = if (hasText) null else (b.title ?: "Offer"),
+                    contentDescription = b.title ?: "Offer",
                     modifier = Modifier.fillMaxSize()
                 )
-                if (hasText) {
+                else Row(Modifier.fillMaxSize().background(com.example.ui.theme.NaturalPrimaryDark)) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    0f to Color.Black.copy(alpha = 0.72f),
-                                    0.55f to Color.Black.copy(alpha = 0.4f),
-                                    1f to Color.Transparent
-                                )
-                            )
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.weight(1.1f).fillMaxHeight().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                         verticalArrangement = Arrangement.Center
                     ) {
                         if (!b.title.isNullOrBlank()) {
@@ -101,7 +93,7 @@ fun PromoBannerCarousel(
                                 lineHeight = 23.sp,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth(0.7f)
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                         if (!b.subtitle.isNullOrBlank()) {
@@ -113,7 +105,7 @@ fun PromoBannerCarousel(
                                 fontSize = 13.sp,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth(0.7f)
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                         if (b.isClickable && !b.ctaText.isNullOrBlank()) {
@@ -129,6 +121,7 @@ fun PromoBannerCarousel(
                             }
                         }
                     }
+                    ProductImage(url = b.imageUrl, contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }

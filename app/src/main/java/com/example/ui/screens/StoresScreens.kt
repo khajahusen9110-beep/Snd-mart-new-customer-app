@@ -261,7 +261,7 @@ fun StoresScreen(
                         Text("My shops", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(myShops, key = { "fav:" + it.storeId }) { s ->
-                                com.example.ui.components.PhotoTile(s.name, s.bannerUrl ?: cardInfo[s.storeId]?.logoUrl, com.example.R.drawable.art_basket, { onOpenStore(s.storeId) }, Modifier.size(width = 128.dp, height = 92.dp).alpha(if (s.isOpen) 1f else 0.6f))
+                                com.example.ui.components.PhotoTile(s.name, s.bannerUrl ?: cardInfo[s.storeId]?.logoUrl, com.example.R.drawable.art_basket, { onOpenStore(s.storeId) }, Modifier.size(width = 128.dp, height = 104.dp).alpha(if (s.isOpen) 1f else 0.6f))
                             }
                         }
                     }
@@ -312,7 +312,7 @@ fun StoresScreen(
 @Composable
 private fun RoundCat(name: String, imageUrl: String?, selected: Boolean, nameKn: String? = null, modifier: Modifier = Modifier.width(108.dp), onClick: () -> Unit) {
     Column(modifier.testTag("store_round_category"), horizontalAlignment = Alignment.CenterHorizontally) {
-        com.example.ui.components.PhotoTile(name, imageUrl, com.example.R.drawable.art_basket, onClick, Modifier.fillMaxWidth().height(92.dp), selected = selected)
+        com.example.ui.components.PhotoTile(name, imageUrl, com.example.R.drawable.art_basket, onClick, Modifier.fillMaxWidth().height(104.dp), selected = selected)
         if (nameKn != null) Text(nameKn, fontSize = 12.sp, lineHeight = 17.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
     }
 }
@@ -508,8 +508,7 @@ fun StoreDetailScreen(repository: SndmartRepository, cityId: String?, storeId: S
                             }
                         }
                     }
-                    item { Box(side) { StoreInfoCard(m, rating) } }
-                    item { Box(side) { StoreInfoStrip(m, deliveryFee) } }
+                    item { StoreIdentity(m, rating, deliveryFee, side) }
                     if (!m.isOpen) item { Box(side) { ClosedShopNote(m.open, cfg?.delivery) } }
                     coupon?.let { c -> if (m.isOpen || canOrder) item { Box(side) { StoreOfferStrip(com.example.util.couponHeadline(c), c.code) } } }
                     if (cartTotal > 0) item { Box(side) { FreeDeliveryProgress(cartTotal, freeAt) } }

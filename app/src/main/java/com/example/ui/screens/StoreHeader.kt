@@ -33,25 +33,29 @@ import coil.compose.AsyncImage
 import com.example.data.model.MIN_REVIEWS_FOR_STARS
 import com.example.data.model.StoreMenu
 import com.example.data.model.StoreRatingSummary
+import com.example.ui.components.*
 import com.example.ui.theme.*
 
 private val Brand = NaturalPrimary
 private val Green = Color(0xFF1A9A49)
 
-/** Big photo of the shop that runs up behind the clock, with the back button and the open / closed chip on it. */
+/** The buttons on the green band, and under them the shop's photo as a complete picture with clean edges. */
 @Composable
 fun StoreHero(m: StoreMenu, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
-    com.example.ui.components.PhotoHero(m.bannerUrl ?: m.logoUrl, com.example.R.drawable.art_basket, 282.dp, Modifier.testTag("store_hero"), bottomShade = false) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.example.ui.components.RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, size = 44.dp)
-            Spacer(Modifier.weight(1f))
-            actions()
-        }
-        com.example.ui.components.PhotoChip(
-            if (m.isOpen) "Open now" else "Closed now", Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 36.dp),
-            iconTint = if (m.isOpen) Green else Color(0xFFB3261E)
-        )
-        com.example.ui.components.SheetLip(Modifier.align(Alignment.BottomCenter))
+    PageHero(m.bannerUrl ?: m.logoUrl, com.example.R.drawable.art_basket, 196.dp, Modifier.testTag("store_hero")) {
+        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack, size = 44.dp)
+        Spacer(Modifier.weight(1f))
+        actions()
+    }
+}
+
+/** The shop's own block: name, tick, category, stars, address, and its facts in a white strip. */
+@Composable
+fun StoreIdentity(m: StoreMenu, rating: StoreRatingSummary?, deliveryFee: Double? = null, modifier: Modifier = Modifier) {
+    Block(androidx.compose.runtime.remember(m.id) { BlockTints.of(m.id) }, modifier, padding = PaddingValues(14.dp)) {
+        StoreInfoCard(m, rating)
+        Spacer(Modifier.height(12.dp))
+        StoreInfoStrip(m, deliveryFee)
     }
 }
 
@@ -60,7 +64,7 @@ fun StoreHero(m: StoreMenu, onBack: () -> Unit, actions: @Composable () -> Unit 
 fun StoreInfoCard(m: StoreMenu, rating: StoreRatingSummary?) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 27.sp, lineHeight = 35.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(m.name, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, lineHeight = 33.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (m.isVerified) {
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Filled.Verified, "Verified by Myzaar", tint = Brand, modifier = Modifier.size(23.dp).testTag("store_verified"))
@@ -90,14 +94,14 @@ fun StoreInfoStrip(m: StoreMenu, deliveryFee: Double? = null) {
         add(if (m.isOpen) "Open now" to "Taking orders" else (opens ?: "Later") to "Opens")
         if (m.prepMinutes != null) add("~${m.prepMinutes} min" to "Packs in")
         add((if (deliveryFee != null) "₹${if (deliveryFee % 1.0 == 0.0) "%.0f".format(deliveryFee) else "%.2f".format(deliveryFee)}" else "Available") to "Delivery")
-    })
+    }, container = Color.White)
 }
 
 /** Category tiles with the photo of one of their products; "Recommended" first. */
 @Composable
 fun StoreCategoryTiles(m: StoreMenu, selected: String?, onSelect: (String?) -> Unit) {
     fun photo(catId: String) = m.products.firstOrNull { it.categoryId == catId && it.imageUrl != null }?.imageUrl
-    val size = Modifier.size(width = 104.dp, height = 88.dp)
+    val size = Modifier.size(width = 104.dp, height = 100.dp)
     LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(vertical = 8.dp).testTag("store_product_chips")) {
         item { com.example.ui.components.PhotoTile("Top Picks", m.products.firstOrNull { it.imageUrl != null }?.imageUrl, com.example.R.drawable.art_basket, { onSelect(null) }, size, selected = selected == null) }
         items(m.categories) { (id, name) -> com.example.ui.components.PhotoTile(name, photo(id), com.example.R.drawable.art_basket, { onSelect(id) }, size, selected = selected == id) }

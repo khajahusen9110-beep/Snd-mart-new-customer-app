@@ -49,7 +49,7 @@ fun GroceryCategoryList(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(categories, key = { it.id }) { category ->
-                PhotoTile(category.name, category.imageUrl, artForFood(category.name), { onCategorySelected(category.id) }, Modifier.size(width = 104.dp, height = 92.dp).testTag("category_item_${category.id}"), selected = selectedCategoryId == category.id)
+                PhotoTile(category.name, category.imageUrl, artForFood(category.name), { onCategorySelected(category.id) }, Modifier.size(width = 104.dp, height = 104.dp).testTag("category_item_${category.id}"), selected = selectedCategoryId == category.id)
             }
         }
     }

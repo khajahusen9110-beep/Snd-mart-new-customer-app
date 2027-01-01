@@ -328,23 +328,21 @@ fun OrderCardItem(
         modifier = Modifier.fillMaxWidth().testTag("order_card_${order.orderNumber}")
     ) {
         Column {
-            Box(Modifier.fillMaxWidth().height(148.dp)) {
-                com.example.ui.components.FillPhoto(
-                    photoUrl, if (hotelName != null) com.example.ui.components.artForFood(hotelName) else com.example.R.drawable.art_veg,
-                    hotelName ?: order.orderNumber, Modifier.matchParentSize(), artSize = 104.dp
-                )
-                Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.15f to Color.Transparent, 1f to NaturalPrimaryDark)))
+            // the hotel's photo stays a clean picture; the words stand on plain green under it
+            com.example.ui.components.CleanPhoto(
+                photoUrl, if (hotelName != null) com.example.ui.components.artForFood(hotelName) else com.example.R.drawable.art_veg,
+                hotelName ?: order.orderNumber, Modifier.padding(10.dp).fillMaxWidth().height(144.dp), artSize = 92.dp
+            )
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp)) {
                 if (isUpiPaymentPending) com.example.ui.components.PhotoChip(
-                    "Payment pending", Modifier.align(Alignment.TopStart).padding(12.dp).testTag("order_item_payment_pending_badge"),
+                    "Payment pending", Modifier.padding(bottom = 4.dp).testTag("order_item_payment_pending_badge"),
                     icon = null, container = BrandOrange, content = InkOnOrange
                 )
-                Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp)) {
-                    Text(orderHeadline(order.status), fontSize = 25.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(
-                        listOfNotNull(hotelName?.takeIf { it.isNotBlank() }, order.orderNumber).joinToString("  ·  "),
-                        fontSize = 14.sp, lineHeight = 19.sp, color = Color(0xFFD3EBDC), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
+                Text(orderHeadline(order.status), fontSize = 25.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    listOfNotNull(hotelName?.takeIf { it.isNotBlank() }, order.orderNumber).joinToString("  ·  "),
+                    fontSize = 14.sp, lineHeight = 19.sp, color = Color(0xFFD3EBDC), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
             }
             OrderStepBar(orderStepIndex(order.status, emptyList()), Modifier.padding(top = 14.dp))
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -367,14 +365,12 @@ fun OrderCardItem(
 fun PastOrderCard(order: Order, hotelName: String?, photoUrl: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(onClick = onClick, shape = RoundedCornerShape(24.dp), color = Color.White, modifier = modifier.testTag("order_card_${order.orderNumber}")) {
         Column {
-            Box(Modifier.fillMaxWidth().height(112.dp)) {
-                com.example.ui.components.FillPhoto(
-                    photoUrl, if (hotelName != null) com.example.ui.components.artForFood(hotelName) else com.example.R.drawable.art_veg,
-                    hotelName ?: order.orderNumber, Modifier.matchParentSize(), artSize = 80.dp
-                )
-                Box(Modifier.padding(9.dp)) { OrderStatusBadge(order.status) }
-            }
-            Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+            com.example.ui.components.FillPhoto(
+                photoUrl, if (hotelName != null) com.example.ui.components.artForFood(hotelName) else com.example.R.drawable.art_veg,
+                hotelName ?: order.orderNumber, Modifier.padding(7.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(17.dp)), artSize = 72.dp
+            )
+            Column(Modifier.padding(horizontal = 13.dp).padding(top = 2.dp, bottom = 11.dp)) {
+                Box(Modifier.padding(bottom = 4.dp)) { OrderStatusBadge(order.status) }
                 Text(hotelName?.takeIf { it.isNotBlank() } ?: order.orderNumber, fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (!hotelName.isNullOrBlank()) Text(order.orderNumber, fontSize = 12.5.sp, lineHeight = 17.sp, color = TextSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 orderTimeText(order)?.let { Text(it, fontSize = 12.5.sp, lineHeight = 17.sp, color = TextMuted, maxLines = 1) }

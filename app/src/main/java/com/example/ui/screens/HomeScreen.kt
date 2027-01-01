@@ -1642,8 +1642,7 @@ fun GroceryBanner(
             .background(theme.ocean)
     ) {
         if (photo != null) {
-            ProductImage(url = photo, contentDescription = null, modifier = Modifier.matchParentSize())
-            Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.2f)))))
+            ProductImage(url = photo, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).size(112.dp).clip(RoundedCornerShape(24.dp)))
         } else {
             // the app's own drawing (only without an admin photo)
             com.example.ui.components.Art(com.example.R.drawable.art_veg, 122.dp, Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 6.dp))
@@ -1763,6 +1762,7 @@ fun FoodPromoBanner(
 ) {
     val theme = LocalCityTheme.current
     val photo = theme.foodPromoBannerImageUrl ?: dishImageUrl
+    val words = if (photo.isNullOrBlank()) 0.72f else 0.6f
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -1771,14 +1771,8 @@ fun FoodPromoBanner(
             .background(theme.foodPromoBrush)
     ) {
         if (!photo.isNullOrBlank()) {
-            ProductImage(url = photo, contentDescription = null, modifier = Modifier.matchParentSize())
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.horizontalGradient(
-                        listOf(Color(0xFF072A19).copy(alpha = 0.92f), Color(0xFF072A19).copy(alpha = 0.6f), Color(0xFF072A19).copy(alpha = 0.08f))
-                    )
-                )
-            )
+            // the dish as its own clean picture beside the words, never behind them
+            ProductImage(url = photo, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).size(108.dp).clip(RoundedCornerShape(24.dp)))
         } else com.example.ui.components.Art(com.example.R.drawable.art_biryani, 128.dp, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp))
         Column(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
@@ -1792,7 +1786,7 @@ fun FoodPromoBanner(
                     fontSize = 24.sp,
                     lineHeight = 27.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.fillMaxWidth(0.72f)
+                    modifier = Modifier.fillMaxWidth(words)
                 )
                 val min = coupon.minOrderAmount?.takeIf { it > 0.0 }?.let { " on orders above ₹${it.toInt()}" }.orEmpty()
                 Text(
@@ -1806,7 +1800,7 @@ fun FoodPromoBanner(
                     },
                     color = Color.White.copy(alpha = 0.92f),
                     fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth(0.75f)
+                    modifier = Modifier.fillMaxWidth(words)
                 )
                 Spacer(Modifier.height(6.dp))
                 Surface(
@@ -1832,13 +1826,13 @@ fun FoodPromoBanner(
                 fontSize = 24.sp,
                 lineHeight = 27.sp,
                 fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.fillMaxWidth(0.72f)
+                modifier = Modifier.fillMaxWidth(words)
             )
             Text(
                 "Biryani, meals, snacks & more from local hotels",
                 color = Color.White.copy(alpha = 0.92f),
                 fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth(0.75f)
+                modifier = Modifier.fillMaxWidth(words)
             )
             Spacer(Modifier.height(6.dp))
             Surface(
@@ -1911,25 +1905,11 @@ fun MostSellingRow(
 fun MostOrderedFoodRow(
     products: List<ResolvedProduct>,
     onOpenHotel: (ResolvedProduct) -> Unit,
-    title: String = "Most ordered",
-    tint: Color = Color.Transparent
+    title: String = "Most ordered"
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 6.dp)
-    ) {
-        Text(
-            text = title,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = TextPrimary,
-            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
-        )
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
-        ) {
+    val block = when (title) { "Recently Viewed" -> com.example.ui.components.BlockTints.Lavender; "99 Store" -> com.example.ui.components.BlockTints.Honey; else -> com.example.ui.components.BlockTints.Peach }
+    com.example.ui.components.SectionBlock(title, block) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
             items(products, key = { it.id }) { product ->
                 val fPromo = promoFor(PromoKind.FOOD)
                 val offer = fPromo != null && fPromo.percent > 0
@@ -1937,7 +1917,7 @@ fun MostOrderedFoodRow(
                     product.name, product.soldVendorName, product.imageUrl, { onOpenHotel(product) }, Modifier.width(150.dp),
                     price = "₹${"%.0f".format(if (offer) offerPrice(product.effectivePrice, fPromo!!.percent) else product.effectivePrice)}",
                     oldPrice = if (offer) "₹${"%.0f".format(product.effectivePrice)}" else null,
-                    tag = if (product.soldCount > 0) "${product.soldCount} sold" else null, tagColor = InkGreen, tagText = Color.White, height = 176.dp
+                    tag = if (product.soldCount > 0) "${product.soldCount} sold" else null, tagColor = InkGreen, tagText = Color.White
                 )
             }
         }

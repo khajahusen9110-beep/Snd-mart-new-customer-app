@@ -50,7 +50,7 @@ import coil.compose.AsyncImage
 import com.example.data.model.*
 import com.example.data.repository.StoresRepository
 import com.example.ui.components.noTapFeedback
-import com.example.ui.components.photoShade
+import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.util.StoreFeedback
 
@@ -129,7 +129,7 @@ internal fun StorePill(text: String, fg: Color, bg: Color, icon: androidx.compos
     }
 }
 
-/** A shop as one big photo with its facts on it, and up to 4 of its products with prices under it. */
+/** A shop as one closed block in its own colour: name and facts, its photo, and up to 4 of its products as white cards. */
 @Composable
 fun ShopCardV2(
     s: StoreListItem, info: StoreCardInfo?, cfg: StoreDeliveryCfg?, favourite: Boolean, offer: String?,
@@ -140,49 +140,41 @@ fun ShopCardV2(
     val eta = if (s.isOpen) storeEtaLabel(info?.prepMinutes, s.distanceKm) else null
     val opens = if (!s.isOpen) opensLabel(openInfo) else null
     val later = if (!s.isOpen) scheduledHint(cfg, openInfo) else null
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).clickable(onClick = onClick).testTag("store_card"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.fillMaxWidth().height(204.dp).clip(RoundedCornerShape(26.dp))) {
-            val grey = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
-            Box(Modifier.matchParentSize().background(StoreAccentSoft), contentAlignment = Alignment.Center) { com.example.ui.components.Art(com.example.R.drawable.art_basket, 116.dp) }
-            (s.bannerUrl ?: info?.logoUrl)?.let { AsyncImage(it, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize(), colorFilter = if (s.isOpen) null else grey) }
-            Box(Modifier.matchParentSize().photoShade(0.2f))
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                com.example.ui.components.PhotoChip(eta ?: if (s.isOpen) "Open now" else "Closed", iconTint = if (s.isOpen) SaveGreen else Color(0xFFB3261E))
-                if (s.isNearest) com.example.ui.components.PhotoChip("Nearest", icon = Icons.Filled.NearMe)
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).clickable(onClick = onFavourite).noTapFeedback().testTag("store_favourite"), contentAlignment = Alignment.Center) {
-                    Icon(if (favourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = if (favourite) "Remove from my shops" else "Add to my shops",
-                        tint = if (favourite) Color(0xFFC2410C) else TextPrimary, modifier = Modifier.size(21.dp))
-                }
-            }
-            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 14.dp, bottom = 13.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                if (offer != null && s.isOpen) StorePill(offer, com.example.ui.theme.InkOnOrange, com.example.ui.theme.BrandOrange, Icons.Filled.LocalOffer, Modifier.padding(bottom = 5.dp))
+    val tint = remember(s.storeId) { BlockTints.of(s.storeId) }
+    Block(tint, Modifier.padding(bottom = 10.dp).testTag("store_card"), onClick = onClick, padding = PaddingValues(vertical = 12.dp)) {
+        // 1. whose block this is
+        Row(Modifier.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, lineHeight = 27.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(s.name, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, lineHeight = 26.sp, color = tint.deep, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (info?.verified == true) {
                         Spacer(Modifier.width(5.dp))
-                        Icon(Icons.Filled.Verified, contentDescription = "Verified by Myzaar", tint = Color(0xFF9BE3B5), modifier = Modifier.size(19.dp).testTag("store_verified"))
+                        Icon(Icons.Filled.Verified, contentDescription = "Verified by Myzaar", tint = NaturalPrimary, modifier = Modifier.size(19.dp).testTag("store_verified"))
                     }
-                    if (hasRating) { Spacer(Modifier.width(8.dp)); com.example.ui.components.RatingPill("%.1f".format(info!!.avgRating!!)) }
                 }
                 Text(
                     listOfNotNull(s.categoryName, s.distanceKm?.let { kmLabel(it) }, if (info?.freeDelivery == true) "Free delivery" + (info.freeOver?.let { " ₹${it.toInt()}+" } ?: "") else null, if (info?.popular == true) "Popular" else null).joinToString("  ·  "),
-                    fontSize = 14.sp, lineHeight = 19.sp, color = Color(0xFFE9F3EC), maxLines = 1, overflow = TextOverflow.Ellipsis
+                    fontSize = 14.sp, lineHeight = 19.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
-                if (opens != null) Text(opens, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("store_opens_at"))
-                if (later != null) Text("Order now for $later", fontSize = 13.sp, lineHeight = 18.sp, color = Color(0xFFFFD9A0), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("store_order_later"))
             }
+            Spacer(Modifier.width(8.dp))
+            BlockHeart(favourite, "Add to my shops", "Remove from my shops", onFavourite, Modifier.noTapFeedback().testTag("store_favourite"))
         }
-        val thumbs = info?.topProducts.orEmpty()
-        if (thumbs.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            thumbs.take(4).forEach { t ->
-                Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(SurfaceVariantLight)) {
-                    AsyncImage(model = t.imageUrl, contentDescription = t.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    Text(rupee(t.price), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 7.dp, vertical = 2.dp))
-                }
-            }
-            repeat(4 - thumbs.take(4).size) { Spacer(Modifier.weight(1f)) }
+        // 2. open or closed, time, rating, offer
+        Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            BlockChip(eta ?: if (s.isOpen) "Open now" else "Closed", icon = Icons.Filled.Schedule, iconTint = if (s.isOpen) SaveGreen else Color(0xFFB3261E))
+            if (hasRating) RatingPill("%.1f".format(info!!.avgRating!!))
+            if (s.isNearest) BlockChip("Nearest", icon = Icons.Filled.NearMe)
+            if (offer != null && s.isOpen) BlockChip(offer, icon = Icons.Filled.LocalOffer, iconTint = InkOnOrange, container = BrandOrange, content = InkOnOrange)
+        }
+        if (opens != null) Text(opens, fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 6.dp).testTag("store_opens_at"))
+        if (later != null) Text("Order now for $later", fontSize = 13.5.sp, lineHeight = 18.sp, color = tint.deep, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 2.dp).testTag("store_order_later"))
+        // 3. its photo, complete and clean
+        CleanPhoto(s.bannerUrl ?: info?.logoUrl, com.example.R.drawable.art_basket, null, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp).fillMaxWidth().height(if ((s.bannerUrl ?: info?.logoUrl).isNullOrBlank()) 92.dp else 150.dp), artSize = 78.dp, dimmed = !s.isOpen)
+        // 4. what it sells, each as its own white card
+        val thumbs = info?.topProducts.orEmpty().take(4)
+        if (thumbs.isNotEmpty()) LazyRow(Modifier.padding(top = 10.dp).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(thumbs) { t -> BlockItemCard(t.name, rupee(t.price), t.imageUrl, onClick, dimmed = !s.isOpen) }
         }
     }
 }
@@ -257,12 +249,8 @@ fun ShopNameHits(shops: List<StoreListItem>, onOpen: (String) -> Unit) {
 @Composable
 fun QuickItemShelf(title: String, subtitle: String?, items: List<StoreQuickItem>, inCart: (StoreQuickItem) -> Int, onAdd: (StoreQuickItem) -> Unit, onOpenStore: (String) -> Unit, tag: String) {
     if (items.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag(tag)) {
-        Column {
-            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, lineHeight = 26.sp, color = TextPrimary)
-            if (subtitle != null) Text(subtitle, fontSize = 13.5.sp, color = TextMuted)
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    SectionBlock(title, when (tag) { "buy_again_row" -> BlockTints.Lavender; "under_99_row" -> BlockTints.Honey; else -> BlockTints.Peach }, Modifier.testTag(tag), sub = subtitle) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
             items(items, key = { it.storeId + ":" + it.productId }) { q -> QuickItemTile(q, inCart(q), { onAdd(q) }, { onOpenStore(q.storeId) }) }
         }
     }
@@ -270,8 +258,8 @@ fun QuickItemShelf(title: String, subtitle: String?, items: List<StoreQuickItem>
 
 @Composable
 private fun QuickItemTile(item: StoreQuickItem, qty: Int, onAdd: () -> Unit, onOpen: () -> Unit) {
-    Column(Modifier.width(142.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp)).clickable(onClick = onOpen), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(SurfaceVariantLight)) {
+    Column(Modifier.width(146.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).clickable(onClick = onOpen).padding(7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(SurfaceVariantLight)) {
             if (item.imageUrl != null) AsyncImage(item.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             else Icon(Icons.Filled.Storefront, null, tint = StoreAccent, modifier = Modifier.align(Alignment.Center).size(34.dp))
             if (item.discountPercent > 0) DiscountRibbon(item.discountPercent, Modifier.align(Alignment.TopStart))
@@ -334,8 +322,8 @@ fun StoreGridProductCard(
     onChange: (Int) -> Unit, onChoose: () -> Unit, onQuote: () -> Unit, onNotify: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier
 ) {
     val action = productAction(p, canOrder)
-    Column(modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp)).clickable(onClick = onOpen).padding(bottom = 6.dp).testTag("store_menu_product"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(SurfaceVariantLight)) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).clickable(onClick = onOpen).padding(7.dp).testTag("store_menu_product"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(SurfaceVariantLight)) {
             if (p.imageUrl != null) AsyncImage(
                 model = p.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 colorFilter = if (p.isAvailable) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })

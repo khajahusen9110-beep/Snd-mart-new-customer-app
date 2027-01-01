@@ -41,7 +41,7 @@ import com.example.data.model.*
 import com.example.data.repository.SndmartRepository
 import com.example.ui.components.ProductImage
 import com.example.ui.components.noTapFeedback
-import com.example.ui.components.photoShade
+import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.util.FoodListFilters
 import com.example.util.FoodListSort
@@ -458,7 +458,7 @@ fun FoodMindCategories(
                         val selected = selectedName.equals(cat.name, ignoreCase = true)
                         com.example.ui.components.PhotoTile(
                             cat.name, cat.imageUrl, com.example.ui.components.artForFood(cat.name), { onSelect(if (selected) null else cat.name) },
-                            Modifier.size(width = 104.dp, height = 92.dp).testTag("food_mind_${cat.id}"), selected = selected
+                            Modifier.size(width = 104.dp, height = 104.dp).testTag("food_mind_${cat.id}"), selected = selected
                         )
                     }
                 }
@@ -553,10 +553,7 @@ fun LazyListScope.restaurantListing(
     }
 }
 
-/**
- * A restaurant as one big photo (its dishes slide by): time and heart on top, name, rating and one line of facts on
- * the photo itself.
- */
+/** A restaurant as one closed block in its own colour: name and facts, its photo with clean edges, and its top dishes as white cards. */
 @Composable
 fun RestaurantListingCard(
     vendor: Vendor,
@@ -579,7 +576,7 @@ fun RestaurantListingCard(
     val isWithinHours = if (operatingSlots.isNotEmpty()) isWithinAnySlot(operatingSlots)
     else isVendorWithinOperatingHours(vendor.openingTime, vendor.closingTime)
     val isOpen = vendor.isOpen && vendor.isActive && isWithinHours
-    val grayscale = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+    val tint = remember(vendor.id) { BlockTints.of(vendor.id) }
 
     fun pretty(t: String?) = com.example.util.clockLabel(t) ?: t.orEmpty()
     val opensAt: String? = when {
@@ -588,14 +585,19 @@ fun RestaurantListingCard(
         else -> null
     }
 
-    Box(
-        Modifier.fillMaxWidth().height(212.dp).clip(RoundedCornerShape(26.dp)).clickable { onClick() }.testTag("hotel_card_${vendor.id}")
-    ) {
-        if (topItems.isNotEmpty()) HotelItemsCarousel(topItems, vendor.name, isOpen, Modifier.fillMaxSize(), showCaption = false)
-        else ProductImage(url = vendor.bannerUrl, contentDescription = vendor.name, modifier = Modifier.fillMaxSize(), colorFilter = if (isOpen) null else grayscale)
-        Box(Modifier.fillMaxSize().photoShade(if (isOpen) 0.28f else 0f))
-        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            // delivery time (only when it can be worked out from the distance), or when a closed place opens
+    Block(tint, Modifier.padding(bottom = 6.dp).testTag("hotel_card_${vendor.id}"), onClick = onClick, padding = PaddingValues(vertical = 12.dp)) {
+        // 1. whose block this is
+        Row(Modifier.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 2.dp)) {
+                Text(vendor.name, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, color = tint.deep, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val meta = listOfNotNull(distanceKm?.let { distanceLabel(it) }, priceTierLabel(vendor.effectivePriceTier), vendor.address?.takeIf { it.isNotBlank() })
+                if (meta.isNotEmpty()) Text(meta.joinToString("  ·  "), fontSize = 14.sp, lineHeight = 19.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(8.dp))
+            BlockHeart(isFavourite, "Add to favourites", "Remove from favourites", onToggleFavourite, Modifier.testTag("hotel_fav_${vendor.id}"))
+        }
+        // 2. time (only when it can be worked out from the distance) or when a closed place opens, rating, offer
+        Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             val eta = if (isOpen) deliveryEtaLabel(distanceKm) else null
             val chip = when {
                 eta != null -> eta
@@ -604,38 +606,16 @@ fun RestaurantListingCard(
                 opensAt != null -> "Closed now · Opens $opensAt"
                 else -> "Closed now"
             }
-            com.example.ui.components.PhotoChip(chip, iconTint = if (isOpen) RatingGreen else NonVegRed)
-            if (vendor.isFeatured == true && isOpen) com.example.ui.components.PhotoChip("Featured", icon = null, container = InkGreen, content = Color.White)
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color.White).clickable(onClick = onToggleFavourite).testTag("hotel_fav_${vendor.id}"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (isFavourite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = if (isFavourite) "Remove from favourites" else "Add to favourites",
-                    tint = if (isFavourite) OfferRed else TextPrimary, modifier = Modifier.size(20.dp)
-                )
-            }
+            BlockChip(chip, icon = Icons.Default.Schedule, iconTint = if (isOpen) RatingGreen else NonVegRed)
+            RatingBadge(rating = rating?.first)
+            if (vendor.isFeatured == true && isOpen) BlockChip("Featured", container = InkGreen, content = Color.White)
+            if (isOpen && !offerText.isNullOrBlank()) BlockChip(offerText, icon = Icons.Default.LocalOffer, iconTint = InkOnOrange, container = BrandOrange, content = InkOnOrange)
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 14.dp, bottom = 14.dp)) {
-            if (isOpen && !offerText.isNullOrBlank()) Row(
-                Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(50)).background(BrandOrange).padding(horizontal = 11.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.LocalOffer, contentDescription = null, tint = InkOnOrange, modifier = Modifier.size(13.dp))
-                Spacer(modifier = Modifier.width(5.dp))
-                Text(offerText, color = InkOnOrange, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(vendor.name, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.width(8.dp))
-                RatingBadge(rating = rating?.first)
-            }
-            val meta = listOfNotNull(distanceKm?.let { distanceLabel(it) }, priceTierLabel(vendor.effectivePriceTier), vendor.address?.takeIf { it.isNotBlank() })
-            if (meta.isNotEmpty()) Text(
-                meta.joinToString("  ·  "), fontSize = 14.sp, lineHeight = 19.sp, color = Color(0xFFE9F3EC), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 34.dp)
-            )
+        // 3. its photo, complete and clean
+        CleanPhoto(vendor.bannerUrl, artForFood(vendor.name), vendor.name, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp).fillMaxWidth().height(if (vendor.bannerUrl.isNullOrBlank()) 92.dp else 156.dp), artSize = 78.dp, dimmed = !isOpen)
+        // 4. its most ordered dishes, each as its own white card
+        if (topItems.isNotEmpty()) LazyRow(Modifier.padding(top = 10.dp).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(topItems.take(6), key = { it.id }) { d -> BlockItemCard(d.name, "₹${formatRupees(d.price)}", d.imageUrl, onClick, dimmed = !isOpen) }
         }
     }
 }
@@ -644,15 +624,15 @@ fun RestaurantListingCard(
 // Restaurant page (menu)
 // ---------------------------------------------------------------------------------------------
 
-/** On the cream sheet under the hotel's photo: name, what they cook, three facts, hours, address and offers. */
+/** The hotel's own block under its photo, in the same colour as in the list: name, what they cook, three facts, hours, address and offers. */
 @Composable
 fun HotelSheetHead(
     name: String, rating: Pair<Double, Int>?, isOpen: Boolean, hoursLabel: String?, address: String?, cuisines: List<String>,
-    distanceKm: Double?, freeDeliveryAt: Double?, couponText: String?, priceTier: String?, modifier: Modifier = Modifier
+    distanceKm: Double?, freeDeliveryAt: Double?, couponText: String?, priceTier: String?, modifier: Modifier = Modifier, tint: BlockTint = BlockTints.of(name)
 ) {
-    Column(modifier.fillMaxWidth().clip(com.example.ui.components.SheetTop).background(BackgroundLight).padding(horizontal = 16.dp).padding(top = 20.dp).testTag("restaurant_info_card")) {
+    Block(tint, modifier.testTag("restaurant_info_card"), padding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(name, fontSize = 23.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(name, fontSize = 23.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, color = tint.deep, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(6.dp))
             Icon(Icons.Default.Verified, contentDescription = "Verified", tint = NaturalPrimary, modifier = Modifier.size(20.dp))
         }
@@ -664,7 +644,8 @@ fun HotelSheetHead(
                 rating?.takeIf { it.first > 0 }?.let { "★ %.1f".format(it.first) to if (it.second == 1) "1 rating" else "${it.second} ratings" } ?: ("New" to "no ratings yet"),
                 if (eta != null) eta to "to reach you" else (if (isOpen) "Open" else "Closed") to "right now",
                 freeDeliveryAt?.takeIf { it > 0 }?.let { "₹${it.toInt()}+" to "free delivery" } ?: distanceKm?.let { distanceLabel(it) to "away" } ?: priceTierLabel(priceTier)?.let { it.substringBefore(" ·") to it.substringAfter("· ") },
-            )
+            ),
+            container = Color.White,
         )
         Spacer(Modifier.height(10.dp))
         val lines = listOfNotNull(
@@ -673,13 +654,13 @@ fun HotelSheetHead(
         )
         lines.forEach { (icon, text) ->
             Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
+                Icon(icon, contentDescription = null, tint = tint.deep, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(7.dp))
-                Text(text, fontSize = 13.5.sp, lineHeight = 18.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text, fontSize = 13.5.sp, lineHeight = 18.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (!couponText.isNullOrBlank()) Row(
-            Modifier.padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(PastelPeach).padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Default.LocalOffer, contentDescription = null, tint = NaturalOceanBlue, modifier = Modifier.size(16.dp))
@@ -741,8 +722,8 @@ fun DishPhotoCard(
     tagPrefix: String = ""
 ) {
     val isAvailable = isHotelActive && product.isHotelItemAvailable(vendorSlots)
-    Column(modifier.testTag("${tagPrefix}menu_item_${product.id}")) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.12f).clip(RoundedCornerShape(22.dp)).clickable(onClick = onView)) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).padding(7.dp).testTag("${tagPrefix}menu_item_${product.id}")) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.12f).clip(RoundedCornerShape(14.dp)).clickable(onClick = onView)) {
             ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize().alpha(if (isAvailable) 1f else 0.55f))
             if (product.isFeatured && isAvailable) Row(
                 Modifier.align(Alignment.TopStart).padding(9.dp).clip(RoundedCornerShape(50)).background(BrandOrange).padding(horizontal = 8.dp, vertical = 3.dp),
@@ -818,10 +799,9 @@ fun DishSheet(
         modifier = Modifier.testTag("dish_sheet").then(com.example.ui.components.globalTapFeedbackModifier)
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(270.dp)) {
+            Box(Modifier.padding(12.dp).fillMaxWidth().height(250.dp).clip(RoundedCornerShape(20.dp))) {
                 ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
-                com.example.ui.components.RoundIconButton(Icons.Default.Close, "Close", onDismiss, Modifier.align(Alignment.TopEnd).padding(14.dp), size = 42.dp)
-                com.example.ui.components.SheetLip(Modifier.align(Alignment.BottomCenter))
+                com.example.ui.components.RoundIconButton(Icons.Default.Close, "Close", onDismiss, Modifier.align(Alignment.TopEnd).padding(10.dp), size = 42.dp)
             }
             Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 22.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

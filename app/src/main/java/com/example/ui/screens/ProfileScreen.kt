@@ -152,11 +152,11 @@ fun ProfileScreen(
             // the four things people open most, as big tiles
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AccountTile("Saved addresses", if (shopping) "Where we deliver" else "Your home and places", com.example.R.drawable.art_pin, PastelMint, "menu_item_addresses", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToAddresses() else onRequireLogin() }
                         AccountTile("Notifications", if (unreadNotifications > 0) "$unreadNotifications unread" else if (shopping) "Order and city updates" else "Updates on your ads", com.example.R.drawable.art_bell, PastelPeach, "menu_item_notifications", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToNotifications?.invoke() else onRequireLogin() }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AccountTile("Refer and earn", "Wallet cash for you", com.example.R.drawable.art_gift, PastelCoral, "menu_item_refer", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToReferEarn() else onRequireLogin() }
                         AccountTile("Help and support", "Call or WhatsApp", com.example.R.drawable.art_chat, PastelMist, "menu_item_help", Modifier.weight(1f)) { onNavigateToHelp() }
                     }
@@ -329,17 +329,15 @@ fun ProfileScreen(
     }
 }
 
-/** One of the four big tiles: words on top, a drawing in the lower corner. */
+/** One of the four big tiles: the words, and the drawing in its own place under them. It grows with a bigger phone font, so the two never meet. */
 @Composable
 private fun AccountTile(title: String, line: String, @androidx.annotation.DrawableRes art: Int, color: Color, tag: String, modifier: Modifier, onClick: () -> Unit) {
-    // on a narrow phone the words take two lines, so the tile grows and the drawing gets smaller
-    val small = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
-    Box(modifier.height(if (small) 148.dp else 132.dp).clip(RoundedCornerShape(24.dp)).background(color).clickable(onClick = onClick).testTag(tag)) {
-        com.example.ui.components.Art(art, if (small) 52.dp else 66.dp, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 6.dp))
-        Column(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp)) {
-            Text(title, fontSize = 16.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 2)
-            Text(line, fontSize = 13.sp, lineHeight = 17.sp, color = TextSecondary, maxLines = 2)
-        }
+    Column(modifier.fillMaxHeight().heightIn(min = 128.dp).clip(RoundedCornerShape(24.dp)).background(color).clickable(onClick = onClick).testTag(tag).padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 8.dp)) {
+        val small = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
+        Text(title, fontSize = if (small) 15.sp else 16.5.sp, lineHeight = if (small) 20.sp else 22.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+        Text(line, fontSize = 13.sp, lineHeight = 17.sp, color = TextSecondary)
+        Spacer(Modifier.weight(1f))
+        com.example.ui.components.Art(art, 54.dp, Modifier.align(Alignment.End).padding(top = 2.dp))
     }
 }
 
