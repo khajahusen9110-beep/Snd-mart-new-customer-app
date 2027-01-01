@@ -11,7 +11,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Button
@@ -103,7 +106,12 @@ private fun TourContent(config: HelperConfig?, onClose: () -> Unit, onOpenHelper
     val context = LocalContext.current
     var lang by remember { mutableStateOf(tourLang(context)) }
     val t = { key: String, args: Array<out Any?> -> TourText.t(lang, key, *args) }
-    val slides = buildList {
+    val shopping = com.example.data.sections.AppSections.state.collectAsState().value.shopping
+    val slides = if (!shopping) listOf(
+        TourSlide(Icons.Filled.Home, t("mkWelcomeT", emptyArray()), t("mkWelcomeB", emptyArray())),
+        TourSlide(Icons.Filled.AddCircle, t("mkPostT", emptyArray()), t("mkPostB", emptyArray())),
+        TourSlide(Icons.Filled.VerifiedUser, t("mkSafeT", emptyArray()), t("mkSafeB", emptyArray())),
+    ) else buildList {
         add(TourSlide(Icons.Filled.Store, t("tourWelcomeT", emptyArray()), t("tourWelcomeB", emptyArray())))
         if (config != null) add(TourSlide(Icons.Filled.Store, t("tourHelperT", emptyArray()), t("tourHelperB", emptyArray()), helper = true))
         add(TourSlide(Icons.Filled.SupportAgent, t("tourWaT", emptyArray()), t("tourWaB", emptyArray())))
@@ -157,7 +165,7 @@ private fun TourContent(config: HelperConfig?, onClose: () -> Unit, onOpenHelper
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("app_tour_next"),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandOrange, contentColor = InkOnOrange)
-            ) { Text(t(if (last) "tourStart" else "tourNext", emptyArray()), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text(t(if (last) (if (shopping) "tourStart" else "mkStart") else "tourNext", emptyArray()), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
         }
     }
 }

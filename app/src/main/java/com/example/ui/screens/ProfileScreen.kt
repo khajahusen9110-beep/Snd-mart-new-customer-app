@@ -182,12 +182,12 @@ fun ProfileScreen(
                         if (marketOn && shopping) ProfileMenuItem(Icons.Outlined.Storefront, "Marketplace", "Houses, bikes and more near you", { onNavigateToMarket() }, "menu_item_marketplace")
                         ProfileMenuItem(Icons.Outlined.Work, "Agent code", "Referred by a Myzaar Agent? Enter their code", { if (isLoggedIn) onNavigateToAgentCode() else onRequireLogin() }, "menu_item_agent_code")
                         ProfileMenuItem(Icons.Outlined.Star, "My reviews", "Reviews you have submitted", { if (isLoggedIn) onNavigateToMyReviews() else onRequireLogin() }, "menu_item_reviews")
-                        ProfileMenuItem(Icons.Outlined.AutoAwesome, "App tour", "See what is new in Myzaar", { com.example.ui.components.AppTourState.replay() }, "menu_item_app_tour")
+                        ProfileMenuItem(Icons.Outlined.AutoAwesome, "App tour", if (shopping) "See what is new in Myzaar" else "How to post and stay safe", { com.example.ui.components.AppTourState.replay() }, "menu_item_app_tour")
                     }
                 }
             }
 
-            if (isLoggedIn) {
+            if (isLoggedIn && shopping) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

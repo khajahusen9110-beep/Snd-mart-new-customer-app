@@ -29,6 +29,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -322,6 +323,14 @@ class MarketOnlyTest {
 
 /** Plain rules, no screen. */
 class MarketOnlyRulesTest {
+  @Test fun market_tour_has_no_food_words() {
+    for (lang in listOf("en", "kn")) for (k in listOf("mkWelcomeT", "mkWelcomeB", "mkPostT", "mkPostB", "mkSafeT", "mkSafeB", "mkStart")) {
+      val text = com.example.data.model.TourText.t(lang, k)
+      assertNotEquals(k, text)
+      if (lang == "en") listOf("food", "grocer", "hotel", "order").forEach { assertEquals(false, text.lowercase().contains(it)) }
+    }
+  }
+
   @Test fun shopping_is_food_or_stores() {
     assertEquals(false, CitySections().shopping)
     assertEquals(true, CitySections(food = true).shopping)
