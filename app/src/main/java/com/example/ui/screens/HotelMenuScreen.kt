@@ -521,14 +521,14 @@ fun HotelMenuScreen(
                     else allProducts.filter { it.isFeatured && it.isHotelItemAvailable(effectiveSlots) }.take(10)
                 }
 
-                val showBar by remember { derivedStateOf { menuListState.firstVisibleItemIndex > 0 || menuListState.firstVisibleItemScrollOffset > 520 } }
+                val showBar by remember { derivedStateOf { menuListState.firstVisibleItemIndex > 0 || menuListState.firstVisibleItemScrollOffset > 180 } }
                 val tabsPinned by remember { derivedStateOf { menuListState.firstVisibleItemIndex >= MENU_TABS_INDEX } }
                 LazyColumn(
                     state = menuListState,
                     modifier = Modifier.fillMaxSize().testTag("hotel_menu_items_list"),
                     contentPadding = PaddingValues(bottom = 110.dp),
                 ) {
-                    // 1. the photo, and on the cream sheet the name with its three facts
+                    // 1. the photo, and under it the hotel's own block: name and three facts
                     item(key = "hotel_banner_header") {
                         val vLat = vendor?.latitude
                         val vLng = vendor?.longitude
@@ -537,19 +537,18 @@ fun HotelMenuScreen(
                         } else null
                         fun pretty(t: String?) = clockLabel(t) ?: t.orEmpty()
                         Column {
-                            PhotoHero(
-                                vendor?.bannerUrl, artForFood(vendorName), if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700) 236.dp else 292.dp, bottomShade = false,
-                                media = if (heroTopItems.isEmpty()) null else {
-                                    { HotelItemsCarousel(heroTopItems, vendorName, isHotelOpen, Modifier.fillMaxSize(), intervalMs = 3200L, bottomSpace = 28.dp) }
+                            // the buttons stand on the green band; the hotel's own banner under them is a complete picture
+                            PageHero(
+                                vendor?.bannerUrl, artForFood(vendorName), if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700) 172.dp else 204.dp,
+                                media = if (heroTopItems.isEmpty() || !vendor?.bannerUrl.isNullOrBlank()) null else {
+                                    { HotelItemsCarousel(heroTopItems, vendorName, isHotelOpen, Modifier.fillMaxSize(), intervalMs = 3200L) }
                                 },
                             ) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.testTag("hotel_menu_back_button"), size = 42.dp)
-                                    Spacer(Modifier.weight(1f))
-                                    RoundIconButton(Icons.Default.Share, "Share hotel", shareHotel, size = 42.dp)
-                                    RoundIconButton(Icons.Default.Refresh, "Refresh Menu", { loadInitialData(forceRefresh = true) }, Modifier.testTag("hotel_menu_refresh_button"), size = 42.dp)
-                                    RoundIconButton(Icons.Default.ShoppingCart, "View Cart", onNavigateToCart, size = 42.dp, badge = cartCountAll)
-                                }
+                                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.testTag("hotel_menu_back_button"), size = 42.dp)
+                                Spacer(Modifier.weight(1f))
+                                RoundIconButton(Icons.Default.Share, "Share hotel", shareHotel, size = 42.dp)
+                                RoundIconButton(Icons.Default.Refresh, "Refresh Menu", { loadInitialData(forceRefresh = true) }, Modifier.testTag("hotel_menu_refresh_button"), size = 42.dp)
+                                RoundIconButton(Icons.Default.ShoppingCart, "View Cart", onNavigateToCart, size = 42.dp, badge = cartCountAll)
                             }
                             HotelSheetHead(
                                 name = vendor?.name?.takeIf { it.isNotBlank() } ?: vendorName,
@@ -562,14 +561,14 @@ fun HotelMenuScreen(
                                 freeDeliveryAt = freeDeliveryAt,
                                 couponText = menuCoupon?.let { c -> couponHeadline(c) + if (c.code.isNotBlank()) " · use ${c.code}" else "" },
                                 priceTier = vendor?.effectivePriceTier,
-                                modifier = Modifier.offset(y = (-26).dp),
+                                modifier = Modifier.padding(horizontal = 14.dp).padding(top = 12.dp, bottom = 14.dp), tint = com.example.ui.components.BlockTints.of(vendorId),
                             )
                         }
                     }
 
                     // 2. everything that is not a dish: closed note, offers, search, chips, featured dishes
                     item(key = "hotel_intro") {
-                        Column(Modifier.padding(horizontal = 16.dp).offset(y = (-14).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (!isHotelOpen) Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = PastelCoral) {
                                 Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Info, contentDescription = null, tint = NaturalBadgeRed, modifier = Modifier.size(20.dp))
@@ -650,7 +649,7 @@ fun HotelMenuScreen(
                         }
                         // two photos in a row
                         items(displayedProducts.chunked(2), key = { row -> "dish_${row.first().id}" }) { row ->
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 row.forEach { product ->
                                     DishPhotoCard(
                                         product = product, quantityInCart = hotelCart.find { it.productId == product.id }?.quantity ?: 0,

@@ -386,26 +386,8 @@ fun TopHotelsRow(
     onOpen: (Vendor) -> Unit
 ) {
     if (hotels.size < 3) return
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Top hotels", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-            Text(
-                "Most ordered" + (city?.name?.let { " in $it" } ?: ""),
-                fontSize = 12.sp,
-                color = TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
-        ) {
+    com.example.ui.components.SectionBlock("Top hotels", com.example.ui.components.BlockTints.Sky, sub = "Most ordered" + (city?.name?.let { " in $it" } ?: "")) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
             items(hotels.size, key = { hotels[it].first.id }) { index ->
                 val (vendor, orders) = hotels[index]
                 val open = vendor.isEffectivelyOpenNow(city)
@@ -430,25 +412,8 @@ fun TopHotelsRow(
 @Composable
 fun TodaysDiscountsRow(items: List<TodayDiscountRow>, onOpen: (TodayDiscountRow) -> Unit, onViewAll: () -> Unit = {}) {
     if (items.isEmpty()) return
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Today's discounts", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-            Row(
-                modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onViewAll).padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("View all", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = com.example.ui.theme.NaturalPrimary)
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = com.example.ui.theme.NaturalPrimary, modifier = Modifier.size(16.dp))
-            }
-        }
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
-        ) {
+    com.example.ui.components.SectionBlock("Today's discounts", com.example.ui.components.BlockTints.Rose, action = "View all", onAction = onViewAll) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
             items(items.size, key = { items[it].productId }) { i -> DiscountCard(items[i], Modifier.width(158.dp), onOpen) }
         }
     }
