@@ -45,23 +45,15 @@ object BlockTints {
     val Rose = BlockTint(Color(0xFFFBD9E0), Color(0xFF872140), Color(0xFFF0B3C1))
     val Teal = BlockTint(Color(0xFFC9EDE8), Color(0xFF0B504D), Color(0xFF9AD6CE))
     val Sand = BlockTint(Color(0xFFECDFC8), Color(0xFF553C1F), Color(0xFFD6C29F))
-    private val all = listOf(Mint, Peach, Sky, Lavender, Honey, Rose, Teal, Sand)
-
+    private val all = listOf(Mint, Peach, Sky, Rose, Honey, Lavender, Teal, Sand)
     private val given = mutableMapOf<String, Int>()
-    private val recent = ArrayDeque<Int>()
 
     /**
-     * The colour of a shop or hotel. It keeps the same one everywhere in the app while the app is open, and the next new
-     * one never gets a colour that was just used, so two neighbours in a list always look different.
+     * The colour of a shop or hotel. The colours are handed out in turn, so any eight that are seen one after another all
+     * differ. Each one keeps its colour everywhere in the app (list, home, its own page) while the app is open.
      */
     @Synchronized
-    fun of(id: String): BlockTint = all[given.getOrPut(id) {
-        var i = Math.floorMod(id.hashCode(), all.size)
-        while (i in recent) i = (i + 1) % all.size
-        recent.addLast(i)
-        if (recent.size > 3) recent.removeFirst()
-        i
-    }]
+    fun of(id: String): BlockTint = all[given.getOrPut(id) { given.size % all.size }]
 }
 
 val BlockShape = RoundedCornerShape(26.dp)
