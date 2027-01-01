@@ -74,10 +74,12 @@ private fun AuthHeader(title: String, backLabel: String?, onBack: () -> Unit) {
             }
             Text("ನಿಮ್ಮ ಊರಿನ ಬಜಾರ್", color = Color(0xFFFFD9B0), fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 24.sp)
             Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 27.sp, lineHeight = 35.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
-            // what the app brings: food, shops, homes, delivery
+            // what the app brings: food, shops, homes, delivery (only homes, bikes and second-hand while Food and Stores are off)
+            val shopping = com.example.data.sections.AppSections.state.collectAsState().value.shopping
             val small = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
             if (first) Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy((-10).dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(com.example.R.drawable.art_veg to PastelPeach, com.example.R.drawable.art_biryani to PastelMint, com.example.R.drawable.art_scooter to PastelCoral, com.example.R.drawable.art_home to PastelMist).forEachIndexed { i, (art, bg) ->
+                (if (shopping) listOf(com.example.R.drawable.art_veg to PastelPeach, com.example.R.drawable.art_biryani to PastelMint, com.example.R.drawable.art_scooter to PastelCoral, com.example.R.drawable.art_home to PastelMist)
+                else listOf(com.example.R.drawable.art_pin to PastelPeach, com.example.R.drawable.art_home to PastelMint, com.example.R.drawable.art_scooter to PastelCoral, com.example.R.drawable.art_used to PastelMist)).forEachIndexed { i, (art, bg) ->
                     val big = i == 1 || i == 2
                     Box(Modifier.size(if (big) (if (small) 90.dp else 104.dp) else (if (small) 70.dp else 80.dp)).clip(androidx.compose.foundation.shape.CircleShape).background(BandGreen).padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = Alignment.Center) {
                         Art(art, if (big) (if (small) 66.dp else 76.dp) else (if (small) 47.dp else 54.dp))
@@ -744,7 +746,7 @@ fun AuthScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Please enter your full name so delivery partners know who to look for.",
+                        text = if (com.example.data.sections.AppSections.state.value.shopping) "Please enter your full name so delivery partners know who to look for." else "Please enter your full name. Buyers see it on your ads.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         textAlign = TextAlign.Center

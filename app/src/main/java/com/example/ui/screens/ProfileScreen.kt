@@ -42,6 +42,10 @@ fun ProfileScreen(
     onNavigateToReferEarn: () -> Unit,
     onNavigateToAgentCode: () -> Unit,
     onNavigateToMarket: () -> Unit = {},
+    /** The person's own Property and Second-hand posts. */
+    onNavigateToMyAds: () -> Unit = {},
+    /** Past orders, for when the bottom bar has no Orders tab (Food and Stores off). */
+    onNavigateToOrders: () -> Unit = {},
     onNavigateToEditProfile: () -> Unit,
     onNavigateToAddresses: () -> Unit,
     onNavigateToMyReviews: () -> Unit,
@@ -60,6 +64,8 @@ fun ProfileScreen(
     val userPhone by sessionManager.userPhone.collectAsState()
     val currentCity by sessionManager.selectedCity.collectAsState()
     val unreadNotifications by sessionManager.unreadNotificationCount.collectAsState()
+    // City Admin's Food and Stores switches: both off = only Property and Second-hand, so no talk of orders or delivery
+    val shopping = com.example.data.sections.AppSections.state.collectAsState().value.shopping
 
     // Marketplace row: only where the City Admin has turned Marketplace on
     var marketOn by remember { mutableStateOf(false) }
@@ -115,7 +121,7 @@ fun ProfileScreen(
                             line.forEach { Text(it, color = Color(0xFFD3EBDC), fontSize = 14.5.sp, lineHeight = 20.sp, textAlign = TextAlign.Center) }
                         } else {
                             Text("Welcome to Myzaar", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, lineHeight = 32.sp, textAlign = TextAlign.Center)
-                            Text("Log in or sign up to manage your orders", color = Color(0xFFD3EBDC), fontSize = 14.5.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
+                            Text(if (shopping) "Log in or sign up to manage your orders" else "Log in or sign up to post and manage your ads", color = Color(0xFFD3EBDC), fontSize = 14.5.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(16.dp))
                             Button(
                                 onClick = onRequireLogin,
@@ -147,8 +153,8 @@ fun ProfileScreen(
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AccountTile("Saved addresses", "Where we deliver", com.example.R.drawable.art_pin, PastelMint, "menu_item_addresses", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToAddresses() else onRequireLogin() }
-                        AccountTile("Notifications", if (unreadNotifications > 0) "$unreadNotifications unread" else "Order and city updates", com.example.R.drawable.art_bell, PastelPeach, "menu_item_notifications", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToNotifications?.invoke() else onRequireLogin() }
+                        AccountTile("Saved addresses", if (shopping) "Where we deliver" else "Your home and places", com.example.R.drawable.art_pin, PastelMint, "menu_item_addresses", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToAddresses() else onRequireLogin() }
+                        AccountTile("Notifications", if (unreadNotifications > 0) "$unreadNotifications unread" else if (shopping) "Order and city updates" else "Updates on your ads", com.example.R.drawable.art_bell, PastelPeach, "menu_item_notifications", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToNotifications?.invoke() else onRequireLogin() }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AccountTile("Refer and earn", "Wallet cash for you", com.example.R.drawable.art_gift, PastelCoral, "menu_item_refer", Modifier.weight(1f)) { if (isLoggedIn) onNavigateToReferEarn() else onRequireLogin() }
@@ -168,17 +174,20 @@ fun ProfileScreen(
                 ) {
                     Column(Modifier.padding(vertical = 4.dp)) {
                         ProfileMenuItem(Icons.Outlined.Person, "Edit profile", "Update your name and phone number", { if (isLoggedIn) onNavigateToEditProfile() else onRequireLogin() }, "menu_item_edit_profile")
-                        ProfileMenuItem(Icons.Outlined.LocationCity, "Delivery city", currentCity?.let { "${it.name}, ${it.state ?: ""}" } ?: "Not selected", onNavigateToCityPicker, "menu_item_city")
+                        if (!shopping) ProfileMenuItem(Icons.Outlined.Sell, "My ads", "Your property and second-hand posts", { if (isLoggedIn) onNavigateToMyAds() else onRequireLogin() }, "menu_item_my_ads")
+                        // orders placed before stay open to see, even while Food and Stores are off
+                        if (!shopping && isLoggedIn) ProfileMenuItem(Icons.Outlined.Receipt, "Past orders", "Orders you placed before", onNavigateToOrders, "menu_item_orders")
+                        ProfileMenuItem(Icons.Outlined.LocationCity, if (shopping) "Delivery city" else "Your city", currentCity?.let { "${it.name}, ${it.state ?: ""}" } ?: "Not selected", onNavigateToCityPicker, "menu_item_city")
                         if (!isLoggedIn) ProfileMenuItem(Icons.Outlined.AccountBalanceWallet, "Myzaar Wallet", "Cashback balance & history", onRequireLogin, "menu_item_wallet")
-                        if (marketOn) ProfileMenuItem(Icons.Outlined.Storefront, "Marketplace", "Houses, bikes and more near you", { onNavigateToMarket() }, "menu_item_marketplace")
+                        if (marketOn && shopping) ProfileMenuItem(Icons.Outlined.Storefront, "Marketplace", "Houses, bikes and more near you", { onNavigateToMarket() }, "menu_item_marketplace")
                         ProfileMenuItem(Icons.Outlined.Work, "Agent code", "Referred by a Myzaar Agent? Enter their code", { if (isLoggedIn) onNavigateToAgentCode() else onRequireLogin() }, "menu_item_agent_code")
                         ProfileMenuItem(Icons.Outlined.Star, "My reviews", "Reviews you have submitted", { if (isLoggedIn) onNavigateToMyReviews() else onRequireLogin() }, "menu_item_reviews")
-                        ProfileMenuItem(Icons.Outlined.AutoAwesome, "App tour", "See what is new in Myzaar", { com.example.ui.components.AppTourState.replay() }, "menu_item_app_tour")
+                        ProfileMenuItem(Icons.Outlined.AutoAwesome, "App tour", if (shopping) "See what is new in Myzaar" else "How to post and stay safe", { com.example.ui.components.AppTourState.replay() }, "menu_item_app_tour")
                     }
                 }
             }
 
-            if (isLoggedIn) {
+            if (isLoggedIn && shopping) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

@@ -12,7 +12,15 @@ object TourText {
         "tourWaT" to "Help on WhatsApp",
         "tourWaB" to "Track your order, report a problem or talk to our team in a WhatsApp chat.",
         "tourRewardsT" to "Rewards and savings",
-        "tourRewardsB" to "Scratch cards, cashback in your wallet and Refer & Earn: the more you order, the more you save."
+        "tourRewardsB" to "Scratch cards, cashback in your wallet and Refer & Earn: the more you order, the more you save.",
+        // Food and Stores hidden: the tour is about Property and Second-hand only
+        "mkWelcomeT" to "Rent, buy or sell near you",
+        "mkWelcomeB" to "Homes for rent, plots, PG rooms, bikes, mobiles and more in your town. Posting is free.",
+        "mkPostT" to "Post an ad in 3 steps",
+        "mkPostB" to "Pick the type, add the price, add 2 photos. Buyers call or chat with you.",
+        "mkSafeT" to "Safe and checked",
+        "mkSafeB" to "Every seller logs in with a phone number, property posts are checked before they show, and anyone can report a post.",
+        "mkStart" to "Start"
     )
     private val kn = mapOf(
         "tourSkip" to "ಬಿಟ್ಟುಬಿಡಿ", "tourNext" to "ಮುಂದೆ", "tourStart" to "ಶಾಪಿಂಗ್ ಶುರು ಮಾಡಿ",
@@ -24,7 +32,14 @@ object TourText {
         "tourWaT" to "WhatsApp ನಲ್ಲಿ ಸಹಾಯ",
         "tourWaB" to "ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ, ಸಮಸ್ಯೆ ತಿಳಿಸಿ ಅಥವಾ ನಮ್ಮ ತಂಡದೊಂದಿಗೆ WhatsApp ಚಾಟ್‌ನಲ್ಲಿ ಮಾತನಾಡಿ.",
         "tourRewardsT" to "ಬಹುಮಾನ ಮತ್ತು ಉಳಿತಾಯ",
-        "tourRewardsB" to "ಸ್ಕ್ರ್ಯಾಚ್ ಕಾರ್ಡ್, ವಾಲೆಟ್‌ನಲ್ಲಿ ಕ್ಯಾಶ್‌ಬ್ಯಾಕ್ ಮತ್ತು ರೆಫರ್ & ಅರ್ನ್: ಹೆಚ್ಚು ಆರ್ಡರ್ ಮಾಡಿದಷ್ಟೂ ಹೆಚ್ಚು ಉಳಿತಾಯ."
+        "tourRewardsB" to "ಸ್ಕ್ರ್ಯಾಚ್ ಕಾರ್ಡ್, ವಾಲೆಟ್‌ನಲ್ಲಿ ಕ್ಯಾಶ್‌ಬ್ಯಾಕ್ ಮತ್ತು ರೆಫರ್ & ಅರ್ನ್: ಹೆಚ್ಚು ಆರ್ಡರ್ ಮಾಡಿದಷ್ಟೂ ಹೆಚ್ಚು ಉಳಿತಾಯ.",
+        "mkWelcomeT" to "ಹತ್ತಿರದಲ್ಲೇ ಬಾಡಿಗೆ, ಖರೀದಿ, ಮಾರಾಟ",
+        "mkWelcomeB" to "ಬಾಡಿಗೆ ಮನೆ, ಸೈಟ್, PG ರೂಮ್, ಬೈಕ್, ಮೊಬೈಲ್ ಮತ್ತು ಇನ್ನಷ್ಟು ನಿಮ್ಮ ಊರಿನಲ್ಲೇ. ಜಾಹೀರಾತು ಹಾಕುವುದು ಉಚಿತ.",
+        "mkPostT" to "3 ಹಂತದಲ್ಲಿ ಜಾಹೀರಾತು",
+        "mkPostB" to "ವಿಧ ಆರಿಸಿ, ಬೆಲೆ ಹಾಕಿ, 2 ಫೋಟೋ ಸೇರಿಸಿ. ಖರೀದಿದಾರರು ನಿಮಗೆ ಕರೆ ಅಥವಾ ಚಾಟ್ ಮಾಡುತ್ತಾರೆ.",
+        "mkSafeT" to "ಸುರಕ್ಷಿತ ಮತ್ತು ಪರಿಶೀಲಿತ",
+        "mkSafeB" to "ಪ್ರತಿ ಮಾರಾಟಗಾರರು ಫೋನ್ ನಂಬರ್‌ನಿಂದ ಲಾಗಿನ್ ಆಗುತ್ತಾರೆ, ಪ್ರಾಪರ್ಟಿ ಜಾಹೀರಾತುಗಳನ್ನು ತೋರಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ, ಯಾರು ಬೇಕಾದರೂ ವರದಿ ಮಾಡಬಹುದು.",
+        "mkStart" to "ಶುರು ಮಾಡಿ"
     )
 
     fun t(lang: String, key: String, vararg args: Any?): String {

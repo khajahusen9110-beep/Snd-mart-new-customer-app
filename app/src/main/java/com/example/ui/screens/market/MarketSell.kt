@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -184,6 +185,8 @@ fun MarketSellScreen(
     section: String? = null,
     /** Opened from a section's Sell button: a seller who can post goes straight to the post form. */
     autoPost: Boolean = false,
+    /** Page title; null = from the section. */
+    title: String? = null,
 ) = MarketTheme {
     val userId by sessionManager.userId.collectAsState()
     val city by sessionManager.selectedCity.collectAsState()
@@ -211,7 +214,7 @@ fun MarketSellScreen(
     }
 
     Scaffold(
-        topBar = { MkTopBar(postButtonText(section).let { if (section == null) "Sell on Myzaar" else it }, onBack) },
+        topBar = { MkTopBar(title ?: postButtonText(section).let { if (section == null) "Sell on Myzaar" else it }, onBack) },
         bottomBar = { if (onTab != null) MarketBottomBar(MarketTab.Sell, onTab) },
         containerColor = Mk.Canvas,
     ) { pad ->
@@ -219,7 +222,11 @@ fun MarketSellScreen(
             val s = seller
             when {
                 !loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Mk.Brand)
-                s == null || s.status == "rejected" -> BecomeSeller(userId.orEmpty(), city?.id.orEmpty(), phone, s?.rejectionReason, settings?.sellerVideoRequired ?: true, settings?.reviewHours) { reload++ }
+                s == null || s.status == "rejected" -> BecomeSeller(
+                    userId.orEmpty(), city?.id.orEmpty(), phone, s?.rejectionReason, settings?.sellerVideoRequired ?: true, settings?.reviewHours,
+                    // City Admin > Marketplace > "Selfie video" switch; off = the step is not shown at all
+                    showVideo = settings?.showSellerVideo == true,
+                ) { reload++ }
                 s.status == "pending" -> SellerPending(settings?.reviewHours) { reload++ }
                 s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Myzaar support if you think this is a mistake.", Modifier.align(Alignment.Center))
                 else -> LazyColumn(contentPadding = PaddingValues(MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -311,7 +318,9 @@ private fun SellerPending(reviewHours: Int? = null, onCheck: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, rejection: String?, videoRequired: Boolean = true, reviewHours: Int? = null, onDone: () -> Unit) {
+private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, rejection: String?, videoRequiredIn: Boolean = true, reviewHours: Int? = null, showVideo: Boolean = false, onDone: () -> Unit) {
+    // a hidden video is never required
+    val videoRequired = showVideo && videoRequiredIn
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -345,8 +354,11 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
             Spacer(Modifier.height(4.dp))
             Text("Become a trusted seller", style = MkType.H1, color = Mk.Ink)
             Text(
-                if (videoRequired) "Buyers trust sellers they can see. Record one short selfie video, say your name and what you will sell. You do this only once."
-                else "Tell us your name and phone. That is all you need to start. A short selfie video is optional, and it gets you the Verified tag faster.",
+                when {
+                    videoRequired -> "Buyers trust sellers they can see. Record one short selfie video, say your name and what you will sell. You do this only once."
+                    showVideo -> "Tell us your name and phone. That is all you need to start. A short selfie video is optional, and it gets you the Verified tag faster."
+                    else -> "Tell us your name and phone. That is all you need to start. You do this only once."
+                },
                 style = MkType.Body, color = Mk.Ink2,
             )
             reviewHours?.let { Text("Myzaar usually checks new sellers within ${reviewTimeText(it)}.", style = MkType.Caption, color = Mk.Ink3) }
@@ -369,7 +381,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
             }
         }
 
-        MediaTile(
+        if (showVideo) MediaTile(
             Icons.Outlined.Videocam, if (videoRequired) "Selfie video" else "Selfie video (optional)", "15 seconds. Say your name and what you will sell.",
             done = videoFile != null, doneText = "Recorded", action = if (videoFile != null) "Record again" else "Record",
             onClick = { val (f, uri) = newCacheFile(context, "mp4"); pendingFile = f; videoLauncher.launch(uri) },
@@ -382,7 +394,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lock, null, tint = Mk.Ink3, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Your video and ID are private. Only the Myzaar team sees them.", style = MkType.Caption, color = Mk.Ink3)
+            Text(if (showVideo) "Your video and ID are private. Only the Myzaar team sees them." else "Your phone and ID are private. Only the Myzaar team sees them.", style = MkType.Caption, color = Mk.Ink3)
         }
         error?.let { MkNotice(it, Tone.Danger) }
         if (missing.isNotEmpty()) Text("Add ${joinAnd(missing)} to continue.", style = MkType.Caption, color = Mk.Ink3)
@@ -404,9 +416,9 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
 
 // ------------------------------------------------------------------------------------------------ post a listing
 
-private val STEP_NAMES = listOf("Category", "Details", "Photos and video", "Review and post")
+private val STEP_NAMES = listOf("Type", "Price and details", "Photos and post")
 
-/** Four short segments at the top. Tap an earlier one to go back. */
+/** Three short segments at the top. Tap an earlier one to go back. */
 @Composable
 private fun StepBar(step: Int, onGo: (Int) -> Unit) {
     val motion = rememberMotionOn()
@@ -472,14 +484,18 @@ fun MarketPostScreen(
     var showPinMap by remember { mutableStateOf(false) }
     var radiusKm by remember { mutableStateOf(5.0) }
     // before the launch SQL the server needs both; after it the city decides (off by default)
-    var needSelfie by remember { mutableStateOf(true) }
-    var needVideo by remember { mutableStateOf(true) }
+    var needSelfie by remember { mutableStateOf(false) }
+    var needVideo by remember { mutableStateOf(false) }
+    // City Admin > Marketplace > "Video on posts" switch; off = no video step at all (Property and Second-hand)
+    var showVideo by remember { mutableStateOf(false) }
+    // questions that are not required wait behind one tap
+    var showMore by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         MarketRepository.categories().onSuccess { cats = it }
     }
     LaunchedEffect(city?.id) {
-        city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm; needSelfie = it.requirePlaceSelfie; needVideo = it.requireListingVideo } }
+        city?.id?.let { id -> MarketRepository.settings(id).onSuccess { radiusKm = it.postRadiusKm; needSelfie = it.requirePlaceSelfie; showVideo = it.showListingVideo; needVideo = it.showListingVideo && it.requireListingVideo } }
         deviceFix = currentFix(context)
     }
     val parents = cats.filter { it.parentId == null && (section == null || it.kind == section) }
@@ -493,7 +509,7 @@ fun MarketPostScreen(
     // whole words only: "Houses & Flats (Sale)" and "Plots & Land" are sales
     val isSale = cat != null && Regex("""\b(sale|plots?|land)\b""", RegexOption.IGNORE_CASE).containsMatchIn(cat.name)
     LaunchedEffect(catId) {
-        values.clear(); fields = emptyList()
+        values.clear(); fields = emptyList(); showMore = false
         // rent is normally per month; things that are sold have one price
         period = if (!isSale && isRent) "month" else "once"
         catId?.let { id -> MarketRepository.fields(id).onSuccess { fields = it } }
@@ -522,8 +538,10 @@ fun MarketPostScreen(
         else if (ok) error = "This video is too big. Record a shorter one (at most 5 MB)."
     }
 
+    // the title is optional: left empty, it is made from the type and the answers ("2 BHK · Houses & Flats (Rent) · Gandhi Nagar")
+    val finalTitle = title.trim().takeIf { it.length >= 3 } ?: autoTitle(cat?.name, values, locality)
     val missingDetails = buildList {
-        if (title.trim().length < 3) add("a title")
+        if (title.isNotBlank() && title.trim().length < 3) add("a longer title")
         if (price.toDoubleOrNull() == null) add("the $priceWord")
         fields.filter { it.required && values[it.key].isNullOrBlank() }.forEach { add(it.label) }
         fields.filter { yearProblem(it.key, values[it.key]) != null }.forEach { add("a correct ${it.label.lowercase()}") }
@@ -535,7 +553,7 @@ fun MarketPostScreen(
         if (needVideo && videoFile == null) add("a short video")
     }
     val requiredOk = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() } && fields.none { yearProblem(it.key, values[it.key]) != null }
-    val canPost = !busy && catId != null && title.trim().length >= 3 && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && (!needSelfie || selfie != null) && (!needVideo || videoFile != null) && requiredOk && !pinTooFar
+    val canPost = !busy && catId != null && finalTitle.length >= 3 && missingDetails.isEmpty() && (price.toDoubleOrNull() != null) && photos.size >= minPhotos && (!needSelfie || selfie != null) && (!needVideo || videoFile != null) && requiredOk && !pinTooFar
 
     BackHandler(enabled = step > 0 && result == null && !busy) { step-- }
 
@@ -551,7 +569,7 @@ fun MarketPostScreen(
             val fix = currentFix(context) ?: return@launch fail("Turn on location and allow it for Myzaar, then try again.")
             val attrs = values.filterValues { it.isNotBlank() }.toMap()
             val id = MarketRepository.createDraft(
-                catId!!, title.trim(), desc.trim(), price.toDouble(), if (isSale) "once" else period, if (isSale) null else deposit.toDoubleOrNull(), condition,
+                catId!!, finalTitle, desc.trim(), price.toDouble(), if (isSale) "once" else period, if (isSale) null else deposit.toDoubleOrNull(), condition,
                 pinAt?.first ?: fix.lat, pinAt?.second ?: fix.lng, locality.trim().ifBlank { null }, attrs, fix.lat, fix.lng, deviceHash(context), fix.mock,
             ).getOrElse { return@launch fail(it.message) }
             photos.forEachIndexed { i, b ->
@@ -589,14 +607,14 @@ fun MarketPostScreen(
             Column {
                 MkTopBar(
                     postButtonText(section), onBack = { if (step > 0 && result == null && !busy) step-- else onBack() },
-                    subtitle = if (result == null) "Step ${step + 1} of 4 · ${STEP_NAMES[step]}" else null,
+                    subtitle = if (result == null) "Step ${step + 1} of ${STEP_NAMES.size} · ${STEP_NAMES[step]}" else null,
                 )
                 if (result == null) StepBar(step) { if (!busy) step = it }
             }
         },
         bottomBar = {
-            if (result == null && step in 1..2) {
-                val missing = if (step == 1) missingDetails else missingMedia
+            if (result == null && step == 1) {
+                val missing = missingDetails
                 MkBottomBar {
                     if (missing.isNotEmpty()) Text("Add ${joinAnd(missing)}", style = MkType.Caption, color = Mk.Ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -604,12 +622,16 @@ fun MarketPostScreen(
                         MkPrimaryButton("Next", { haptics.tick(); step++ }, Modifier.weight(1.6f), enabled = missing.isEmpty())
                     }
                 }
-            } else if (result == null && step == 3) MkBottomBar {
+            } else if (result == null && step == 2) MkBottomBar {
+                if (missingMedia.isNotEmpty() && !busy) Text("Add ${joinAnd(missingMedia)}", style = MkType.Caption, color = Mk.Ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (busy) {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().clip(MkShape.Pill), color = Mk.Brand, trackColor = Mk.Sunken)
                     Text(progressText, style = MkType.Caption, color = Mk.Ink2)
                 }
-                MkPrimaryButton("Post listing", ::post, Modifier.fillMaxWidth(), enabled = canPost, loading = busy, icon = Icons.Outlined.Publish)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!busy) MkSecondaryButton("Back", { step-- }, Modifier.weight(1f))
+                    MkPrimaryButton("Post free", ::post, Modifier.weight(1.6f).testTag("post_submit"), enabled = canPost, loading = busy, icon = Icons.Outlined.Publish)
+                }
             }
         },
         containerColor = Mk.Canvas,
@@ -700,8 +722,10 @@ fun MarketPostScreen(
                             Text("Basics", style = MkType.Title, color = Mk.Ink)
                             Spacer(Modifier.height(12.dp))
                             MkField(
-                                title, { if (it.length <= 120) title = it }, "Title", required = true, maxChars = 120,
-                                placeholder = if (isRent) "Example: 2 BHK house near bus stand" else "Example: Hero Splendor 2019, good condition",
+                                title, { if (it.length <= 120) title = it }, "Title (optional)", maxChars = 120,
+                                placeholder = autoTitle(cat?.name, values, locality).takeIf { values.isNotEmpty() || locality.isNotBlank() }
+                                    ?: if (isRent) "Example: 2 BHK house near bus stand" else "Example: Hero Splendor 2019, good condition",
+                                helper = "Leave it empty and we write it from your answers.",
                             )
                             Spacer(Modifier.height(14.dp))
                             MkField(
@@ -737,9 +761,12 @@ fun MarketPostScreen(
                                 }
                             }
                         }
+                        val mustFields = fields.filter { it.required }
+                        val moreFields = fields.filter { !it.required }
                         if (fields.isNotEmpty()) MkCard {
-                            Text("More details", style = MkType.Title, color = Mk.Ink)
-                            fields.forEach { f ->
+                            Text(if (mustFields.isNotEmpty()) "About it" else "More details", style = MkType.Title, color = Mk.Ink)
+                            if (moreFields.isNotEmpty() && mustFields.isNotEmpty() && !showMore) Text("Only the questions buyers need first.", style = MkType.Caption, color = Mk.Ink3)
+                            (mustFields + if (showMore || mustFields.isEmpty()) moreFields else emptyList()).forEach { f ->
                                 Spacer(Modifier.height(14.dp))
                                 when (f.type) {
                                     "select" -> {
@@ -767,6 +794,13 @@ fun MarketPostScreen(
                                         error = values[f.key]?.takeIf { f.key != "year" || it.length == 4 }?.let { yearProblem(f.key, it) },
                                     )
                                 }
+                            }
+                            if (moreFields.isNotEmpty() && mustFields.isNotEmpty()) {
+                                Spacer(Modifier.height(10.dp))
+                                MkTextButton(
+                                    if (showMore) "Hide the extra questions" else "Add more details (optional, ${moreFields.size})",
+                                    { showMore = !showMore }, Modifier.testTag("post_more_details"),
+                                )
                             }
                         }
                         MkCard {
@@ -837,28 +871,29 @@ fun MarketPostScreen(
                                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
-                        Text("Proof", style = MkType.H2, color = Mk.Ink, modifier = Modifier.padding(top = 8.dp))
-                        MediaTile(
+                        // the selfie is asked only where the City Admin requires it, the video only where the City Admin shows it
+                        if (needSelfie || showVideo) Text(if (needSelfie) "Proof" else "Video", style = MkType.H2, color = Mk.Ink, modifier = Modifier.padding(top = 8.dp))
+                        if (needSelfie) MediaTile(
                             Icons.Outlined.PhotoCamera,
                             (if (isRent) "Selfie at the place" else "Selfie with the item") + if (needSelfie) "" else " (optional)",
                             "Only Myzaar sees it. It shows you are really there.",
                             done = selfie != null, doneText = "Selfie taken", action = if (selfie != null) "Retake" else "Take",
                             onClick = { val (f, u) = newCacheFile(context, "jpg"); pendingSelfie = f to u; selfieLauncher.launch(u) }, thumb = selfie,
                         )
-                        MediaTile(
+                        if (showVideo) MediaTile(
                             Icons.Outlined.Videocam,
                             if (!needVideo) (if (isRent) "Walk-through video (optional)" else "Short video (optional)") else if (isRent) "Walk-through video" else "Explain video",
                             if (isRent) "Walk through the place and explain it (20 sec)." else "Show the item and explain it (20 sec).",
                             done = videoFile != null, doneText = "Video added", action = if (videoFile != null) "Record again" else "Record",
                             onClick = { val (f, u) = newCacheFile(context, "mp4"); pendingFile = f; videoLauncher.launch(u) },
                         )
-                        Text("Photos are made small automatically (about 50 KB) and videos are at most 5 MB, so everything uploads fast.", style = MkType.Caption, color = Mk.Ink3)
-                        error?.let { MkNotice(it, Tone.Danger) }
-                    }
-
-                    // ---------------------------------------------------------------- 4. review
-                    else -> {
-                        Text("Check and post", style = MkType.H1, color = Mk.Ink)
+                        Text(
+                            if (showVideo) "Photos are made small automatically (about 50 KB) and videos are at most 5 MB, so everything uploads fast."
+                            else "Photos are made small automatically (about 50 KB), so they upload fast.",
+                            style = MkType.Caption, color = Mk.Ink3,
+                        )
+                        // a short look at the post before it goes out (this used to be a fourth step)
+                        Text("Your post", style = MkType.H2, color = Mk.Ink, modifier = Modifier.padding(top = 8.dp))
                         MkCard(padding = 0.dp) {
                             Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
                                 photos.firstOrNull()?.let { BytesImage(it, "Cover photo", Modifier.matchParentSize()) }
@@ -868,23 +903,19 @@ fun MarketPostScreen(
                             }
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 PriceText(price.toDoubleOrNull() ?: 0.0, if (isSale) "once" else period)
-                                Text(title.ifBlank { "No title yet" }, style = MkType.Title, color = Mk.Ink)
+                                Text(finalTitle.ifBlank { "No title yet" }, style = MkType.Title, color = Mk.Ink)
                                 Text(listOfNotNull(locality.ifBlank { null }, cat?.name).joinToString("  ·  "), style = MkType.BodySm, color = Mk.Ink2)
                             }
                         }
                         MkCard(padding = 4.dp) {
-                            ReviewRow("Details", missingDetails.isEmpty(), if (missingDetails.isEmpty()) "Title, ${priceWord} and details added" else "Add ${joinAnd(missingDetails)}") { step = 1 }
-                            MkDivider(Modifier.padding(horizontal = 12.dp))
-                            ReviewRow(
-                                "Photos and video", missingMedia.isEmpty(),
-                                if (missingMedia.isEmpty()) "${photos.size} photos" + (if (selfie != null) ", selfie" else "") + (if (videoFile != null) ", video" else "") else "Add ${joinAnd(missingMedia)}",
-                            ) { step = 2 }
+                            ReviewRow("Price and details", missingDetails.isEmpty(), if (missingDetails.isEmpty()) "${priceWord.replaceFirstChar { it.uppercase() }} and details added" else "Add ${joinAnd(missingDetails)}") { step = 1 }
                             MkDivider(Modifier.padding(horizontal = 12.dp))
                             ReviewRow("Location", !pinTooFar && pinAt != null, if (pinAt == null) "Waiting for your phone location" else if (pinTooFar) "Move the pin closer" else "Pin set on the map") { step = 1 }
                         }
                         MkNotice("Myzaar may check your post before buyers see it. You will get a notification.", Tone.Info)
                         error?.let { MkNotice(it, Tone.Danger) }
                     }
+                    else -> Unit
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -971,4 +1002,16 @@ internal fun postButtonText(section: String?): String = when (section) {
     "item" -> "Sell an item"
     "property" -> "Post a property"
     else -> "New listing"
+}
+
+/**
+ * A title made from the answers when the seller leaves it empty: the most telling answers first, then the type
+ * and the area. Example: "2 BHK · Houses & Flats (Rent) · Gandhi Nagar", "Honda · Activa · 2019 · Bikes & Scooters".
+ * Always 3 to 120 characters, as the server wants.
+ */
+internal fun autoTitle(category: String?, values: Map<String, String>, locality: String): String {
+    val order = listOf("bhk", "property_type", "space_type", "for_whom", "plot_type", "area", "brand", "model", "vehicle_type", "device_type", "item_type", "appliance_type", "furniture_type", "year")
+    val picked = order.mapNotNull { k -> values[k]?.trim()?.takeIf { it.isNotBlank() }?.let { if (k == "area") listOfNotNull(it, values["area_unit"]).joinToString(" ") else it } }.distinct().take(3)
+    val text = (picked + listOfNotNull(category?.trim()?.takeIf { it.isNotBlank() }, locality.trim().takeIf { it.isNotBlank() })).joinToString(" · ")
+    return text.ifBlank { "Post" }.take(120).let { if (it.length < 3) "$it post" else it }
 }
