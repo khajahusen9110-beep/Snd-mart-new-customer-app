@@ -275,13 +275,15 @@ class MarketScreenshotTest {
     waitText("What are you posting"); rule.waitForIdle(); shot("10_post_start")
     rule.onNodeWithText("Property").performClick(); rule.waitForIdle(); shot("10b_post_choose_type")
     rule.onNodeWithText("House for rent").performClick(); waitText("BHK / Type"); rule.waitForIdle(); shot("11_post_form")
-    // fill the must-have details, then go to step 3 (photos and video)
+    // fill the must-have details, then go to step 3 (photos and post)
     val boxes = rule.onAllNodes(hasSetTextAction())
     boxes[0].performTextInput("2 BHK house near bus stand"); boxes[2].performTextInput("6500")
     rule.onNodeWithText("2 BHK").performScrollTo().performClick(); rule.waitForIdle()
     rule.onNodeWithText("Next").assertIsEnabled().performClick()
-    waitText("Selfie at the place"); rule.waitForIdle(); shot("11b_post_photos_video")
-    rule.onNodeWithText("Next").assertIsNotEnabled() // photos, selfie and video are still missing
+    waitText("Photos and post"); rule.waitForIdle(); shot("11b_post_photos_video")
+    rule.onNodeWithTag("post_submit").assertIsNotEnabled() // photos are still missing
+    // the post video is hidden unless City Admin turns it on
+    rule.onAllNodesWithText("Walk-through video", substring = true).assertCountEquals(0)
   }
   @Test fun j_saved() {
     rule.setContent { SndmartTheme { MarketSavedScreen(session, {}, {}, {}) } }
@@ -373,7 +375,10 @@ class MarketScreenshotTest {
   @Test fun w_become_seller_light() {
     sellerJson = "[]"; launchSettings = true
     rule.setContent { SndmartTheme { MarketSellScreen(session, {}, {}, {}, {}) } }
-    waitText("Selfie video (optional)"); rule.waitForIdle(); shot("39_become_seller_light")
+    // the selfie video step shows only when City Admin turns its switch on (off here)
+    waitText("Become a trusted seller"); rule.waitForIdle()
+    rule.onAllNodesWithText("Selfie video", substring = true).assertCountEquals(0)
+    shot("39_become_seller_light")
   }
   @Test fun x_saved_with_blocked() {
     rule.setContent { SndmartTheme { MarketSavedScreen(session, {}, {}, {}, onTab = {}) } }
