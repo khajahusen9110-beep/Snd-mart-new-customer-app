@@ -57,6 +57,8 @@ private enum class Group(val label: String, val emoji: String) { Food("Food", "�
 fun HubSearchScreen(
     repository: SndmartRepository,
     storesOn: Boolean,
+    /** City Admin's Food switch: off = no dishes in the results and nothing about food in the texts. */
+    foodOn: Boolean = true,
     onBack: () -> Unit,
     onOpenHotel: (id: String, name: String) -> Unit,
     onOpenStore: (id: String) -> Unit,
@@ -83,7 +85,7 @@ fun HubSearchScreen(
         loading = true
         results = coroutineScope {
             val food = async {
-                repository.searchHotelDishes(cityId, q).getOrNull().orEmpty().take(20).map { p ->
+                if (!foodOn) emptyList() else repository.searchHotelDishes(cityId, q).getOrNull().orEmpty().take(20).map { p ->
                     HubHit(HubSection.Food, p.baseProduct.vendorId ?: "", p.baseProduct.name, listOfNotNull(p.soldVendorName, if (p.hotelOpen) null else "closed now").joinToString(" · "),
                         rupees(p.effectivePrice), p.baseProduct.imageUrl, "🍛", extra = p.soldVendorName)
                 }.filter { it.id.isNotBlank() }
@@ -117,7 +119,7 @@ fun HubSearchScreen(
         Row(Modifier.fillMaxWidth().background(Mk.Canvas).padding(horizontal = MkGutter).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
-                placeholder = { Text("Search food, shops, homes", style = MkType.Body, color = Mk.Ink3) },
+                placeholder = { Text(searchHint(foodOn, storesOn), style = MkType.Body, color = Mk.Ink3) },
                 trailingIcon = {
                     if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear", tint = Mk.Ink2) }
                     else IconButton(onClick = {
@@ -145,14 +147,14 @@ fun HubSearchScreen(
                     Column(Modifier.padding(MkGutter)) {
                         Text("Try", style = MkType.Caption, color = Mk.Ink3)
                         Spacer(Modifier.height(8.dp))
-                        listOf("Biryani", "Milk", "2 BHK", "Bike").chunked(5).forEach { row ->
+                        searchTries(foodOn, storesOn).chunked(5).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { w -> MkPill(w, false, { query = w }) } }
                         }
                     }
                 }
                 loading && results.isEmpty() -> items(4, key = { "sk$it" }) { Box(Modifier.padding(horizontal = MkGutter, vertical = 6.dp).fillMaxWidth().height(64.dp).clip(MkShape.Md).background(Mk.Sunken)) }
                 results.isEmpty() -> item("none") {
-                    MkEmptyState(Icons.Outlined.SearchOff, "Nothing found for \"${query.trim()}\"", "Try another word, or open a section from the home.", Modifier.padding(MkGutter))
+                    MkEmptyState(Icons.Outlined.SearchOff, "Nothing found for \"${query.trim()}\"", if (foodOn || storesOn) "Try another word, or open a section from the home." else "Try another word, like 2 BHK, plot or bike.", Modifier.padding(MkGutter))
                 }
                 else -> results.filterKeys { filter == null || it == filter }.forEach { (g, hits) ->
                     item("h_${g.name}") {
@@ -208,3 +210,16 @@ private fun artOf(mark: String): Int = when (mark) {
     "♻️" -> com.example.R.drawable.art_used
     else -> com.example.R.drawable.art_search
 }
+
+/** The grey text in the search box: only the sections this city shows. */
+internal fun searchHint(foodOn: Boolean, storesOn: Boolean): String = when {
+    foodOn && storesOn -> "Search food, shops, homes"
+    foodOn -> "Search food, homes, bikes"
+    storesOn -> "Search shops, homes, bikes"
+    else -> "Search homes, plots, bikes, mobiles"
+}
+
+/** A few words to tap when the box is empty. */
+internal fun searchTries(foodOn: Boolean, storesOn: Boolean): List<String> =
+    listOfNotNull("Biryani".takeIf { foodOn }, "Milk".takeIf { storesOn }, "2 BHK", "Bike") +
+        if (foodOn || storesOn) emptyList() else listOf("Plot", "Mobile", "Shop for rent")

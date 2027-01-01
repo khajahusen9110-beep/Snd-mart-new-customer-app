@@ -42,6 +42,9 @@ data class MarketSettings(
     val sellerVideoRequired: Boolean = true,
     /** The server has the launch SQL: filters, seller card, renew, exact location after accept. */
     val launchReady: Boolean = false,
+    /** City Admin switches (off until turned on): the seller's selfie video step, and the video step of a post. */
+    val showSellerVideo: Boolean = false,
+    val showListingVideo: Boolean = false,
 )
 
 /** One row of the seller dashboard. */
@@ -56,6 +59,11 @@ data class MarketSaved(val id: String, val label: String, val cityId: String, va
 data class MarketUnlock(val required: Boolean, val amount: Double, val paid: Boolean)
 
 class MarketPayOrder(val keyId: String, val amountPaise: Long, val currency: String, val razorpayOrderId: String)
+
+/** Food and Stores switches of one city. Both off = the app shows only Property and Second-hand. */
+data class CitySections(val food: Boolean = false, val stores: Boolean = false) {
+    val shopping: Boolean get() = food || stores
+}
 
 data class MarketCategory(val id: String, val parentId: String?, val name: String, val kind: String, val minPrice: Double, val imageUrl: String? = null, val slug: String? = null)
 
@@ -248,12 +256,19 @@ object MarketRepository {
         val launch = get("mp_settings", "city_id" to "eq.$cityId", "select" to "marketplace_enabled,post_radius_km,banner_title,banner_subtitle,contact_unlock_enabled,contact_unlock_amount,boost_enabled,boost_price,boost_days,seller_review_hours,require_listing_video,require_place_selfie")
         if (launch.isSuccess) launch.getOrNull()?.optJSONObject(0)?.takeIf { it.has("seller_review_hours") }?.let { o ->
             val fee = if (o.optBoolean("contact_unlock_enabled", false)) o.optDouble("contact_unlock_amount", 0.0) else 0.0
+            // the two video switches come with the "property and second-hand only" SQL; before it (or on any error) both are off
+            val videos = get("mp_settings", "city_id" to "eq.$cityId", "select" to "show_seller_video,show_listing_video").getOrNull()?.optJSONObject(0)
+            val showSeller = videos?.optBoolean("show_seller_video", false) == true
+            val showListing = videos?.optBoolean("show_listing_video", false) == true
             return Result.success(
                 MarketSettings(
                     o.optBoolean("marketplace_enabled", false), o.optDouble("post_radius_km", 5.0), o.str("banner_title"), o.str("banner_subtitle"),
                     if (fee.isNaN()) 0.0 else fee, o.optBoolean("boost_enabled", false), o.optDouble("boost_price", 0.0).takeIf { !it.isNaN() } ?: 0.0, o.optInt("boost_days", 7),
-                    reviewHours = o.optInt("seller_review_hours", 24), requireListingVideo = o.optBoolean("require_listing_video", false),
+                    reviewHours = o.optInt("seller_review_hours", 24),
+                    // a hidden video is never asked for, even where the city once made it required (the server agrees)
+                    requireListingVideo = showListing && o.optBoolean("require_listing_video", false),
                     requirePlaceSelfie = o.optBoolean("require_place_selfie", false), sellerVideoRequired = false, launchReady = true,
+                    showSellerVideo = showSeller, showListingVideo = showListing,
                 ),
             )
         }
@@ -700,6 +715,16 @@ object MarketRepository {
      * Photos for the home section tiles, by section key (food, stores, property, second_hand, helper).
      * A photo set for this city wins over the every-city one. Empty when none is set or the server does not have them yet.
      */
+    /**
+     * Which shopping sections this city shows (City Admin > Food and Stores switches). No row, no table yet or no
+     * internet = both hidden: for now Myzaar runs only Property and Second-hand.
+     */
+    suspend fun citySections(cityId: String?): CitySections {
+        if (cityId == null) return CitySections()
+        val o = get("city_sections", "city_id" to "eq.$cityId", "select" to "food_on,stores_on").getOrNull()?.optJSONObject(0) ?: return CitySections()
+        return CitySections(food = o.optBoolean("food_on", false), stores = o.optBoolean("stores_on", false))
+    }
+
     suspend fun hubTileImages(cityId: String?): Map<String, String> {
         val q = if (cityId != null) arrayOf("select" to "section,image_url,city_id", "or" to "(city_id.is.null,city_id.eq.$cityId)")
         else arrayOf("select" to "section,image_url,city_id", "city_id" to "is.null")

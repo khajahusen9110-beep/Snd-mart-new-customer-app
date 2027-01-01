@@ -461,7 +461,7 @@ fun LocationOnboardingScreen(
         topBar = {
             com.example.ui.components.SheetTopBar(
                 title = {
-                    com.example.ui.components.ScreenTitle(if (!hasLocationPermission) "Your location" else "Delivery location")
+                    com.example.ui.components.ScreenTitle(if (!hasLocationPermission || !onbShopping()) "Your location" else "Delivery location")
                 },
             )
         }
@@ -536,13 +536,13 @@ fun LocationOnboardingScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Where should we deliver?",
+                        text = if (onbShopping()) "Where should we deliver?" else "Where do you live?",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = NaturalPrimary
                     )
                     Text(
-                        text = "Confirm your delivery location and pin your exact doorstep to view fresh groceries & hotel menus in your area.",
+                        text = if (onbShopping()) "Confirm your delivery location and pin your exact doorstep to view fresh groceries & hotel menus in your area." else "Pin your place to see homes, plots and second-hand things near you.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -580,7 +580,7 @@ fun LocationOnboardingScreen(
                                         color = TextPrimary
                                     )
                                     Text(
-                                        text = "Locating nearest Myzaar delivery hub",
+                                        text = if (onbShopping()) "Locating nearest Myzaar delivery hub" else "Finding your town",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextSecondary
                                     )
@@ -833,7 +833,7 @@ fun LocationOnboardingScreen(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Pin your exact doorstep & confirm delivery details",
+                                text = if (onbShopping()) "Pin your exact doorstep & confirm delivery details" else "Pin your place and save it",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -1372,7 +1372,7 @@ private fun LocationPermissionRequiredContent(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Where should we deliver?",
+                text = if (onbShopping()) "Where should we deliver?" else "Where do you live?",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
@@ -1382,7 +1382,7 @@ private fun LocationPermissionRequiredContent(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Myzaar needs your location to show the hotels and shops near you. You need to allow it to continue.",
+                text = if (onbShopping()) "Myzaar needs your location to show the hotels and shops near you. You need to allow it to continue." else "Myzaar needs your location to show homes and second-hand things near you. You need to allow it to continue.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
@@ -1402,18 +1402,18 @@ private fun LocationPermissionRequiredContent(
                 ) {
                     PermissionBenefitRow(
                         icon = Icons.Outlined.Storefront,
-                        title = "Shops and hotels near you",
-                        desc = "See only the ones that deliver to your area."
+                        title = if (onbShopping()) "Shops and hotels near you" else "Homes and things near you",
+                        desc = if (onbShopping()) "See only the ones that deliver to your area." else "See the closest posts first, with the distance."
                     )
                     PermissionBenefitRow(
                         icon = Icons.Outlined.NearMe,
-                        title = "The rider finds your door",
-                        desc = "The pin on the map shows the way to your house."
+                        title = if (onbShopping()) "The rider finds your door" else "Post from where you are",
+                        desc = if (onbShopping()) "The pin on the map shows the way to your house." else "A post is shown near the place it was made."
                     )
                     PermissionBenefitRow(
                         icon = Icons.Outlined.VerifiedUser,
                         title = "Your privacy",
-                        desc = "Your location is only used for your orders and to find places near you."
+                        desc = if (onbShopping()) "Your location is only used for your orders and to find places near you." else "Your location is only used to find posts near you and to check your own posts."
                     )
                 }
             }
@@ -1507,7 +1507,7 @@ private fun LocationPermissionDeniedContent(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Myzaar needs your location to show the hotels and shops near you. You need to allow it to continue.",
+                text = if (onbShopping()) "Myzaar needs your location to show the hotels and shops near you. You need to allow it to continue." else "Myzaar needs your location to show homes and second-hand things near you. You need to allow it to continue.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
@@ -1679,3 +1679,6 @@ private fun PermissionBenefitRow(
         }
     }
 }
+
+/** City Admin's Food and Stores switches; both off = no talk of delivery here. */
+private fun onbShopping(): Boolean = com.example.data.sections.AppSections.state.value.shopping

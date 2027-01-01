@@ -193,7 +193,12 @@ class MarketPostCategoriesTest {
     rule.setContent { SndmartTheme { MarketPostScreen(session, {}, {}) } }
     waitText("What are you posting"); rule.waitForIdle()
     rule.onNodeWithText(parent).performClick(); rule.waitForIdle()
-    rule.onNodeWithText(child).performClick(); waitText(scrollTo); rule.waitForIdle()
+    rule.onNodeWithText(child).performClick(); waitText("About it"); rule.waitForIdle()
+    // optional questions wait behind "Add more details"
+    if (rule.onAllNodesWithText(scrollTo, substring = true).fetchSemanticsNodes().isEmpty()) {
+      rule.onNodeWithTag("post_more_details").performScrollTo().performClick(); rule.waitForIdle()
+    }
+    waitText(scrollTo)
     rule.onAllNodesWithText(scrollTo, substring = true).onFirst().performScrollTo(); rule.waitForIdle(); shot(name)
   }
 

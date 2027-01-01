@@ -61,6 +61,8 @@ class HubActions(
     val openAddress: () -> Unit,
     val openNotifications: () -> Unit,
     val openProfile: () -> Unit,
+    /** Start a new post (Property or Second-hand). */
+    val postAd: () -> Unit = {},
 )
 
 /** What one section preview shows. Loaded on its own; a section with nothing to show hides itself. */
@@ -73,7 +75,10 @@ private sealed interface Preview<out T> {
 data class HubTiles(
     val food: Boolean = true, val stores: Boolean = true, val storesAreShops: Boolean = false,
     val market: Boolean = true, val helper: Boolean = false,
-)
+) {
+    /** Food or Stores is on. Off = the home is only Property and Second-hand, with nothing about orders or delivery. */
+    val shopping: Boolean get() = food || stores
+}
 
 @Composable
 fun HubHomeScreen(
@@ -107,15 +112,17 @@ fun HubHomeScreen(
         LazyColumn(Modifier.padding(pad).fillMaxSize().testTag("hub_home"), contentPadding = PaddingValues(bottom = 24.dp)) {
             item("header") { HubHero(tiles, tileImages, hotels, city, addressLabel, unread, actions) }
             item("grid") { SectionTiles(tiles, tileImages, actions.openSection) }
-            item("offers") { OffersRow(repository, cityId, preview?.banners, actions, Modifier.padding(top = 18.dp)) }
-            if (userId != null || preview != null) item("forYou") { ForYou(repository, userId, preview, hotels, actions) }
+            // the offers, "Order again" and "Coming soon" are all about orders and delivery
+            if (tiles.shopping) item("offers") { OffersRow(repository, cityId, preview?.banners, actions, Modifier.padding(top = 18.dp)) }
+            if (tiles.shopping && (userId != null || preview != null)) item("forYou") { ForYou(repository, userId, preview, hotels, actions) }
+            if (!tiles.shopping && tiles.market) item("easyPost") { EasyPostCard(actions.postAd, Modifier.padding(horizontal = MkGutter).padding(top = 6.dp)) }
             if (tiles.food) item("food") { FoodPreview(hotels, city, actions) }
             if (tiles.stores && tiles.storesAreShops) item("stores") { StoresPreview(repository, cityId, preview?.stores, actions) }
             if (tiles.market) {
                 item("property") { MarketPreview("property", cityId, preview?.property, actions) }
                 item("second") { MarketPreview("item", cityId, preview?.secondHand, actions) }
             }
-            item("soon") { ComingSoonStrip(Modifier.padding(horizontal = MkGutter).padding(top = 24.dp)) }
+            if (tiles.shopping) item("soon") { ComingSoonStrip(Modifier.padding(horizontal = MkGutter).padding(top = 24.dp)) }
             item("foot") {
                 Text("Myzaar · made for ${city?.name ?: "your city"}", style = MkType.Caption, color = Mk.Ink3, modifier = Modifier.fillMaxWidth().padding(top = 28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
@@ -154,12 +161,13 @@ private fun HubHero(tiles: HubTiles, images: Map<String, String>, hotels: Previe
     val open = list.count { it.isEffectivelyOpenNow(city) }
     val closure = com.example.util.cityClosure(city)
     val cityName = city?.name
-    // the photo City Admin set for Food, else the first open hotel that has a photo
-    val photo = images[HubSection.Food.photoKey] ?: list.filter { !it.bannerUrl.isNullOrBlank() }.maxByOrNull { it.isEffectivelyOpenNow(city) }?.bannerUrl
+    // the photo City Admin set for Food, else the first open hotel that has a photo; with Food and Stores off, the Property photo
+    val photo = if (!tiles.shopping) images[HubSection.Property.photoKey]
+        else images[HubSection.Food.photoKey] ?: list.filter { !it.bannerUrl.isNullOrBlank() }.maxByOrNull { it.isEffectivelyOpenNow(city) }?.bannerUrl
     // Kannada first where people speak it, plain English elsewhere
     val kannada = city?.state.equals("Karnataka", ignoreCase = true)
     Column(Modifier.fillMaxWidth()) {
-        PhotoHero(photo, if (tiles.food) R.drawable.art_biryani else R.drawable.art_veg, if (small) 286.dp else 346.dp) {
+        PhotoHero(photo, if (tiles.food) R.drawable.art_biryani else if (tiles.stores) R.drawable.art_veg else R.drawable.art_home, if (small) 286.dp else 346.dp) {
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BrandWordmark(34.dp, onGreen = true)
                 Spacer(Modifier.width(10.dp))
@@ -179,11 +187,16 @@ private fun HubHero(tiles: HubTiles, images: Map<String, String>, hotels: Previe
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 38.dp)) {
                 Text(
-                    if (tiles.food) (if (kannada) "ಬಿಸಿ ಬಿಸಿ ಊಟ ಬೇಕಾ?" else "Hungry? Hot food near you") else (if (kannada) "ಇಂದು ಏನು ಬೇಕು?" else "What do you need today?"),
+                    when {
+                        tiles.food -> if (kannada) "ಬಿಸಿ ಬಿಸಿ ಊಟ ಬೇಕಾ?" else "Hungry? Hot food near you"
+                        tiles.stores -> if (kannada) "ಇಂದು ಏನು ಬೇಕು?" else "What do you need today?"
+                        else -> if (kannada) "ಮನೆ ಬೇಕಾ? ಬೈಕ್ ಮಾರಬೇಕಾ?" else "Homes and second-hand near you"
+                    },
                     style = MkType.Display.copy(lineHeight = 38.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     when {
+                        !tiles.shopping -> "Rent, buy or sell in ${cityName ?: "your town"}. Post free."
                         closure != null -> closure.title
                         !tiles.food -> "Shops, homes and more in your town"
                         open == 1 -> "1 hotel open now"
@@ -194,29 +207,38 @@ private fun HubHero(tiles: HubTiles, images: Map<String, String>, hotels: Previe
                     style = MkType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Color(0xFFE9F3EC),
                 )
                 Spacer(Modifier.height(10.dp))
-                val section = if (tiles.food) HubSection.Food else HubSection.Stores
-                Row(
-                    Modifier.height(46.dp).clip(MkShape.Pill).background(Mk.Orange).clickable { actions.openSection(section) }.padding(start = 20.dp, end = 12.dp).testTag("hub_tile_${section.name.lowercase()}"),
+                if (tiles.shopping) {
+                    val section = if (tiles.food) HubSection.Food else HubSection.Stores
+                    Row(
+                        Modifier.height(46.dp).clip(MkShape.Pill).background(Mk.Orange).clickable { actions.openSection(section) }.padding(start = 20.dp, end = 12.dp).testTag("hub_tile_${section.name.lowercase()}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(if (tiles.food) "Order food" else "See shops", style = MkType.Title, color = InkOnOrange)
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = InkOnOrange)
+                    }
+                } else Row(
+                    Modifier.height(46.dp).clip(MkShape.Pill).background(Mk.Orange).clickable(onClick = actions.postAd).padding(start = 14.dp, end = 18.dp).testTag("hub_post_ad"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(if (tiles.food) "Order food" else "See shops", style = MkType.Title, color = InkOnOrange)
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = InkOnOrange)
+                    Icon(Icons.Rounded.Add, null, tint = InkOnOrange)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Post free ad", style = MkType.Title, color = InkOnOrange)
                 }
             }
         }
         Column(Modifier.offset(y = (-26).dp).clip(SheetTop).background(Mk.Canvas).padding(top = 16.dp)) {
-            HubSearchBar(actions.openSearch, Modifier.padding(horizontal = MkGutter))
+            HubSearchBar(actions.openSearch, Modifier.padding(horizontal = MkGutter), if (tiles.shopping) "Search food, shops, homes" else "Search homes, plots, bikes, mobiles")
         }
     }
 }
 
 @Composable
-private fun HubSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun HubSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier, hint: String = "Search food, shops, homes") {
     Surface(onClick = onClick, shape = MkShape.Md, color = Mk.Surface, modifier = modifier.fillMaxWidth().height(52.dp).testTag("hub_search")) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Search, null, tint = Mk.Brand, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
-            Text("Search food, shops, homes", style = MkType.Body, color = Mk.Ink3, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(hint, style = MkType.Body, color = Mk.Ink3, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(Icons.Rounded.Mic, null, tint = Mk.Brand, modifier = Modifier.size(23.dp))
         }
     }
@@ -238,12 +260,40 @@ private fun SectionTiles(t: HubTiles, images: Map<String, String>, onOpen: (HubS
         if (t.helper) add(Tile(HubSection.Helper, R.drawable.art_helper, "Helper", PastelPeach))
     }
     if (list.isEmpty()) return
-    val perRow = if (list.size == 4) 2 else 3
+    val perRow = if (list.size == 4 || list.size == 2) 2 else 3
     Column(Modifier.offset(y = (-12).dp).padding(horizontal = MkGutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         list.chunked(perRow).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { tile ->
-                    PhotoTile(tile.title, images[tile.section.photoKey], tile.art, { onOpen(tile.section) }, Modifier.weight(1f).height(if (perRow == 2) 92.dp else 108.dp).testTag("hub_tile_${tile.section.name.lowercase()}"), background = tile.bg, artSize = 56.dp)
+                    PhotoTile(tile.title, images[tile.section.photoKey], tile.art, { onOpen(tile.section) }, Modifier.weight(1f).height(if (list.size == 2) 116.dp else if (perRow == 2) 92.dp else 108.dp).testTag("hub_tile_${tile.section.name.lowercase()}"), background = tile.bg, artSize = 56.dp)
+                }
+            }
+        }
+    }
+}
+
+/** With only Property and Second-hand: how short posting is, with one button to start. */
+@Composable
+private fun EasyPostCard(onPost: () -> Unit, modifier: Modifier = Modifier) {
+    MkCard(modifier.testTag("hub_easy_post"), padding = 14.dp, onClick = onPost) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Sell or rent out in 3 steps", style = MkType.Title, color = Mk.Ink)
+                Spacer(Modifier.height(2.dp))
+                Text("Pick the type, add price and photos. It is free.", style = MkType.Caption, color = Mk.Ink2)
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(44.dp).clip(CircleShape).background(Mk.Orange), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Add, "Post free ad", tint = InkOnOrange)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("1" to "Type", "2" to "Price", "3" to "Photos").forEach { (n, t) ->
+                Row(Modifier.clip(MkShape.Pill).background(Mk.BrandSoft).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(n, style = MkType.Micro, color = Mk.BrandDeep)
+                    Spacer(Modifier.width(5.dp))
+                    Text(t, style = MkType.Micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Mk.BrandDeep, maxLines = 1)
                 }
             }
         }

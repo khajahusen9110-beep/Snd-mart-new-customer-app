@@ -128,6 +128,10 @@ sealed class Screen(val route: String, val title: String) {
     object MarketSection : Screen("market_section/{kind}", "Market") {
         fun createRoute(kind: String) = "market_section/$kind"
     }
+    /** The person's own posts, a tab of its own while Myzaar runs only Property and Second-hand. auto = go on to a new post. */
+    object MyAds : Screen("my_ads?auto={auto}", "My ads") {
+        fun createRoute(auto: Boolean = false) = "my_ads?auto=$auto"
+    }
 }
 
 class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
@@ -188,6 +192,9 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
 
                 val selectedCity by sessionManager.selectedCity.collectAsState()
                 val userId by sessionManager.userId.collectAsState()
+                // City Admin's Food and Stores switches for this city (both off = only Property and Second-hand)
+                val sections by com.example.data.sections.AppSections.state.collectAsState()
+                LaunchedEffect(selectedCity?.id) { com.example.data.sections.AppSections.refresh(selectedCity?.id) }
 
                 // Remote control (banners, notices, flags from the City Admin): load now, refresh when the city changes and about hourly
                 val remoteContext = androidx.compose.ui.platform.LocalContext.current
@@ -689,7 +696,8 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                     Screen.Cart.route,
                     Screen.Orders.route,
                     Screen.Profile.route,
-                    Screen.Stores.route
+                    Screen.Stores.route,
+                    Screen.MyAds.route
                 )
 
                 when (val startupState = startupCheckResult) {
@@ -724,19 +732,39 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                         launchSingleTop = true
                                         restoreState = true
                                     }
-                                    BrandBottomBar(
+                                    val homeTab = BrandTab(R.drawable.nav_home, "Home", "nav_item_home") {
+                                        // Home always goes back to the all-in-one home (Food and Stores are sections inside it)
+                                        if (currentDestination != Screen.Hub.route) navController.navigate(Screen.Hub.route) {
+                                            popUpTo(Screen.Hub.route) { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                    val searchTab = BrandTab(R.drawable.nav_search, "Search", "nav_item_search") { navController.navigate(Screen.HubSearch.route) { launchSingleTop = true } }
+                                    val accountTab = BrandTab(R.drawable.nav_user, "Account", "nav_item_profile") { openTab(Screen.Profile.route) }
+                                    // Food and Stores off (or a cart still waiting): Cart and Orders make no sense, posting does
+                                    if (!sections.shopping && cartCount == 0) BrandBottomBar(
                                         tabs = listOf(
-                                            BrandTab(R.drawable.nav_home, "Home", "nav_item_home") {
-                                                // Home always goes back to the all-in-one home (Food and Stores are sections inside it)
-                                                if (currentDestination != Screen.Hub.route) navController.navigate(Screen.Hub.route) {
-                                                    popUpTo(Screen.Hub.route) { inclusive = true }
-                                                    launchSingleTop = true
-                                                }
+                                            homeTab, searchTab,
+                                            BrandTab(R.drawable.nav_post, "Post ad", "nav_item_post") {
+                                                if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MyAds.createRoute(auto = true)) { launchSingleTop = true }
+                                                else navController.navigate(Screen.Auth.route)
                                             },
-                                            BrandTab(R.drawable.nav_search, "Search", "nav_item_search") { navController.navigate(Screen.HubSearch.route) { launchSingleTop = true } },
+                                            BrandTab(R.drawable.nav_ads, "My ads", "nav_item_my_ads") {
+                                                if (sessionManager.isLoggedIn.value) openTab(Screen.MyAds.createRoute()) else navController.navigate(Screen.Auth.route)
+                                            },
+                                            accountTab,
+                                        ),
+                                        selected = when (currentDestination) {
+                                            Screen.MyAds.route -> 3
+                                            Screen.Profile.route -> 4
+                                            else -> 0
+                                        }
+                                    ) else BrandBottomBar(
+                                        tabs = listOf(
+                                            homeTab, searchTab,
                                             BrandTab(R.drawable.nav_cart, "Cart", "nav_item_cart", badge = cartCount) { openTab(Screen.Cart.route) },
                                             BrandTab(R.drawable.nav_orders, "Orders", "nav_item_orders") { openTab(Screen.Orders.route) },
-                                            BrandTab(R.drawable.nav_user, "Account", "nav_item_profile") { openTab(Screen.Profile.route) }
+                                            accountTab
                                         ),
                                         selected = when (currentDestination) {
                                             Screen.Cart.route -> 2
@@ -825,8 +853,9 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                 com.example.ui.screens.hub.HubHomeScreen(
                                     repository = repository,
                                     tiles = com.example.ui.screens.hub.HubTiles(
-                                        food = hubMode != "grocery_only",
-                                        stores = hubMode != "food_only",
+                                        // the city's own mode, and City Admin's Food and Stores switches
+                                        food = hubMode != "grocery_only" && sections.food,
+                                        stores = hubMode != "food_only" && sections.stores,
                                         storesAreShops = hubStores.enabled,
                                         market = hubMarketOn,
                                         helper = hubHelper,
@@ -843,6 +872,10 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                             }
                                         },
                                         openSearch = { navController.navigate(Screen.HubSearch.route) },
+                                        postAd = {
+                                            if (sessionManager.isLoggedIn.value) navController.navigate(Screen.MyAds.createRoute(auto = true)) { launchSingleTop = true }
+                                            else navController.navigate(Screen.Auth.route)
+                                        },
                                         openHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
                                         openStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
                                         openListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
@@ -863,7 +896,8 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                 val searchStores = rememberStoresConfig(searchCity?.id)
                                 com.example.ui.screens.hub.HubSearchScreen(
                                     repository = repository,
-                                    storesOn = searchStores.enabled,
+                                    storesOn = searchStores.enabled && sections.stores && (searchCity?.serviceMode ?: "both") != "food_only",
+                                    foodOn = sections.food && (searchCity?.serviceMode ?: "both") != "grocery_only",
                                     onBack = { navController.popBackStack() },
                                     onOpenHotel = { id, name -> navController.navigate(Screen.HotelMenu.createRoute(id, name)) },
                                     onOpenStore = { navController.navigate(Screen.StoreDetail.createRoute(it)) },
@@ -1052,6 +1086,8 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                     onNavigateToReferEarn = { navController.navigate(Screen.ReferEarn.route) },
                                     onNavigateToAgentCode = { navController.navigate(Screen.AgentCode.route) },
                                     onNavigateToMarket = { navController.navigate(Screen.Market.route) },
+                                    onNavigateToMyAds = { navController.navigate(Screen.MyAds.createRoute()) },
+                                    onNavigateToOrders = { navController.navigate(Screen.Orders.route) },
                                     onNavigateToEditProfile = { navController.navigate(Screen.EditProfile.route) },
                                     onNavigateToAddresses = { navController.navigate(Screen.AddressBook.route) },
                                     onNavigateToMyReviews = { navController.navigate(Screen.MyReviews.route) },
@@ -1067,6 +1103,21 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                                 )
                             }
 
+                            composable(
+                                Screen.MyAds.route,
+                                arguments = listOf(navArgument("auto") { type = NavType.BoolType; defaultValue = false }),
+                            ) { entry ->
+                                com.example.ui.screens.market.MarketSellScreen(
+                                    onTab = null,
+                                    sessionManager = sessionManager,
+                                    autoPost = entry.arguments?.getBoolean("auto") == true,
+                                    title = "My ads",
+                                    onBack = { navController.navigate(Screen.Hub.route) { popUpTo(Screen.Hub.route) { inclusive = true }; launchSingleTop = true } },
+                                    onPost = { navController.navigate(Screen.MarketPost.createRoute(null)) },
+                                    onOpenListing = { navController.navigate(Screen.MarketDetail.createRoute(it)) },
+                                    onRequireLogin = { navController.navigate(Screen.Auth.route) }
+                                )
+                            }
                             composable(Screen.Market.route) {
                                 com.example.ui.screens.market.MarketScreen(
                                     onTab = goMarketTab,
