@@ -94,13 +94,15 @@ class SectionScreenshotTest {
       val body = when {
         path.endsWith("mp_nearby_listings") -> {
           lastNearby = sent
-          when {
+          // like the server, every row carries how many posts the whole list has
+          fun counted(list: String) = list.replace("\"total_count\":6", "\"total_count\":" + Regex("\"total_count\"").findAll(list).count())
+          counted(when {
             sent.contains("\"item\"") && sent.contains("veh_two") -> "[" + ITEMS.removePrefix("[").substringBefore("},") + "}]"
             sent.contains("\"item\"") -> ITEMS
             sent.contains("rent_house") -> "[" + HOMES.removePrefix("[").split("},").take(2).joinToString("},") + "}]"
             sent.contains("\"property\"") -> HOMES
             else -> "[]"
-          }
+          })
         }
         path.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":false,"contact_unlock_amount":0,"boost_enabled":false,"boost_price":0,"boost_days":7,"seller_review_hours":6,"require_listing_video":false,"require_place_selfie":false}]"""
         path.endsWith("mp_category_counts") -> """[{"category_id":"property","n":5},{"category_id":"rent_house","n":2},{"category_id":"veh_two","n":1}]"""
@@ -160,6 +162,15 @@ class SectionScreenshotTest {
     waitText("Gandhi Circle"); rule.waitForIdle()
     org.junit.Assert.assertTrue(lastNearby, lastNearby.contains("\"p_listing_kind\":\"property\""))
     rule.onNodeWithText("2 BHK · 850 sq ft · Family").assertExists()
+    // the "All" tile and the list count the same posts
+    rule.onNodeWithText("5 posts").assertExists()
+    rule.onAllNodesWithTag("tile_count", useUnmergedTree = true).assertAny(hasText("5"))
+    // type names are shown whole, not cut short
+    listOf("House for rent", "PG / Room").forEach { name ->
+      val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+      rule.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+      org.junit.Assert.assertFalse("$name is cut short", layout.first().hasVisualOverflow)
+    }
     shot("04_property_home")
     rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(6); rule.waitForIdle(); shot("05_property_list_bottom")
   }

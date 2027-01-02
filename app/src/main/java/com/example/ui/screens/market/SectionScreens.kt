@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,6 +91,8 @@ private fun rememberSection(
         if (st.settings?.enabled != true) { st.loading = false; return@LaunchedEffect }
         if (!st.refreshing) st.loading = true
         st.error = null
+        // a pull to refresh updates the tile numbers too, so they stay in step with the list
+        if (st.refreshing) st.counts = MarketRepository.categoryCounts(id) ?: st.counts
         MarketRepository.nearby(id, st.fix?.lat, st.fix?.lng, filter.radiusKm, categoryId, query, filter.serverSort(st.fix != null), 0, PAGE, filter.toArgs(), kind = kind)
             .onSuccess { (list, n) -> st.items = list; st.total = maxOf(n, list.size.toLong()) }
             .onFailure { st.error = it.message }
@@ -519,11 +523,17 @@ private fun EmojiTile(emoji: String, label: String, imageUrl: String?, selected:
             if (imageUrl != null) ListingImage(imageUrl, null, Icons.Outlined.Sell, Modifier.matchParentSize().clip(RoundedCornerShape(13.dp)))
             else Text(emoji, fontSize = 32.sp, lineHeight = 40.sp, modifier = Modifier.align(Alignment.Center))
             if (selected) Icon(Icons.Rounded.CheckCircle, null, tint = if (imageUrl != null) Mk.Brand else Color.White, modifier = Modifier.align(Alignment.TopStart).padding(3.dp).size(20.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (imageUrl != null) Color.White else Color.Transparent))
+            if (count != null && count > 0) Text(
+                "$count", style = MkType.Caption, fontWeight = FontWeight.Bold, color = if (selected) Mk.Brand else Mk.Ink2, maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.9f))
+                    .padding(horizontal = 7.dp, vertical = 1.dp).testTag("tile_count"),
+            )
         }
-        Row(Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MkType.Label, color = if (selected) Color.White else Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (count != null && count > 0) Text("$count", style = MkType.Caption, color = if (selected) Color(0xFFE9F3EC) else Mk.Ink2, maxLines = 1)
-        }
+        // the whole name, on two short lines when it is long ("House for rent")
+        Text(
+            label, style = MkType.Label, lineHeight = 15.sp, color = if (selected) Color.White else Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 4.dp, top = 3.dp, bottom = 2.dp),
+        )
     }
 }
 
