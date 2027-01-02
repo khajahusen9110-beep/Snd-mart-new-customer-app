@@ -50,15 +50,22 @@ internal fun MarketHero(title: String?, subtitle: String?, city: String?, modifi
 
 internal val SAFETY_LINES = listOf(
     Icons.Outlined.VerifiedUser to "Every seller is checked: phone number and a selfie video.",
-    Icons.Outlined.Lock to "The seller's number opens only after they accept your offer.",
+    Icons.Outlined.Lock to "Property: signed-in buyers can ask for the owner's number. Second-hand: it opens only after the seller accepts your offer.",
     Icons.Outlined.MoneyOff to "Never pay any advance before you see the house or the item.",
     Icons.Outlined.Password to "Myzaar never asks for your OTP, UPI PIN or a QR scan.",
     Icons.Outlined.Flag to "See something wrong? Tap Report. We check every report.",
 )
 
+/** What a seller is told about their phone number on this section's posts. */
+internal fun phoneNote(section: String?): String = when (section) {
+    "property" -> "Signed-in buyers can ask for your WhatsApp number."
+    "item" -> "Your phone number stays hidden until you accept an offer."
+    else -> "Property buyers can ask for your number. For other posts it stays hidden until you accept an offer."
+}
+
 /** One calm line about safety. "Safety tips" opens all of them. */
 @Composable
-internal fun SafetyStrip(onTips: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SafetyStrip(onTips: () -> Unit, modifier: Modifier = Modifier, offers: Boolean = false) {
     Row(
         modifier.fillMaxWidth().clip(MkShape.Md).background(Mk.BrandSoft)
             .clickable(role = Role.Button, onClickLabel = "Open safety tips", onClick = onTips)
@@ -69,7 +76,7 @@ internal fun SafetyStrip(onTips: () -> Unit, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text("Safe by design", style = MkType.Label, color = Mk.BrandDeep)
-            Text("Number opens only after the seller accepts your offer.", style = MkType.Caption, color = Mk.BrandDeep)
+            Text(if (offers) "Number opens only after the seller accepts your offer." else "See it yourself before you pay anyone.", style = MkType.Caption, color = Mk.BrandDeep)
         }
         Spacer(Modifier.width(10.dp))
         Text("Safety tips", style = MkType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Mk.Brand)

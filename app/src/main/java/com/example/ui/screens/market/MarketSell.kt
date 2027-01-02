@@ -154,7 +154,7 @@ private fun statusNoteFor(l: MarketListing): String? {
             else -> "Hidden by Myzaar: $reason. Contact support if you have a question."
         }
         "rejected" -> (if (reason != null) "Not approved: $reason. " else "Not approved. ") + "Fix it and post again."
-        "expired" -> "This post expired. Post it again to get offers."
+        "expired" -> "This post expired. Post it again to reach buyers."
         else -> null
     }
 }
@@ -225,7 +225,7 @@ fun MarketSellScreen(
                 s == null || s.status == "rejected" -> BecomeSeller(
                     userId.orEmpty(), city?.id.orEmpty(), phone, s?.rejectionReason, settings?.sellerVideoRequired ?: true, settings?.reviewHours,
                     // City Admin > Marketplace > "Selfie video" switch; off = the step is not shown at all
-                    showVideo = settings?.showSellerVideo == true,
+                    showVideo = settings?.showSellerVideo == true, section = section,
                 ) { reload++ }
                 s.status == "pending" -> SellerPending(settings?.reviewHours) { reload++ }
                 s.status == "blocked" -> MkEmptyState(Icons.Outlined.Block, "Your seller account is blocked", "Please contact Myzaar support if you think this is a mistake.", Modifier.align(Alignment.Center))
@@ -318,7 +318,7 @@ private fun SellerPending(reviewHours: Int? = null, onCheck: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, rejection: String?, videoRequiredIn: Boolean = true, reviewHours: Int? = null, showVideo: Boolean = false, onDone: () -> Unit) {
+private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, rejection: String?, videoRequiredIn: Boolean = true, reviewHours: Int? = null, showVideo: Boolean = false, section: String? = null, onDone: () -> Unit) {
     // a hidden video is never required
     val videoRequired = showVideo && videoRequiredIn
     val context = LocalContext.current
@@ -370,7 +370,7 @@ private fun BecomeSeller(userId: String, cityId: String, knownPhone: String?, re
             Spacer(Modifier.height(12.dp))
             MkField(name, { if (it.length <= 80) name = it }, "Your name", placeholder = "Name buyers will see")
             Spacer(Modifier.height(14.dp))
-            MkField(phone, { phone = it.filter(Char::isDigit).take(10) }, "Phone number", phone = true, prefix = "+91 ", helper = "Hidden from buyers until you accept their offer.")
+            MkField(phone, { phone = it.filter(Char::isDigit).take(10) }, "Phone number", phone = true, prefix = "+91 ", helper = phoneNote(section))
             Spacer(Modifier.height(14.dp))
             Text("I am a", style = MkType.Label, color = Mk.Ink)
             Spacer(Modifier.height(8.dp))
@@ -958,7 +958,7 @@ private fun PostedView(status: String, modifier: Modifier, onDone: () -> Unit) {
         Text(if (live) "Your listing is live!" else "Sent for checking", style = MkType.H1, color = Mk.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            if (live) "Buyers near you can see it now. Offers will show in My offers." else "The Myzaar team will check it soon. We will show it to buyers once it is approved.",
+            if (live) "Buyers near you can see it now. Buyers who contact you show in My offers." else "The Myzaar team will check it soon. We will show it to buyers once it is approved.",
             style = MkType.Body, color = Mk.Ink2, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(28.dp))

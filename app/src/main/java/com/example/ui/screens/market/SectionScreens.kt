@@ -216,7 +216,7 @@ fun SecondHandScreen(
                         }
                     }
                 }
-                item("safety", span = { GridItemSpan(maxLineSpan) }) { SafetyStrip({ showSafety = true }, Modifier.padding(top = 4.dp)) }
+                item("safety", span = { GridItemSpan(maxLineSpan) }) { SafetyStrip({ showSafety = true }, Modifier.padding(top = 4.dp), offers = true) }
                 item("head", span = { GridItemSpan(maxLineSpan) }) {
                     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(if (query.isNotBlank()) "Results" else picked?.let { secondHandLabel(it.slug, it.name) } ?: "Fresh near you", style = MkType.H2, color = Mk.Ink)
@@ -245,7 +245,7 @@ fun SecondHandScreen(
                         if (filtering) MkEmptyState(Icons.Outlined.SearchOff, "Nothing matches yet", "Try another word or group. New things are posted every day.", action = "Show everything", onAction = ::clearAll)
                         else SellInvite(
                             "♻️", "Sell what you don't use", "Bikes, mobiles, furniture, farm tools. Post free and meet buyers near your home.",
-                            "Sell something", onSell,
+                            "Sell something", "item", onSell,
                         )
                     }
                     else -> {
@@ -441,7 +441,7 @@ fun PropertyScreen(
                             if (filtering) MkEmptyState(Icons.Outlined.SearchOff, "No posts match", "Try another type or remove a filter. New houses are posted every week.", action = "Show all property", onAction = ::clearAll)
                             else SellInvite(
                                 "🏠", "Have a house, room or shop?", "Rent it out or sell it. Post free and people near you see it first.",
-                                "Post property free", onSell,
+                                "Post property free", "property", onSell,
                             )
                         }
                     }
@@ -556,7 +556,7 @@ private fun SectionSearch(text: String, onChange: (String) -> Unit, hint: String
 
 /** Shown when a section has no posts yet: what to post, and one button to post it. */
 @Composable
-private fun SellInvite(emoji: String, title: String, body: String, button: String, onSell: () -> Unit) {
+private fun SellInvite(emoji: String, title: String, body: String, button: String, section: String, onSell: () -> Unit) {
     MkCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(emoji, fontSize = 34.sp)
@@ -569,6 +569,6 @@ private fun SellInvite(emoji: String, title: String, body: String, button: Strin
         Spacer(Modifier.height(14.dp))
         MkPrimaryButton(button, onSell, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
         Spacer(Modifier.height(6.dp))
-        Text("Every post is checked by Myzaar. Your phone number stays hidden until you accept an offer.", style = MkType.Caption, color = Mk.Ink3)
+        Text("Every post is checked by Myzaar. " + phoneNote(section), style = MkType.Caption, color = Mk.Ink3)
     }
 }

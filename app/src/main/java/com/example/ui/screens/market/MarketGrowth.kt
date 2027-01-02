@@ -257,7 +257,7 @@ private fun CompareTable(r: List<MarketDetail>, distances: Map<String, Double>, 
             }
         }
     }
-    Text("Tap a photo to open the post and make an offer.", style = MkType.Caption, color = Mk.Ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text("Tap a photo to open the post.", style = MkType.Caption, color = Mk.Ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
 
@@ -405,11 +405,11 @@ fun MarketDashboardScreen(sessionManager: UserSessionManager, onBack: () -> Unit
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile(Icons.Outlined.Visibility, stats.sumOf { it.views7d }.toString(), "Views (7 days)", Modifier.weight(1f))
                     StatTile(Icons.Outlined.FavoriteBorder, stats.sumOf { it.favourites }.toString(), "Saved by", Modifier.weight(1f))
-                    StatTile(Icons.Outlined.LocalOffer, stats.sumOf { it.offers }.toString(), "Offers", Modifier.weight(1f))
+                    StatTile(Icons.Outlined.LocalOffer, stats.sumOf { it.offers }.toString(), "Buyers", Modifier.weight(1f))
                 }
             }
             if (loading) items(3, key = { "sk$it" }) { Box(Modifier.fillMaxWidth().height(120.dp).skeleton(MkShape.Lg)) }
-            else if (stats.isEmpty()) item("empty") { MkEmptyState(Icons.Outlined.Insights, "No posts yet", "Post something and see here how many people look at it, save it and send offers.") }
+            else if (stats.isEmpty()) item("empty") { MkEmptyState(Icons.Outlined.Insights, "No posts yet", "Post something and see here how many people look at it, save it and contact you.") }
             if (stats.isNotEmpty()) item("head") { MkSectionHeader("Your posts", Modifier.padding(top = 8.dp)) }
             items(stats, key = { it.listingId }) { s ->
                 val (tag, tone) = statusTag(s.status)
@@ -429,7 +429,7 @@ fun MarketDashboardScreen(sessionManager: UserSessionManager, onBack: () -> Unit
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Metric(Icons.Outlined.Visibility, "${s.viewsTotal} views", "${s.views7d} this week")
                         Metric(Icons.Outlined.FavoriteBorder, "${s.favourites} saved", null)
-                        Metric(Icons.Outlined.LocalOffer, "${s.offers} offers", if (s.offersPending > 0) "${s.offersPending} waiting" else null)
+                        Metric(Icons.Outlined.LocalOffer, "${s.offers} buyers", if (s.offersPending > 0) "${s.offersPending} waiting" else null)
                     }
                     if (s.status == "live" && settings?.boostEnabled == true) {
                         Spacer(Modifier.height(12.dp))

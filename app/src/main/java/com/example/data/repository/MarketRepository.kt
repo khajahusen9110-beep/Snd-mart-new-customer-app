@@ -149,6 +149,8 @@ data class MarketOffer(
     val isMine: Boolean,
     val sellerSide: Boolean,
     val createdAt: String,
+    /** A property buyer asked for the number directly: no price, nothing to accept. */
+    val isContact: Boolean = false,
 )
 
 object MarketRepository {
@@ -182,6 +184,8 @@ object MarketRepository {
         "PHONE_REQUIRED" to "Enter your 10 digit phone number.",
         "OFFER_NOT_ACCEPTED" to "The offer must be accepted first.",
         "OFFER_LIMIT" to "Too many offers on this listing.",
+        "TOO_MANY_CONTACTS" to "You asked for 10 numbers today. Try again tomorrow.",
+        "NOT_PROPERTY" to "For this post, send an offer first.",
         "PHOTOS_REQUIRED" to "Add at least 2 photos of the item.",
         "VIDEO_REQUIRED" to "Record a short video that explains the item.",
         "UNLOCK_PAYMENT_REQUIRED" to "Pay the small unlock fee to see the seller's number.",
@@ -195,7 +199,7 @@ object MarketRepository {
         "LISTING_NOT_AVAILABLE" to "This post is not available any more.",
         "LISTING_NOT_ACTIVE" to "This post is not live, so you cannot do this now.",
         "LISTING_NOT_FOUND" to "This post is not there any more.",
-        "BLOCKED" to "You cannot send an offer on this post.",
+        "BLOCKED" to "You cannot contact this seller.",
         "BOOST_NOT_AVAILABLE" to "Boost is not open in your city right now.",
         "BAD_STARS" to "Pick 1 to 5 stars.",
         "BAD_PATH" to "Upload did not finish. Please record it again.",
@@ -467,6 +471,10 @@ object MarketRepository {
     suspend fun makeOffer(listingId: String, amount: Double, message: String?): Result<Unit> =
         rpc("mp_make_offer", "p_listing_id" to listingId, "p_amount" to amount, "p_message" to message?.takeIf { it.isNotBlank() }).map { }
 
+    /** Property: asks for the owner's number. Returns the id that the number, fee, place and rating hang on. */
+    suspend fun requestContact(listingId: String): Result<String> =
+        rpc("mp_request_contact", "p_listing_id" to listingId).map { it.trim().trim('"') }
+
     suspend fun respondOffer(offerId: String, action: String, counter: Double? = null): Result<Unit> =
         rpc("mp_respond_offer", "p_offer_id" to offerId, "p_action" to action, "p_counter_amount" to counter).map { }
 
@@ -523,11 +531,14 @@ object MarketRepository {
     /** Asks the server to check Razorpay for a payment the app never heard about. Never fails. */
     suspend fun syncUnlock(offerId: String) { pay(mapOf("action" to "sync", "offer_id" to offerId), "sync") }
 
+    private suspend fun offerRows(extra: String) = get(
+        "mp_offers", "select" to "id,listing_id,amount,message,made_by,status,buyer_id,created_at$extra,mp_listings(title,seller_id)",
+        "order" to "created_at.desc", "limit" to "60",
+    )
+
     suspend fun myOffers(userId: String): Result<List<MarketOffer>> =
-        get(
-            "mp_offers", "select" to "id,listing_id,amount,message,made_by,status,buyer_id,created_at,mp_listings(title,seller_id)",
-            "order" to "created_at.desc", "limit" to "60",
-        ).map { a ->
+        // before the property SQL the server does not know is_contact
+        offerRows(",is_contact").let { if (it.isSuccess) it else offerRows("") }.map { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                 val l = o.optJSONObject("mp_listings")
                 val sellerSide = l?.optString("seller_id") == userId
@@ -535,6 +546,7 @@ object MarketRepository {
                     id = o.getString("id"), listingId = o.getString("listing_id"), listingTitle = l?.optString("title").orEmpty(),
                     amount = o.optDouble("amount"), message = o.str("message"), madeBy = o.optString("made_by"), status = o.optString("status"),
                     isMine = (if (sellerSide) "seller" else "buyer") == o.optString("made_by"), sellerSide = sellerSide, createdAt = o.optString("created_at"),
+                    isContact = o.optBoolean("is_contact", false),
                 )
             }
         }
