@@ -3,6 +3,7 @@ package com.example.ui.components
 import android.net.Uri
 import android.widget.VideoView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,8 +46,8 @@ private fun ctaFor(linkType: String?): CtaMeta? = when (linkType) {
 /**
  * Paid banners from local businesses (table local_ads, managed by the city's own City Admin).
  * Styled like a native sponsored feed ad (same as the website): 16:9 photo or looping muted video,
- * a "SPONSORED" pill top-left, and a bottom gradient with the advertiser name and — for a
- * clickable ad — a Visit Now / WhatsApp / Call Now pill, all inside one card.
+ * kept clean, and under it on white the "SPONSORED" word, the advertiser name and, for a clickable ad,
+ * a Visit Now / WhatsApp / Call Now pill, all inside one card.
  */
 @Composable
 fun LocalAdStrip(
@@ -63,71 +64,43 @@ fun LocalAdStrip(
 @Composable
 fun LocalAdCard(ad: LocalAd, onOpen: (LocalAd) -> Unit, modifier: Modifier = Modifier) {
     val cta = if (ad.isClickable) ctaFor(ad.linkType) else null
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(10.dp, RoundedCornerShape(24.dp), clip = false)
             .clip(RoundedCornerShape(24.dp))
-            .background(SurfaceVariantLight)
-            .aspectRatio(16f / 9f)
+            .background(Color.White)
+            .border(1.dp, com.example.ui.theme.OutlineSoft, RoundedCornerShape(24.dp))
+            // clickable with an unknown link type: the whole card opens it
+            .then(if (ad.isClickable && cta == null) Modifier.clickable { onOpen(ad) } else Modifier)
     ) {
-        if (ad.isVideo) {
-            AdVideo(ad.videoUrl.orEmpty(), Modifier.matchParentSize())
-        } else {
-            ProductImage(url = ad.imageUrl.orEmpty(), contentDescription = ad.advertiserName, modifier = Modifier.matchParentSize())
-        }
-        Text(
-            text = "SPONSORED",
-            color = Color.White.copy(alpha = 0.92f),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.5.sp,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(10.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(horizontal = 9.dp, vertical = 3.dp)
-        )
+        val photo = Modifier.padding(8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).background(SurfaceVariantLight)
+        if (ad.isVideo) AdVideo(ad.videoUrl.orEmpty(), photo)
+        else ProductImage(url = ad.imageUrl.orEmpty(), contentDescription = ad.advertiserName, modifier = photo)
         Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.32f), Color.Black.copy(alpha = 0.72f))))
-                .padding(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 2.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = ad.advertiserName,
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            Column(Modifier.weight(1f)) {
+                Text("SPONSORED", color = com.example.ui.theme.TextMuted, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                Text(ad.advertiserName, color = com.example.ui.theme.TextPrimary, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             if (cta != null) {
+                val light = cta.content != Color.White
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
-                        .shadow(4.dp, RoundedCornerShape(999.dp))
                         .clip(RoundedCornerShape(999.dp))
                         .background(cta.container)
+                        .then(if (light) Modifier.border(1.dp, NaturalPrimary, RoundedCornerShape(999.dp)) else Modifier)
                         .clickable { onOpen(ad) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
-                    Icon(cta.icon, contentDescription = null, tint = cta.content, modifier = Modifier.size(14.dp))
-                    Text(cta.label, color = cta.content, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    Icon(cta.icon, contentDescription = null, tint = cta.content, modifier = Modifier.size(15.dp))
+                    Text(cta.label, color = cta.content, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
-            } else if (ad.isClickable) {
-                // clickable with an unknown link type: the whole card opens it
-                Spacer(Modifier.width(0.dp))
             }
-        }
-        if (ad.isClickable && cta == null) {
-            Box(Modifier.matchParentSize().clickable { onOpen(ad) })
         }
     }
 }

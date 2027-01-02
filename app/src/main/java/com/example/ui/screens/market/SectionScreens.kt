@@ -1,6 +1,5 @@
 package com.example.ui.screens.market
 
-import com.example.ui.components.photoShade
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -267,28 +267,27 @@ fun SecondHandScreen(
     )
 }
 
-/** A Second-hand post in the two-column grid: one tall photo with price, title, the one fact that matters, distance and age on it. */
+/** A Second-hand post in the two-column grid: a clean photo, and under it price, title, the one fact that matters, distance and age. */
 @Composable
 private fun ItemGridCard(l: MarketListing, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    val soft = Color(0xFFE9F3EC)
     Surface(onClick = onClick, interactionSource = src, shape = MkShape.Lg, color = Mk.Surface, border = MkHairline, modifier = Modifier.fillMaxWidth().pressScale(src)) {
-        Box(Modifier.fillMaxWidth().height(236.dp)) {
-            ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName, "item"), Modifier.matchParentSize(), iconBias = -0.35f)
-            Box(Modifier.matchParentSize().photoShade(0.25f))
-            Column(Modifier.align(Alignment.TopStart).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (l.featured) MkTag("Featured", Tone.Gold)
-                if (l.sellerVerified) MkTag("Verified", Tone.Success, icon = Icons.Rounded.CheckCircle)
-                if (l.hasVideo) MkTag("Video", Tone.Dark, icon = Icons.Rounded.PlayArrow)
+        Column(Modifier.padding(7.dp)) {
+            Box(Modifier.fillMaxWidth().height(132.dp).clip(MkShape.Md)) {
+                ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName, "item"), Modifier.matchParentSize())
+                HeartButton(fav, onFav, Modifier.align(Alignment.TopEnd), light = true)
             }
-            HeartButton(fav, onFav, Modifier.align(Alignment.TopEnd).padding(2.dp), light = true)
-            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 11.dp)) {
-                lakhPrice(l.price, l.period)?.let { Text(it, style = MkType.Price, color = Color.White, maxLines = 1) }
-                    ?: PriceText(l.price, l.period, color = Color.White, periodColor = soft)
-                Text(l.title, style = MkType.Label, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                itemFacts(l)?.let { Text(it, style = MkType.Caption, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            // every line keeps its place, so two cards side by side are equally tall
+            Column(Modifier.padding(start = 6.dp, end = 5.dp, top = 7.dp, bottom = 4.dp)) {
+                lakhPrice(l.price, l.period)?.let { Text(it, style = MkType.Price, color = Mk.Ink, maxLines = 1) } ?: PriceText(l.price, l.period)
+                Text(l.title, style = MkType.Label, color = Mk.Ink, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(itemFacts(l).orEmpty(), style = MkType.Caption, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val where = listOfNotNull(l.distanceKm?.let { distanceText(it) } ?: l.locality?.takeIf { it.isNotBlank() }, postedAgo(l.publishedAt).ifBlank { null }).joinToString(" · ")
-                if (where.isNotBlank()) Text(where, style = MkType.Caption, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(where, style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.padding(top = 4.dp).heightIn(min = 22.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    when { l.featured -> MkTag("Featured", Tone.Gold); l.sellerVerified -> MkTag("Verified", Tone.Success, icon = Icons.Rounded.CheckCircle) }
+                    if (l.hasVideo) MkTag("Video", Tone.Dark, icon = Icons.Rounded.PlayArrow)
+                }
             }
         }
     }
@@ -473,33 +472,32 @@ fun PropertyScreen(
 @Composable
 private fun PropertyRowCard(l: MarketListing, fav: Boolean, modifier: Modifier = Modifier, onFav: () -> Unit, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    val soft = Color(0xFFE9F3EC)
     Surface(onClick = onClick, interactionSource = src, shape = MkShape.Sheet, color = Mk.Surface, border = MkHairline, modifier = modifier.fillMaxWidth().pressScale(src, 0.985f)) {
-        Box(Modifier.fillMaxWidth().height(248.dp)) {
-            ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName, "property"), Modifier.matchParentSize(), iconBias = -0.35f)
-            Box(Modifier.matchParentSize().photoShade(0.2f))
-            FlowRow(Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp, end = 56.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                when (posterOf(l)) {
-                    "Owner" -> MkTag("Owner", Tone.Success)
-                    "Broker" -> MkTag("Broker", Tone.Gold)
-                    "Builder" -> MkTag("Builder", Tone.Info)
-                }
-                if (l.sellerVerified) MkTag("Verified", Tone.Brand, icon = Icons.Rounded.CheckCircle)
-                if (l.featured) MkTag("Featured", Tone.Gold)
-                if (l.photoCount > 1) MkTag("${l.photoCount} photos", Tone.Dark)
-                else if (l.hasVideo) MkTag("Video", Tone.Dark, icon = Icons.Rounded.PlayArrow)
+        Column(Modifier.padding(8.dp)) {
+            Box(Modifier.fillMaxWidth().height(176.dp).clip(RoundedCornerShape(20.dp))) {
+                ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName, "property"), Modifier.matchParentSize())
+                HeartButton(fav, onFav, Modifier.align(Alignment.TopEnd).padding(2.dp), light = true)
             }
-            HeartButton(fav, onFav, Modifier.align(Alignment.TopEnd).padding(4.dp), light = true)
-            Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 14.dp, bottom = 13.dp)) {
-                lakhPrice(l.price, l.period)?.let { Text(it, style = MkType.PriceLg, color = Color.White, maxLines = 1) }
-                    ?: PriceText(l.price, l.period, style = MkType.PriceLg, color = Color.White, periodColor = soft)
-                Text(propertyFacts(l) ?: l.title, style = MkType.Title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (propertyFacts(l) != null) Text(l.title, style = MkType.BodySm, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.padding(start = 8.dp, end = 6.dp, top = 9.dp, bottom = 6.dp)) {
+                FlowRow(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    when (posterOf(l)) {
+                        "Owner" -> MkTag("Owner", Tone.Success)
+                        "Broker" -> MkTag("Broker", Tone.Gold)
+                        "Builder" -> MkTag("Builder", Tone.Info)
+                    }
+                    if (l.sellerVerified) MkTag("Verified", Tone.Brand, icon = Icons.Rounded.CheckCircle)
+                    if (l.featured) MkTag("Featured", Tone.Gold)
+                    if (l.photoCount > 1) MkTag("${l.photoCount} photos", Tone.Dark)
+                    else if (l.hasVideo) MkTag("Video", Tone.Dark, icon = Icons.Rounded.PlayArrow)
+                }
+                lakhPrice(l.price, l.period)?.let { Text(it, style = MkType.PriceLg, color = Mk.Ink, maxLines = 1) } ?: PriceText(l.price, l.period, style = MkType.PriceLg)
+                Text(propertyFacts(l) ?: l.title, style = MkType.Title, color = Mk.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (propertyFacts(l) != null) Text(l.title, style = MkType.BodySm, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val where = listOfNotNull(l.locality?.takeIf { it.isNotBlank() }, l.distanceKm?.let { distanceText(it) }, postedAgo(l.publishedAt).ifBlank { null }).joinToString(" · ")
                 if (where.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Place, null, tint = soft, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Outlined.Place, null, tint = Mk.Ink3, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(3.dp))
-                    Text(where, style = MkType.BodySm, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(where, style = MkType.BodySm, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -512,21 +510,20 @@ private fun PropertyRowCard(l: MarketListing, fav: Boolean, modifier: Modifier =
 @Composable
 private fun EmojiTile(emoji: String, label: String, imageUrl: String?, selected: Boolean, count: Long?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    Box(
-        modifier.height(94.dp).pressScale(src, 0.95f).clip(MkShape.Md).background(if (selected) Mk.Brand else com.example.ui.components.pastelFor(label))
-            .selectable(selected = selected, interactionSource = src, indication = null, role = Role.Tab, onClick = onClick),
+    Column(
+        modifier.height(104.dp).pressScale(src, 0.95f).clip(MkShape.Md).background(if (selected) Mk.Brand else if (imageUrl != null) Mk.Surface else com.example.ui.components.pastelFor(label))
+            .selectable(selected = selected, interactionSource = src, indication = null, role = Role.Tab, onClick = onClick).padding(5.dp),
     ) {
-        if (imageUrl != null) {
-            ListingImage(imageUrl, null, Icons.Outlined.Sell, Modifier.matchParentSize())
-            Box(Modifier.matchParentSize().photoShade(0.2f))
+        // picture on top, words on a plain strip under it
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (imageUrl != null) ListingImage(imageUrl, null, Icons.Outlined.Sell, Modifier.matchParentSize().clip(RoundedCornerShape(13.dp)))
+            else Text(emoji, fontSize = 32.sp, lineHeight = 40.sp, modifier = Modifier.align(Alignment.Center))
+            if (selected) Icon(Icons.Rounded.CheckCircle, null, tint = if (imageUrl != null) Mk.Brand else Color.White, modifier = Modifier.align(Alignment.TopStart).padding(3.dp).size(20.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (imageUrl != null) Color.White else Color.Transparent))
         }
-        val onDark = selected || imageUrl != null
-        if (imageUrl == null) Text(emoji, fontSize = 34.sp, lineHeight = 44.sp, modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 10.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 8.dp, bottom = 9.dp)) {
-            if (count != null && count > 0) Text("$count", style = MkType.Caption, color = if (onDark) Color(0xFFE9F3EC) else Mk.Ink2)
-            Text(label, style = MkType.Label, color = if (onDark) Color.White else Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MkType.Label, color = if (selected) Color.White else Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (count != null && count > 0) Text("$count", style = MkType.Caption, color = if (selected) Color(0xFFE9F3EC) else Mk.Ink2, maxLines = 1)
         }
-        if (selected) Icon(Icons.Rounded.CheckCircle, null, tint = Color.White, modifier = Modifier.align(Alignment.TopStart).padding(9.dp).size(20.dp))
     }
 }
 

@@ -33,7 +33,6 @@ import com.example.data.model.CartItemUi
 import com.example.data.model.ResolvedProduct
 import com.example.data.repository.SndmartRepository
 import com.example.ui.components.*
-import com.example.ui.components.photoShade
 import com.example.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -664,16 +663,14 @@ fun CartItemRow(
 @Composable
 private fun RecommendedFoodCard(product: ResolvedProduct, onAdd: () -> Unit) {
     var added by remember { mutableStateOf(false) }
-    Box(Modifier.size(width = 146.dp, height = 156.dp).clip(RoundedCornerShape(22.dp))) {
-        ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().photoShade(0.2f))
-        Surface(
-            onClick = { onAdd(); added = true }, shape = RoundedCornerShape(50), color = if (added) NaturalPrimary else Color.White, contentColor = if (added) Color.White else NaturalPrimaryDark,
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-        ) { Text(if (added) "Added" else "+ Add", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)) }
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(product.name, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("₹${"%.0f".format(product.effectivePrice)}", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, lineHeight = 21.sp)
+    Column(Modifier.width(150.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(7.dp)) {
+        ProductImage(url = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(14.dp)))
+        Text(product.name, color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, lineHeight = 19.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 7.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("₹${"%.0f".format(product.effectivePrice)}", color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, lineHeight = 21.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            Surface(
+                onClick = { onAdd(); added = true }, shape = RoundedCornerShape(50), color = if (added) NaturalPrimary else NaturalPrimaryContainer, contentColor = if (added) Color.White else NaturalPrimaryDark,
+            ) { Text(if (added) "Added" else "+ Add", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) }
         }
     }
 }

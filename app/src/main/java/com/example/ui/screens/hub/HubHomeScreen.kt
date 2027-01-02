@@ -115,7 +115,7 @@ fun HubHomeScreen(
             // the offers, "Order again" and "Coming soon" are all about orders and delivery
             if (tiles.shopping) item("offers") { OffersRow(repository, cityId, preview?.banners, actions, Modifier.padding(top = 18.dp)) }
             if (tiles.shopping && (userId != null || preview != null)) item("forYou") { ForYou(repository, userId, preview, hotels, actions) }
-            if (!tiles.shopping && tiles.market) item("easyPost") { EasyPostCard(actions.postAd, Modifier.padding(horizontal = MkGutter).padding(top = 6.dp)) }
+            if (!tiles.shopping && tiles.market) item("easyPost") { EasyPostCard(actions.postAd, Modifier.padding(horizontal = MkGutter).padding(top = 18.dp)) }
             if (tiles.food) item("food") { FoodPreview(hotels, city, actions) }
             if (tiles.stores && tiles.storesAreShops) item("stores") { StoresPreview(repository, cityId, preview?.stores, actions) }
             if (tiles.market) {
@@ -151,8 +151,8 @@ data class Reorder(val vendorId: String, val name: String, val isStore: Boolean,
 // ------------------------------------------------------------------------------------------------ header, search
 
 /**
- * The big photo on top: a real food photo of this city with what is open right now and one button to order.
- * The cream sheet with the search box and the section tiles slides over its lower edge.
+ * The green top: name, address, search, one line on what is open right now and one button. Under it a real photo of this
+ * city as a complete picture with clean edges; no words and no shade on it.
  */
 @Composable
 private fun HubHero(tiles: HubTiles, images: Map<String, String>, hotels: Preview<Vendor>, city: City?, address: String?, unread: Int, actions: HubActions) {
@@ -166,34 +166,21 @@ private fun HubHero(tiles: HubTiles, images: Map<String, String>, hotels: Previe
         else images[HubSection.Food.photoKey] ?: list.filter { !it.bannerUrl.isNullOrBlank() }.maxByOrNull { it.isEffectivelyOpenNow(city) }?.bannerUrl
     // Kannada first where people speak it, plain English elsewhere
     val kannada = city?.state.equals("Karnataka", ignoreCase = true)
-    Column(Modifier.fillMaxWidth()) {
-        PhotoHero(photo, if (tiles.food) R.drawable.art_biryani else if (tiles.stores) R.drawable.art_veg else R.drawable.art_home, if (small) 286.dp else 346.dp) {
-            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BrandWordmark(34.dp, onGreen = true)
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    Row(
-                        Modifier.heightIn(min = 44.dp).clip(MkShape.Pill).clickable(onClick = actions.openAddress).padding(start = 10.dp, end = 8.dp).testTag("hub_address"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.Place, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(address ?: cityName ?: "Add address", style = MkType.Label, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 124.dp).weight(1f, fill = false))
-                        Icon(Icons.Rounded.KeyboardArrowDown, "Change address", tint = Color.White, modifier = Modifier.size(19.dp))
-                    }
-                }
-                Spacer(Modifier.width(4.dp))
-                RoundIconButton(Icons.Outlined.Notifications, "Notifications", actions.openNotifications, Modifier.testTag("hub_bell"), size = 42.dp, badge = unread, tint = Color.White, container = Color.White.copy(alpha = 0.2f))
-            }
-            Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 38.dp)) {
-                Text(
-                    when {
-                        tiles.food -> if (kannada) "ಬಿಸಿ ಬಿಸಿ ಊಟ ಬೇಕಾ?" else "Hungry? Hot food near you"
-                        tiles.stores -> if (kannada) "ಇಂದು ಏನು ಬೇಕು?" else "What do you need today?"
-                        else -> if (kannada) "ಮನೆ ಬೇಕಾ? ಬೈಕ್ ಮಾರಬೇಕಾ?" else "Homes and second-hand near you"
-                    },
-                    style = MkType.Display.copy(lineHeight = 38.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+    val art = if (tiles.food) R.drawable.art_biryani else if (tiles.stores) R.drawable.art_veg else R.drawable.art_home
+    PageHero(
+        photo, art, if (small) 136.dp else 172.dp,
+        above = {
+            HubSearchBar(actions.openSearch, Modifier.padding(horizontal = MkGutter).padding(top = 2.dp), if (tiles.shopping) "Search food, shops, homes" else "Search homes, plots, bikes, mobiles")
+            Text(
+                when {
+                    tiles.food -> if (kannada) "ಬಿಸಿ ಬಿಸಿ ಊಟ ಬೇಕಾ?" else "Hungry? Hot food near you"
+                    tiles.stores -> if (kannada) "ಇಂದು ಏನು ಬೇಕು?" else "What do you need today?"
+                    else -> if (kannada) "ಮನೆ ಬೇಕಾ? ಬೈಕ್ ಮಾರಬೇಕಾ?" else "Homes and second-hand near you"
+                },
+                style = MkType.Display.copy(fontSize = 25.sp, lineHeight = 34.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp),
+            )
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, top = 2.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when {
                         !tiles.shopping -> "Rent, buy or sell in ${cityName ?: "your town"}. Post free."
@@ -204,31 +191,42 @@ private fun HubHero(tiles: HubTiles, images: Map<String, String>, hotels: Previe
                         open > 1 -> "$open hotels open now"
                         else -> "Hotels of ${cityName ?: "your town"}, at your door"
                     },
-                    style = MkType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Color(0xFFE9F3EC),
+                    style = MkType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Color(0xFFE9F3EC), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.width(10.dp))
                 if (tiles.shopping) {
                     val section = if (tiles.food) HubSection.Food else HubSection.Stores
                     Row(
-                        Modifier.height(46.dp).clip(MkShape.Pill).background(Mk.Orange).clickable { actions.openSection(section) }.padding(start = 20.dp, end = 12.dp).testTag("hub_tile_${section.name.lowercase()}"),
+                        Modifier.height(46.dp).clip(MkShape.Pill).background(Mk.Orange).clickable { actions.openSection(section) }.padding(start = 18.dp, end = 10.dp).testTag("hub_tile_${section.name.lowercase()}"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(if (tiles.food) "Order food" else "See shops", style = MkType.Title, color = InkOnOrange)
+                        Text(if (tiles.food) "Order food" else "See shops", style = MkType.Title, color = InkOnOrange, maxLines = 1)
                         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = InkOnOrange)
                     }
                 } else Row(
-                    Modifier.height(46.dp).clip(MkShape.Pill).background(Mk.Orange).clickable(onClick = actions.postAd).padding(start = 14.dp, end = 18.dp).testTag("hub_post_ad"),
+                    Modifier.height(46.dp).clip(MkShape.Pill).background(Mk.Orange).clickable(onClick = actions.postAd).padding(start = 12.dp, end = 16.dp).testTag("hub_post_ad"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.Add, null, tint = InkOnOrange)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Post free ad", style = MkType.Title, color = InkOnOrange)
+                    Spacer(Modifier.width(5.dp))
+                    Text("Post free ad", style = MkType.Title, color = InkOnOrange, maxLines = 1)
                 }
             }
+        },
+    ) {
+        BrandWordmark(34.dp, onGreen = true)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            Row(
+                Modifier.heightIn(min = 44.dp).clip(MkShape.Pill).clickable(onClick = actions.openAddress).padding(start = 10.dp, end = 4.dp).testTag("hub_address"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Place, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(address ?: cityName ?: "Add address", style = MkType.Label, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 124.dp).weight(1f, fill = false))
+                Icon(Icons.Rounded.KeyboardArrowDown, "Change address", tint = Color.White, modifier = Modifier.size(19.dp))
+            }
         }
-        Column(Modifier.offset(y = (-26).dp).clip(SheetTop).background(Mk.Canvas).padding(top = 16.dp)) {
-            HubSearchBar(actions.openSearch, Modifier.padding(horizontal = MkGutter), if (tiles.shopping) "Search food, shops, homes" else "Search homes, plots, bikes, mobiles")
-        }
+        RoundIconButton(Icons.Outlined.Notifications, "Notifications", actions.openNotifications, Modifier.testTag("hub_bell"), size = 42.dp, badge = unread, tint = Color.White, container = Color.White.copy(alpha = 0.2f))
     }
 }
 
@@ -261,11 +259,11 @@ private fun SectionTiles(t: HubTiles, images: Map<String, String>, onOpen: (HubS
     }
     if (list.isEmpty()) return
     val perRow = if (list.size == 4 || list.size == 2) 2 else 3
-    Column(Modifier.offset(y = (-12).dp).padding(horizontal = MkGutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(horizontal = MkGutter).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         list.chunked(perRow).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { tile ->
-                    PhotoTile(tile.title, images[tile.section.photoKey], tile.art, { onOpen(tile.section) }, Modifier.weight(1f).height(if (list.size == 2) 116.dp else if (perRow == 2) 92.dp else 108.dp).testTag("hub_tile_${tile.section.name.lowercase()}"), background = tile.bg, artSize = 56.dp)
+                    PhotoTile(tile.title, images[tile.section.photoKey], tile.art, { onOpen(tile.section) }, Modifier.weight(1f).height(if (list.size == 2) 124.dp else if (perRow == 2) 104.dp else 116.dp).testTag("hub_tile_${tile.section.name.lowercase()}"), background = tile.bg, artSize = 56.dp)
                 }
             }
         }
@@ -339,13 +337,14 @@ private fun OffersRow(repository: SndmartRepository, cityId: String?, sample: Li
                     }
                 },
             ) {
-                AsyncImage(b.imageUrl, b.title, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-                if (b.showText && !b.title.isNullOrBlank()) Column(
-                    Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(0xCC0A2E1C), Color.Transparent))).padding(16.dp),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(b.title!!, style = MkType.H2.copy(fontSize = 19.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.7f))
-                    b.subtitle?.let { Text(it, style = MkType.Caption, color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.7f)) }
+                // an offer with words: the words on a plain green panel, the picture clean beside them
+                if (!b.showText || b.title.isNullOrBlank()) AsyncImage(b.imageUrl, b.title, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+                else Row(Modifier.matchParentSize().background(Mk.BrandDeep)) {
+                    Column(Modifier.weight(1.15f).fillMaxHeight().padding(start = 16.dp, end = 10.dp), verticalArrangement = Arrangement.Center) {
+                        Text(b.title!!, style = MkType.H2.copy(fontSize = 19.sp), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        b.subtitle?.let { Text(it, style = MkType.Caption, color = Color(0xFFD3EBDC), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    }
+                    AsyncImage(b.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
@@ -372,18 +371,15 @@ private fun ForYou(repository: SndmartRepository, userId: String?, sample: HubPr
         }
     }
     if (reorders.isEmpty()) return
-    Column {
-        HubSectionHead("Order again", null, null) {}
-        val photos = (hotels as? Preview.Ready)?.items.orEmpty().associate { it.id to it.bannerUrl }
-        LazyRow(contentPadding = PaddingValues(horizontal = MkGutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val photos = (hotels as? Preview.Ready)?.items.orEmpty().associate { it.id to it.bannerUrl }
+    SectionBlock("Order again", BlockTints.Mint, HubBlock) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(reorders, key = { it.vendorId }) { r ->
-                Box(Modifier.size(width = 156.dp, height = 148.dp).clip(MkShape.Lg).clickable { if (r.isStore) actions.openStore(r.vendorId) else actions.openHotel(r.vendorId, r.name) }.testTag("hub_reorder")) {
-                    FillPhoto(photos[r.vendorId], if (r.isStore) R.drawable.art_veg else artForFood(r.name), r.name, Modifier.matchParentSize(), artSize = 76.dp, artBias = 0f)
-                    Box(Modifier.matchParentSize().photoShade(0.15f))
-                    PhotoChip("Order again", Modifier.align(Alignment.TopStart).padding(9.dp), icon = Icons.Rounded.Replay)
-                    Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Text(r.name, style = MkType.Label.copy(fontSize = 15.sp, lineHeight = 21.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Last time " + rupees(r.lastTotal), style = MkType.Caption, color = Color(0xFFE9F3EC))
+                Column(Modifier.width(156.dp).clip(MkShape.Md).background(Mk.Surface).clickable { if (r.isStore) actions.openStore(r.vendorId) else actions.openHotel(r.vendorId, r.name) }.padding(7.dp).testTag("hub_reorder")) {
+                    FillPhoto(photos[r.vendorId], if (r.isStore) R.drawable.art_veg else artForFood(r.name), r.name, Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(13.dp)), artSize = 68.dp)
+                    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 7.dp, bottom = 3.dp)) {
+                        Text(r.name, style = MkType.Label.copy(fontSize = 15.sp, lineHeight = 21.sp), color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Last time " + rupees(r.lastTotal), style = MkType.Caption, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -393,14 +389,15 @@ private fun ForYou(repository: SndmartRepository, userId: String?, sample: HubPr
 
 // ------------------------------------------------------------------------------------------------ section previews
 
+/** The outer edge of a section block on the home, with a clear gap before it. */
+private val HubBlock = Modifier.padding(horizontal = 10.dp).padding(top = 18.dp)
+
+/** Heading on the page itself, for the hotels: each hotel under it is a block of its own. */
 @Composable
-private fun HubSectionHead(title: String, sub: String?, action: String?, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = MkGutter + 2.dp, end = 6.dp, top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MkType.H2, color = Mk.Ink)
-            if (sub != null) Text(sub, style = MkType.Caption, color = Mk.Ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (action != null) TextButton(onClick = onAction) {
+private fun HubSectionHead(title: String, action: String, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = MkGutter + 2.dp, end = 6.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MkType.H2, color = Mk.Ink, modifier = Modifier.weight(1f))
+        TextButton(onClick = onAction) {
             Text(action, style = MkType.Label, color = Mk.Brand)
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Mk.Brand, modifier = Modifier.size(18.dp))
         }
@@ -409,28 +406,28 @@ private fun HubSectionHead(title: String, sub: String?, action: String?, onActio
 
 @Composable
 private fun PreviewSkeletonRow() {
-    LazyRow(contentPadding = PaddingValues(horizontal = MkGutter), horizontalArrangement = Arrangement.spacedBy(10.dp), userScrollEnabled = false) {
-        items(3) { Box(Modifier.width(152.dp).height(160.dp).clip(MkShape.Lg).background(Mk.Sunken)) }
+    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), userScrollEnabled = false) {
+        items(3) { Box(Modifier.width(152.dp).height(160.dp).clip(MkShape.Md).background(Color.White.copy(alpha = 0.6f))) }
     }
 }
 
-/** The hotels as wide photos, open ones first. */
+/** The hotels, open ones first: each one a block in its own colour with a clear gap between two. */
 @Composable
 private fun FoodPreview(s: Preview<Vendor>, city: City?, actions: HubActions) {
     if (s is Preview.Ready && s.items.isEmpty()) return
     Column {
         val anyOpen = (s as? Preview.Ready)?.items?.any { it.isEffectivelyOpenNow(city) } != false
-        HubSectionHead(if (anyOpen) "Open now" else "Hotels near you", null, "See all") { actions.openSection(HubSection.Food) }
+        HubSectionHead(if (anyOpen) "Open now" else "Hotels near you", "See all") { actions.openSection(HubSection.Food) }
         when (s) {
-            Preview.Loading -> Column(Modifier.padding(horizontal = MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Preview.Loading -> Column(Modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(2) { Box(Modifier.fillMaxWidth().height(188.dp).clip(MkShape.Lg).background(Mk.Sunken)) }
             }
-            is Preview.Ready -> Column(Modifier.padding(horizontal = MkGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            is Preview.Ready -> Column(Modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 s.items.sortedByDescending { it.isEffectivelyOpenNow(city) }.take(4).forEach { v ->
                     val open = v.isEffectivelyOpenNow(city)
                     WidePhotoCard(
                         v.name, listOfNotNull(v.address?.takeIf { it.isNotBlank() }).joinToString(), v.bannerUrl, artForFood(v.name), { actions.openHotel(v.id, v.name) },
-                        chip = if (open) "Open now" else "Closed now", dimmed = !open,
+                        chip = if (open) "Open now" else "Closed now", dimmed = !open, tint = remember(v.id) { BlockTints.of(v.id) },
                     )
                 }
             }
@@ -449,11 +446,10 @@ private fun StoresPreview(repository: SndmartRepository, cityId: String?, sample
     }
     val s = state
     if (s is Preview.Ready && s.items.isEmpty()) return
-    Column {
-        HubSectionHead("Shops near you", null, "See all") { actions.openSection(HubSection.Stores) }
+    SectionBlock("Shops near you", BlockTints.Teal, HubBlock, action = "See all", onAction = { actions.openSection(HubSection.Stores) }) {
         when (s) {
             Preview.Loading -> PreviewSkeletonRow()
-            is Preview.Ready -> LazyRow(contentPadding = PaddingValues(horizontal = MkGutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            is Preview.Ready -> LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(s.items, key = { it.storeId }) { st ->
                     val sub = listOfNotNull(st.categoryName.takeIf { it.isNotBlank() }, st.distanceKm?.let { distanceText(it) }).joinToString(" · ")
                     PreviewCard(st.bannerUrl, R.drawable.art_veg, pastelFor(st.name), st.name, sub.ifBlank { if (st.isOpen) "Open now" else "Closed now" }) { actions.openStore(st.storeId) }
@@ -463,15 +459,14 @@ private fun StoresPreview(repository: SndmartRepository, cityId: String?, sample
     }
 }
 
-/** A tall photo with the name on it, for a row that slides sideways. */
+/** A white card for a row that slides sideways: a clean photo with the name under it. */
 @Composable
 private fun PreviewCard(image: String?, art: Int, bg: Color, title: String, sub: String, onClick: () -> Unit) {
-    Box(Modifier.size(width = 158.dp, height = 176.dp).clip(MkShape.Lg).clickable(onClick = onClick)) {
-        FillPhoto(image, art, title, Modifier.matchParentSize(), artSize = 88.dp, background = bg, artBias = -0.4f)
-        Box(Modifier.matchParentSize().photoShade(0.35f))
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 13.dp, vertical = 11.dp)) {
-            Text(title, style = MkType.Label.copy(fontSize = 15.sp, lineHeight = 21.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(sub, style = MkType.Caption, color = Color(0xFFE9F3EC), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.width(158.dp).clip(MkShape.Md).background(Mk.Surface).clickable(onClick = onClick).padding(7.dp)) {
+        FillPhoto(image, art, title, Modifier.fillMaxWidth().height(108.dp).clip(RoundedCornerShape(13.dp)), artSize = 80.dp, background = bg)
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 7.dp, bottom = 3.dp)) {
+            Text(title, style = MkType.Label.copy(fontSize = 15.sp, lineHeight = 21.sp), color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, style = MkType.Caption, color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -491,8 +486,10 @@ private fun MarketPreview(kind: String, cityId: String?, sample: List<MarketList
     val title = if (kind == "property") "Property" else "Second-hand"
     val section = if (kind == "property") HubSection.Property else HubSection.SecondHand
     val s = state
-    Column {
-        HubSectionHead(title, if (kind == "property") "Rent, buy, PG and plots" else "Buy and sell in your city", "See all") { actions.openSection(section) }
+    SectionBlock(
+        title, if (kind == "property") BlockTints.Sky else BlockTints.Honey, HubBlock,
+        sub = if (kind == "property") "Rent, buy, PG and plots" else "Buy and sell in your city", action = "See all", onAction = { actions.openSection(section) },
+    ) {
         when {
             s is Preview.Loading -> PreviewSkeletonRow()
             s is Preview.Ready && s.items.isEmpty() -> InviteCard(
@@ -500,17 +497,18 @@ private fun MarketPreview(kind: String, cityId: String?, sample: List<MarketList
                 if (kind == "property") "Have a house or shop to rent?" else "Sell what you don't use",
                 if (kind == "property") "Post it free. People near you see it first." else "Bikes, mobiles, furniture. Post free, meet near home.",
             ) { actions.openSection(section) }
-            s is Preview.Ready -> LazyRow(contentPadding = PaddingValues(horizontal = MkGutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            s is Preview.Ready -> LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(s.items, key = { it.id }) { l ->
-                    Box(Modifier.size(width = if (kind == "property") 214.dp else 158.dp, height = 176.dp).clip(MkShape.Lg).clickable { actions.openListing(l.id) }) {
-                        ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName), Modifier.matchParentSize(), iconBias = -0.35f)
-                        Box(Modifier.matchParentSize().photoShade(0.25f))
-                        if (l.sellerVerified) MkTag("Verified", Tone.Brand, Modifier.align(Alignment.TopStart).padding(9.dp))
-                        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 13.dp, vertical = 11.dp)) {
-                            Text(rupees(l.price, l.period), style = MkType.Title, color = Color.White, maxLines = 1)
-                            Text(l.title, style = MkType.Caption, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.width(if (kind == "property") 206.dp else 162.dp).clip(MkShape.Md).background(Mk.Surface).clickable { actions.openListing(l.id) }.padding(7.dp)) {
+                        ListingImage(l.coverUrl, l.title, categoryIcon(l.categoryName), Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(13.dp)))
+                        Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 7.dp, bottom = 3.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(rupees(l.price, l.period), style = MkType.Title, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                if (l.sellerVerified) Icon(Icons.Rounded.Verified, "Verified", tint = Mk.Brand, modifier = Modifier.size(19.dp))
+                            }
+                            Text(l.title, style = MkType.Caption, color = Mk.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val where = listOfNotNull(l.locality, l.distanceKm?.let { distanceText(it) }).joinToString(" · ")
-                            if (where.isNotBlank()) Text(where, style = MkType.Micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Color(0xFFD9E7DE), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(where, style = MkType.Micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Mk.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -521,7 +519,7 @@ private fun MarketPreview(kind: String, cityId: String?, sample: List<MarketList
 
 @Composable
 private fun InviteCard(art: Int, title: String, body: String, onClick: () -> Unit) {
-    MkCard(Modifier.padding(horizontal = MkGutter), padding = 14.dp, onClick = onClick) {
+    MkCard(Modifier.padding(horizontal = 14.dp), padding = 14.dp, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Art(art, 44.dp)
             Spacer(Modifier.width(12.dp))
