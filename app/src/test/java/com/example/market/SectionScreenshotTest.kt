@@ -164,11 +164,11 @@ class SectionScreenshotTest {
     rule.onNodeWithText("2 BHK · 850 sq ft · Family").assertExists()
     // the "All" tile and the list count the same posts
     rule.onNodeWithText("5 posts").assertExists()
-    rule.onAllNodesWithTag("tile_count").assertAny(hasText("5"))
+    rule.onAllNodesWithTag("tile_count", useUnmergedTree = true).assertAny(hasText("5"))
     // type names are shown whole, not cut short
     listOf("House for rent", "PG / Room").forEach { name ->
       val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-      rule.onNodeWithText(name).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+      rule.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
       org.junit.Assert.assertFalse("$name is cut short", layout.first().hasVisualOverflow)
     }
     shot("04_property_home")
