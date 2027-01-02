@@ -2,6 +2,7 @@ package com.example.ui.screens.market
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.MediaController
@@ -279,7 +280,7 @@ fun MarketScreen(
                 }
                 // the city banner sits under the categories: the screen starts with what people came for
                 if (!filtering && !showAll) item("hero") { MarketHero(settings?.bannerTitle, settings?.bannerSubtitle, city?.name, Modifier.padding(horizontal = MkGutter).padding(top = 20.dp)) }
-                item("safety") { SafetyStrip({ showSafety = true }, Modifier.padding(horizontal = MkGutter).padding(top = 16.dp)) }
+                item("safety") { SafetyStrip({ showSafety = true }, Modifier.padding(horizontal = MkGutter).padding(top = 16.dp), offers = section == "item") }
 
                 val top = items.sortedWith(compareByDescending<MarketListing> { trustTemperature(it).value }.thenBy { it.distanceKm ?: 1e9 }).take(8)
                 val showTop = !filtering && !showAll && items.isNotEmpty() && !loading
@@ -332,7 +333,7 @@ fun MarketScreen(
                     loading -> items(3, key = { "sk$it" }) { ListingSkeleton(Modifier.padding(horizontal = MkGutter, vertical = 6.dp)) }
                     items.isEmpty() && error == null -> item("empty") {
                         if (filtering) MkEmptyState(Icons.Outlined.SearchOff, "No posts match", "Try another word or category. Or tap Alert me and we will tell you when one is posted.", action = "Clear filters", onAction = ::clearFilters)
-                        else MarketColdStart(city?.name, onSell, Modifier.padding(horizontal = MkGutter, vertical = 8.dp))
+                        else MarketColdStart(city?.name, onSell, section = section, modifier = Modifier.padding(horizontal = MkGutter, vertical = 8.dp))
                     }
                     else -> items(rest, key = { it.id }) { l ->
                         ListingCard(
@@ -362,7 +363,7 @@ internal fun sectionTitle(section: String?): String = when (section) {
 
 /** What a brand-new city sees: no posts yet, so the screen explains what to post and makes the first post easy. */
 @Composable
-internal fun MarketColdStart(cityName: String?, onSell: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MarketColdStart(cityName: String?, onSell: () -> Unit, modifier: Modifier = Modifier, section: String? = null) {
     MkCard(modifier) {
         Text("Be the first in ${cityName ?: "your city"}", style = MkType.H2, color = Mk.Ink)
         Spacer(Modifier.height(4.dp))
@@ -384,7 +385,7 @@ internal fun MarketColdStart(cityName: String?, onSell: () -> Unit, modifier: Mo
         Spacer(Modifier.height(14.dp))
         MkPrimaryButton("Post free", onSell, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
         Spacer(Modifier.height(6.dp))
-        Text("Every post is checked by Myzaar. Your phone number stays hidden until you accept an offer.", style = MkType.Caption, color = Mk.Ink3)
+        Text("Every post is checked by Myzaar. " + phoneNote(section), style = MkType.Caption, color = Mk.Ink3)
     }
 }
 
@@ -450,6 +451,7 @@ fun MarketDetailScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
     var showOffer by remember { mutableStateOf(false) }
+    var showContact by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     var showVideo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -490,7 +492,10 @@ fun MarketDetailScreen(
                         Text("Asking price", style = MkType.Caption, color = Mk.Ink3)
                         PriceText(d.listing.price, d.listing.period)
                     }
-                    MkPrimaryButton("Make an offer", {
+                    if (d.kind == "property") MkPrimaryButton(if (busy) "Please wait..." else "Get WhatsApp number", {
+                        if (userId == null) onRequireLogin() else showContact = true
+                    }, enabled = !busy, icon = Icons.Outlined.Chat)
+                    else MkPrimaryButton("Make an offer", {
                         // the full safety rules show the first time; after that the offer box has a one-line reminder
                         if (userId == null) onRequireLogin() else if (safetyRead) showOffer = true else showSafety = true
                     }, icon = Icons.Outlined.LocalOffer)
@@ -583,12 +588,13 @@ fun MarketDetailScreen(
                     }
 
                     SellerCard(d, temp, sellerCard)
-                    if (!mine) ContactSteps(unlockFee)
+                    if (!mine) ContactSteps(unlockFee, d.kind == "property")
                     if (!d.lat.isNaN() && !d.lng.isNaN() && d.lat != 0.0) MkCard {
                         Text(if (d.approximate && !mine) "Approximate location" else "Location", style = MkType.Title, color = Mk.Ink)
                         Text(d.listing.locality ?: "Near the pin on the map", style = MkType.BodySm, color = Mk.Ink2)
                         if (d.approximate && !mine) Text(
-                            "The map shows the area, within about 500 m. You get the exact place after the seller accepts your offer.",
+                            "The map shows the area, within about 500 m. " +
+                                if (d.kind == "property") "You get the exact place after you get the owner's number." else "You get the exact place after the seller accepts your offer.",
                             style = MkType.Caption, color = Mk.Ink3, modifier = Modifier.padding(top = 2.dp),
                         )
                         Spacer(Modifier.height(12.dp))
@@ -608,7 +614,7 @@ fun MarketDetailScreen(
 
                     info?.let { MkNotice(it, Tone.Success) }
                     error?.let { MkNotice(it, Tone.Danger) }
-                    if (mine) MkNotice("This is your post. Offers from buyers show in My offers.", Tone.Info, action = "My offers", onAction = onOffers)
+                    if (mine) MkNotice("This is your post. Buyers who contact you show in My offers.", Tone.Info, action = "My offers", onAction = onOffers)
                 }
 
                 if (related.isNotEmpty() && onOpenListing != null) {
@@ -644,6 +650,31 @@ fun MarketDetailScreen(
         confirmLabel = "I agree, make an offer", fee = null,
         onAgree = { markSafetySeen(context); safetyRead = true; showSafety = false; showOffer = true }, onDismiss = { showSafety = false },
     )
+    if (showContact && d != null) SafetyDialog(
+        intro = "The owner gets your name and phone number too." +
+            (if (unlockFee > 0) " The number fee is ${rupees(unlockFee)}, paid once in My offers." else "") + " Please read this first.",
+        confirmLabel = "I agree, get the number", fee = null,
+        onAgree = {
+            markSafetySeen(context); safetyRead = true; showContact = false; busy = true
+            scope.launch {
+                MarketRepository.requestContact(d.listing.id)
+                    .onSuccess { id ->
+                        MarketRepository.unlockInfo(id).onSuccess { u ->
+                            // a fee is paid on the card in My offers; free numbers open WhatsApp right here
+                            if (u.required && !u.paid) onOffers()
+                            else MarketRepository.contact(id).onSuccess { c ->
+                                val number = (c.second ?: c.first)?.filter(Char::isDigit).orEmpty()
+                                if (number.isBlank()) error = "The number is not available."
+                                else { haptics.confirm(); info = "Owner's number: $number. It stays in My offers."; error = null; openWhatsApp(context, number, d.listing.title) }
+                            }.onFailure { error = it.message }
+                        }.onFailure { error = it.message }
+                    }
+                    .onFailure { error = it.message }
+                busy = false
+            }
+        },
+        onDismiss = { showContact = false },
+    )
     if (showOffer && d != null) OfferDialog(d.listing.price, d.listing.period, busy, showReminder = safetyRead, onReadRules = { showOffer = false; showSafety = true }, onDismiss = { showOffer = false }) { amount, msg ->
         busy = true
         scope.launch {
@@ -665,7 +696,7 @@ fun MarketDetailScreen(
     if (confirmBlock && d != null) AlertDialog(
         onDismissRequest = { confirmBlock = false }, shape = MkShape.Sheet, containerColor = Mk.Surface,
         title = { Text("Block this seller?", style = MkType.H2, color = Mk.Ink) },
-        text = { Text("You will not see this seller's posts any more, and they cannot send you offers. You can undo this later.", style = MkType.Body, color = Mk.Ink2) },
+        text = { Text("You will not see this seller's posts any more, and they cannot contact you. You can undo this later.", style = MkType.Body, color = Mk.Ink2) },
         confirmButton = {
             MkPrimaryButton("Block", {
                 confirmBlock = false
@@ -846,13 +877,17 @@ private fun SellerFact(value: String, label: String, modifier: Modifier = Modifi
     }
 }
 
-/** Explains the offer → accept → WhatsApp flow, so nobody expects the number straight away. */
+/** How a buyer reaches the seller: property asks for the number, second-hand goes through an offer. */
 @Composable
-private fun ContactSteps(unlockFee: Double) {
+private fun ContactSteps(unlockFee: Double, property: Boolean) {
     MkCard {
         Text("How contact works", style = MkType.Title, color = Mk.Ink)
         Spacer(Modifier.height(14.dp))
-        val steps = listOf(
+        val steps = if (property) listOfNotNull(
+            "Get the number" to "Tap Get WhatsApp number. The owner gets your name and number too.",
+            if (unlockFee > 0) "Pay ${rupees(unlockFee)} once" to "Only the fee is paid in the app. The price is between you and the owner." else null,
+            "Talk on WhatsApp" to "Fix a time to see the property.",
+        ) else listOf(
             "Make an offer" to "Send your price. You can add a short message.",
             "Seller accepts" to "Or sends a counter offer. You see it in My offers.",
             "WhatsApp opens" to (if (unlockFee > 0) "After a one-time fee of ${rupees(unlockFee)}. " else "") + "The seller's WhatsApp number is hidden until then.",
@@ -978,7 +1013,16 @@ internal fun ReasonDialog(title: String, reasons: List<Pair<String, String>>, bu
 
 // ================================================================================================ offers
 
-private fun offerTag(o: MarketOffer): Pair<String, Tone> = when (o.status) {
+private fun openWhatsApp(context: Context, number: String, title: String) {
+    val full = if (number.length == 10) "91$number" else number
+    val text = "Hi, I saw your listing \"$title\" on Myzaar."
+    val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$full?text=${Uri.encode(text)}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(i) }
+}
+
+private fun offerTag(o: MarketOffer): Pair<String, Tone> = if (o.isContact) {
+    (if (o.sellerSide) "New buyer" else "Number") to Tone.Success
+} else when (o.status) {
     "pending" -> if (o.isMine) "Waiting for reply" to Tone.Neutral else "Waiting for you" to Tone.Warn
     "accepted" -> "Accepted" to Tone.Success
     "countered" -> "Countered" to Tone.Info
@@ -1031,10 +1075,7 @@ fun MarketOffersScreen(
                 if (number.isBlank()) { error = "The number is not available."; return@onSuccess }
                 numbers = numbers + (o.id to number)
                 error = null
-                val full = if (number.length == 10) "91$number" else number
-                val text = "Hi, I saw your listing \"${o.listingTitle}\" on Myzaar."
-                val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$full?text=${Uri.encode(text)}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(i) }
+                openWhatsApp(context, number, o.listingTitle)
             }.onFailure { error = it.message }
         }
     }
@@ -1116,7 +1157,7 @@ fun MarketOffersScreen(
             error?.let { item("err") { MkNotice(it, Tone.Danger) } }
             if (loading) items(2, key = { "sk$it" }) { Box(Modifier.fillMaxWidth().height(140.dp).skeleton(MkShape.Lg)) }
             else if (offers.isEmpty()) item("empty") {
-                MkEmptyState(Icons.Outlined.LocalOffer, "No offers yet", "Find a post you like and tap Make an offer. Offers on your own posts show here too.")
+                MkEmptyState(Icons.Outlined.LocalOffer, "Nothing here yet", "Numbers you asked for and second-hand offers show here, and buyers of your own posts too.")
             }
             @Composable fun card(o: MarketOffer) = OfferCard(
                 o, numbers[o.id], payBusy,
@@ -1130,11 +1171,11 @@ fun MarketOffersScreen(
                 onPlace = { openPlace(o) },
             )
             if (selling.isNotEmpty()) {
-                item("sellHead") { MkSectionHeader("Offers on your posts", sub = "${selling.size} ${if (selling.size == 1) "offer" else "offers"}") }
+                item("sellHead") { MkSectionHeader("On your posts", sub = "${selling.size} ${if (selling.size == 1) "buyer" else "buyers"}") }
                 items(selling, key = { it.id }) { card(it) }
             }
             if (buying.isNotEmpty()) {
-                item("buyHead") { MkSectionHeader("Offers you made", Modifier.padding(top = if (selling.isNotEmpty()) 8.dp else 0.dp), sub = "${buying.size} ${if (buying.size == 1) "offer" else "offers"}") }
+                item("buyHead") { MkSectionHeader("Posts you asked about", Modifier.padding(top = if (selling.isNotEmpty()) 8.dp else 0.dp), sub = "${buying.size} ${if (buying.size == 1) "post" else "posts"}") }
                 items(buying, key = { it.id }) { card(it) }
             }
         }
@@ -1142,7 +1183,11 @@ fun MarketOffersScreen(
     safetyFor?.let { (o, info) ->
         val fee = if (info.required && !info.paid) info.amount else null
         SafetyDialog(
-            intro = if (o.sellerSide) "Before you talk to the buyer, please read this." else "The seller accepted your offer. Before you talk to the seller, please read this.",
+            intro = when {
+                o.sellerSide -> "Before you talk to the buyer, please read this."
+                o.isContact -> "Before you talk to the owner, please read this."
+                else -> "The seller accepted your offer. Before you talk to the seller, please read this."
+            },
             confirmLabel = if (fee != null) "I agree, pay ${rupees(fee)}" else "I agree, open WhatsApp",
             fee = fee,
             onAgree = { safetyFor = null; if (fee != null) startPay(o) else reveal(o) },
@@ -1196,7 +1241,8 @@ private fun OfferCard(
             MkTag(tag, tone)
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
+        if (o.isContact) Text(if (o.sellerSide) "A buyer asked for your number." else "You asked for the owner's number.", style = MkType.BodySm, color = Mk.Ink2)
+        else Row(verticalAlignment = Alignment.Bottom) {
             Text(if (o.isMine) "You offered  " else if (o.sellerSide) "Buyer offered  " else "Seller replied  ", style = MkType.BodySm, color = Mk.Ink2)
             Text(rupees(o.amount), style = MkType.Price, color = Mk.Ink)
         }
@@ -1221,7 +1267,7 @@ private fun OfferCard(
         if (o.status == "accepted") {
             Spacer(Modifier.height(14.dp))
             MkPrimaryButton(
-                if (payBusy) "Please wait..." else if (o.sellerSide) "WhatsApp the buyer" else "WhatsApp the seller",
+                if (payBusy) "Please wait..." else if (o.sellerSide) "WhatsApp the buyer" else if (o.isContact) "WhatsApp the owner" else "WhatsApp the seller",
                 onWhatsApp, Modifier.fillMaxWidth(), enabled = !payBusy, icon = Icons.Outlined.Chat,
             )
             if (shownNumber != null) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {

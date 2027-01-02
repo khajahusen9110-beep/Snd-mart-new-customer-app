@@ -80,7 +80,8 @@ private val OFFERS = """[
  {"id":"o1","listing_id":"l1","amount":6000,"message":"Can you do 6000? I can move next week.","made_by":"buyer","status":"countered","buyer_id":"$ME","created_at":"2026-12-16T10:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
  {"id":"o2","listing_id":"l1","amount":6300,"message":null,"made_by":"seller","status":"pending","buyer_id":"$ME","created_at":"2026-12-16T11:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
  {"id":"o4","listing_id":"l1","amount":6200,"message":null,"made_by":"buyer","status":"accepted","buyer_id":"$ME","created_at":"2026-12-17T09:00:00Z","mp_listings":{"title":"2 BHK house for rent, Gandhi Nagar","seller_id":"$OTHER"}},
- {"id":"o3","listing_id":"l9","amount":9000,"message":"Interested","made_by":"buyer","status":"pending","buyer_id":"$OTHER","created_at":"2026-12-16T12:00:00Z","mp_listings":{"title":"Shop for rent, Main Road","seller_id":"$ME"}}]"""
+ {"id":"o3","listing_id":"l9","amount":9000,"message":"Interested","made_by":"buyer","status":"pending","buyer_id":"$OTHER","created_at":"2026-12-16T12:00:00Z","mp_listings":{"title":"Shop for rent, Main Road","seller_id":"$ME"}},
+ {"id":"o5","listing_id":"l3","amount":4500,"message":null,"made_by":"buyer","status":"accepted","is_contact":true,"buyer_id":"$ME","created_at":"2026-12-15T09:00:00Z","mp_listings":{"title":"1 BHK near bus stand","seller_id":"$OTHER"}}]"""
 
 private val MINE = """[
  {"id":"m1","title":"Shop for rent, Main Road","price":9500,"price_period":"month","locality":"Main Road","status":"live","seller_name":"Me","seller_verified":true,"needs_confirmation":true,"mp_categories":{"name_en":"Shop for rent"},"mp_listing_media":[]},
@@ -132,6 +133,7 @@ class MarketScreenshotTest {
       val body = when {
  p.endsWith("mp_nearby_listings") -> if (emptyCity) "[]" else nearby()
         p.endsWith("mp_seller_card") -> SELLER_CARD
+        p.endsWith("mp_request_contact") -> "\"o9\""
         p.endsWith("mp_my_blocks") -> """[{"blocked_id":"x9","display_name":"Quick Rooms Broker","created_at":"2026-12-15T10:00:00Z"}]"""
         p.endsWith("/mp_settings") && launchSettings -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":false,"contact_unlock_amount":0,"boost_enabled":false,"boost_price":0,"boost_days":7,"seller_review_hours":6,"require_listing_video":false,"require_place_selfie":false}]"""
         p.endsWith("/mp_settings") -> """[{"marketplace_enabled":true,"post_radius_km":5,"banner_title":null,"banner_subtitle":null,"contact_unlock_enabled":true,"contact_unlock_amount":9,"boost_enabled":true,"boost_price":49,"boost_days":7}]"""
@@ -220,13 +222,29 @@ class MarketScreenshotTest {
   }
   @Test fun c2_offer_dialog() {
     rule.mainClock.autoAdvance = false
-    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, {}) } }
-    pump("Listing history")
+    rule.setContent { SndmartTheme { MarketDetailScreen("l7", session, {}, {}, {}) } }
+    pump("KM driven")
     rule.onAllNodes(hasText("Make an offer") and hasClickAction()).onFirst().performClick() // the button in the bottom bar
     rule.mainClock.advanceTimeBy(600); shot("4a_safety_kannada_english")
     rule.onNodeWithText("I have read this and I agree.", substring = true).performClick(); rule.mainClock.advanceTimeBy(300)
     rule.onNodeWithText("I agree, make an offer").performClick()
     rule.mainClock.advanceTimeBy(600); shot("4_make_offer")
+  }
+  /** Property has no offer: the buyer asks for the number; with a fee on, it is paid from My offers. */
+  @Test fun c3_property_get_number() {
+    rule.mainClock.autoAdvance = false
+    var openedOffers = false
+    rule.setContent { SndmartTheme { MarketDetailScreen("l1", session, {}, {}, { openedOffers = true }) } }
+    pump("Listing history")
+    rule.onAllNodesWithText("Make an offer").assertCountEquals(0)
+    rule.onAllNodes(hasText("Get WhatsApp number") and hasClickAction()).onFirst().performClick()
+    rule.mainClock.advanceTimeBy(600)
+    rule.onNodeWithText("I have read this and I agree.", substring = true).performClick(); rule.mainClock.advanceTimeBy(300)
+    shot("4b_property_get_number")
+    rule.onNodeWithText("I agree, get the number").performClick()
+    val end = System.currentTimeMillis() + 10000
+    while (!openedOffers && System.currentTimeMillis() < end) { rule.mainClock.advanceTimeBy(100); Thread.sleep(30) }
+    org.junit.Assert.assertTrue("a fee is paid in My offers", openedOffers)
   }
   @Test fun d_report() {
     rule.mainClock.autoAdvance = false
@@ -242,7 +260,7 @@ class MarketScreenshotTest {
   }
   @Test fun e2_whatsapp_fee() {
     rule.setContent { SndmartTheme { MarketOffersScreen(session, {}, {}, {}) } }
-    waitText("Offers on your posts"); rule.waitForIdle()
+    waitText("On your posts"); rule.waitForIdle()
     // the list only builds what is on the screen, so go to the card first
     rule.onNode(hasScrollToKeyAction()).performScrollToNode(hasText("WhatsApp the seller", substring = true)); rule.waitForIdle()
     rule.onNodeWithText("WhatsApp the seller", substring = true).performScrollTo(); rule.waitForIdle()
